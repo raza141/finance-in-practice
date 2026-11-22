@@ -78,8 +78,8 @@ export class WhatsAppOutbox {
     `) as { name: string; whatsapp_intro_phone: string | null; whatsapp_off: boolean; known: boolean }[];
     if (!client || client.whatsapp_off) return false;
     const queued = await this.insert({ ...message, phone });
-    // Only with a message actually queued (claim sends the intro first): the scan re-offers the same booking every
-    // 5 minutes, and in test mode the intro never marks the student introduced, so it would go out each time.
+    // Only with a message actually queued (claim sends the intro first): the scan re-offers the same booking on
+    // every poll, and in test mode the intro never marks the student introduced, so it would go out each time.
     if (queued && client.whatsapp_intro_phone !== phone && message.kind !== "intro" && message.kind !== "number") {
       if (client.known) {
         // No "save this number" for them: they're marked introduced (which lets their messages go out) instead.
@@ -176,6 +176,21 @@ export class WhatsAppOutbox {
       RETURNING 1
     `;
     return rows.length > 0;
+  }
+
+  /** A reminder is ready to go: scan again first, in case its session was cancelled or moved. */
+  async reminderDue(): Promise<boolean> {
+    const rows = await this.sql`SELECT 1 FROM whatsapp_messages WHERE status = 'queued' AND kind = 'reminder' AND not_before <= now() LIMIT 1`;
+    return rows.length > 0;
+  }
+
+  /**
+   * The earliest queued message that wasn't due yet at `since` (when the poll began). What was already due and
+   * still waits (quiet hours, no intro yet) is left out: counting it would have the gateway polling non-stop.
+   */
+  async nextDue(since: Date): Promise<Date | null> {
+    const [row] = (await this.sql`SELECT min(not_before) AS due FROM whatsapp_messages WHERE status = 'queued' AND not_before > ${since}`) as { due: Date | null }[];
+    return row?.due ?? null;
   }
 
   async applyResults(results: GatewayReport["results"], live: boolean): Promise<void> {

@@ -1,7 +1,8 @@
 /**
  * WhatsApp gateway: runs on the owner's Mac, links one WhatsApp number through
  * Baileys (WhatsApp Web's linked-device protocol) and sends what the website
- * queues. Nothing connects in: it polls POST <SITE_URL>/api/whatsapp/gateway,
+ * queues. Nothing connects in: it polls POST <SITE_URL>/api/whatsapp/gateway
+ * when the site last told it to (each poll wakes a metered database),
  * reports its state and results, and gets back the next messages and any
  * link/unlink command from the admin page (linking shows a QR code there). Invoices and receipts are printed to
  * PDF from their public page with the Mac's own Chrome (headless).
@@ -12,7 +13,7 @@
  * parameter properties.
  */
 import { execFile } from "node:child_process";
-import { existsSync } from "node:fs";
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
@@ -30,6 +31,8 @@ type Reply = {
   on: boolean;
   messages: { id: string; to: string; text: string; pdfUrl: string | null; fileName: string | null }[];
   scan: Record<string, string> | null;
+  /** When to poll again. */
+  waitSeconds?: number;
 };
 
 const sleep = (ms: number) => new Promise((done) => setTimeout(done, ms));
@@ -40,7 +43,7 @@ class Config {
   readonly secret: string;
   readonly authDir: string;
   readonly chrome: string;
-  /** Seconds between polls when idle. Each poll wakes the database, so keep it modest. */
+  /** Seconds between polls when the site hasn't said (it failed, or is an older version). Each poll wakes the database. */
   readonly pollSeconds: number;
 
   constructor(env: NodeJS.ProcessEnv) {
@@ -48,7 +51,7 @@ class Config {
     this.secret = env.WHATSAPP_GATEWAY_SECRET ?? "";
     this.authDir = resolve(env.AUTH_DIR || "auth");
     this.chrome = env.CHROME_PATH || "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome";
-    this.pollSeconds = Math.max(15, Number(env.POLL_SECONDS) || 60);
+    this.pollSeconds = Math.max(15, Number(env.POLL_SECONDS) || 3600);
     if (!/^https?:\/\//.test(this.site)) throw new Error("SITE_URL is not set (e.g. https://financeinpractice.me)");
     if (this.secret.length < 32) throw new Error("WHATSAPP_GATEWAY_SECRET is not set (32+ characters, same as on Vercel)");
   }
@@ -124,9 +127,11 @@ class WhatsAppLink {
   qr: string | null = null;
   /** Set when a QR round ran out unscanned; reported once so the site drops the Link request. */
   expired = false;
-  readonly inbound: Inbound[] = [];
+  readonly inbound: Inbound[];
 
   private readonly authDir: string;
+  /** STOP/START replies the site hasn't had yet. On disk, so a restart during an outage can't lose a STOP. */
+  private readonly inboundFile: string;
   private sock: WASocket | null = null;
   private linking = false;
   /** When a QR was last scanned (ms). */
@@ -136,6 +141,16 @@ class WhatsAppLink {
 
   constructor(authDir: string) {
     this.authDir = authDir;
+    this.inboundFile = join(dirname(authDir), "inbound.json");
+    try {
+      this.inbound = JSON.parse(readFileSync(this.inboundFile, "utf8")) as Inbound[];
+    } catch {
+      this.inbound = []; // none waiting
+    }
+  }
+
+  saveInbound(): void {
+    writeFileSync(this.inboundFile, JSON.stringify(this.inbound), { mode: 0o600 });
   }
 
   /** A QR round is running. */
@@ -230,8 +245,8 @@ class WhatsAppLink {
         if (!this.sock && !this.stopping) await this.connect().catch((e) => log("Reconnect failed", e));
       }
     });
-    sock.ev.on("messages.upsert", ({ messages, type }) => {
-      if (type !== "notify") return;
+    // Both types: "append" is what arrived while this Mac was asleep or disconnected, a STOP included.
+    sock.ev.on("messages.upsert", ({ messages }) => {
       for (const m of messages) this.receive(m);
     });
   }
@@ -244,7 +259,10 @@ class WhatsAppLink {
     // Newer chats address people by LID; the phone number then comes in remoteJidAlt.
     const jid = [m.key.remoteJid, m.key.remoteJidAlt].find((j) => j?.endsWith("@s.whatsapp.net"));
     const phone = jid?.split("@")[0].split(":")[0];
-    if (phone && /^[0-9]{8,15}$/.test(phone)) this.inbound.push({ phone, text });
+    if (phone && /^[0-9]{8,15}$/.test(phone)) {
+      this.inbound.push({ phone, text });
+      this.saveInbound();
+    }
     else log("A STOP/START reply came without a phone number; handle it by hand.");
   }
 
@@ -292,6 +310,11 @@ class Gateway {
   private readonly link: WhatsAppLink;
   private readonly printer: PdfPrinter;
   private results: Result[] = [];
+  /** What the last poll reported. */
+  private reported: LinkState = "offline";
+  /** Replies the last failed poll couldn't hand over: they retry with the next poll, not at once. */
+  private unsent = 0;
+  private failures = 0;
 
   constructor(config: Config) {
     this.config = config;
@@ -305,13 +328,42 @@ class Gateway {
     // Connects on the first poll, once the site says the switch is on.
     this.link.state = this.link.hasSession ? "offline" : "logged_out";
     for (;;) {
-      let wait = this.config.pollSeconds * 1000;
+      let wait: number;
       try {
         wait = await this.tick();
+        this.failures = 0;
       } catch (error) {
         log("Poll failed:", error instanceof Error ? error.message : error);
+        wait = this.retryAfter(error);
       }
-      await sleep(wait);
+      await this.waitForNextPoll(wait);
+    }
+  }
+
+  /**
+   * No connection costs the database nothing, so retry each minute. An answer that is an error may have woken it:
+   * one retry after 5 minutes (a blip mustn't lose a reminder), then the slow interval.
+   */
+  private retryAfter(error: unknown): number {
+    if (error instanceof TypeError && error.message === "fetch failed") return 60_000;
+    this.failures++;
+    return Math.min(this.failures === 1 ? 300 : Infinity, this.config.pollSeconds) * 1000;
+  }
+
+  /**
+   * Sleeps on the wall clock (timers stand still while the Mac sleeps). Ends early for a STOP/START reply, or
+   * once connected when the last poll said otherwise (that poll could send nothing). Local only: no requests.
+   */
+  private async waitForNextPoll(ms: number): Promise<void> {
+    const until = Date.now() + ms;
+    let notBefore = 0;
+    for (;;) {
+      const now = Date.now();
+      const early = this.link.inbound.length > this.unsent || (this.link.state === "connected" && this.reported !== "connected");
+      if ((early || now >= until) && now >= notBefore) return;
+      await sleep(1_000);
+      // The Mac just woke: give WhatsApp time to notice the dead socket and reconnect before taking messages.
+      if (Date.now() - now > 60_000) notBefore = Date.now() + 20_000;
     }
   }
 
@@ -319,6 +371,7 @@ class Gateway {
   private async tick(): Promise<number> {
     const results = this.results;
     const inbound = this.link.inbound.splice(0);
+    this.reported = this.link.state;
     let reply: Reply;
     try {
       const expired = this.link.expired;
@@ -326,8 +379,12 @@ class Gateway {
       if (expired) this.link.expired = false;
     } catch (error) {
       this.link.inbound.unshift(...inbound); // try again next poll
+      this.unsent = inbound.length;
       throw error;
     }
+    this.unsent = 0;
+    if (inbound.length > 0) this.link.saveInbound();
+    const wait = Number.isFinite(reply.waitSeconds) ? Math.min(7_200, Math.max(15, reply.waitSeconds!)) * 1000 : this.config.pollSeconds * 1000;
     this.results = this.results.filter((r) => !results.includes(r));
     if (reply.scan) log("Scan:", reply.scan);
 
@@ -338,7 +395,7 @@ class Gateway {
         log("Switched off (admin): disconnected, session kept");
         this.link.pause();
       }
-      return this.config.pollSeconds * 1000;
+      return wait;
     }
     if (reply.on !== false && this.link.state === "offline" && this.link.hasSession && !command) {
       log("Switched on: connecting");
@@ -374,7 +431,7 @@ class Gateway {
       // A person's pace, not a bot's.
       await sleep(3_000 + Math.random() * 5_000);
     }
-    return reply.messages.length > 0 ? 1_000 : this.config.pollSeconds * 1000;
+    return reply.messages.length > 0 ? 1_000 : wait;
   }
 
   /** One gateway per session folder: two would fight over the same linked device. */

@@ -7,6 +7,7 @@ import { EmailHtml } from "@/core/email/EmailHtml";
 import { ResendClient } from "@/core/email/ResendClient";
 import { SettingsRepository } from "@/domains/settings/server/SettingsRepository";
 
+import { WhatsAppSchedule } from "../services/WhatsAppSchedule";
 import { WhatsAppText } from "../services/WhatsAppText";
 import type { GatewayMessage, GatewayReport, LinkState, WhatsAppLink } from "../types";
 import { WhatsAppOutbox } from "./WhatsAppOutbox";
@@ -20,12 +21,14 @@ export interface GatewayReply {
   on: boolean;
   messages: GatewayMessage[];
   scan: Record<string, string> | null;
+  /** When to poll again. A number of seconds, so the Mac's clock needn't match the server's. */
+  waitSeconds: number;
 }
 
 /**
  * The website's side of the Mac gateway: one authenticated poll that records the
  * heartbeat and send results, handles STOP replies and a changed number, runs
- * the scans every few minutes, and hands over the next messages to send.
+ * the scans, hands over the next messages to send and says when to poll next.
  */
 export class WhatsAppGateway {
   /** Minutes between scans of Cal.com, documents and Classroom. */
@@ -78,15 +81,29 @@ export class WhatsAppGateway {
     await WhatsAppGateway.alertIfDown(outbox, link, now);
 
     let scan: Record<string, string> | null = null;
-    if (report.state === "connected" && link.gatewayOn && (await outbox.claimScan(WhatsAppGateway.SCAN_MINUTES))) {
-      scan = (await (await WhatsAppScanner.create(link, origin))?.run(now)) ?? null;
-      link = await outbox.link();
+    const active = report.state === "connected" && link.gatewayOn;
+    if (active) {
+      // A fresh look whatever the last one's age: at the day's close, and (a minute apart) before a reminder goes.
+      const closed = !link.lastScanAt || link.lastScanAt < WhatsAppSchedule.lastClosing(now);
+      const minutes = closed ? 0 : (await outbox.reminderDue()) ? 1 : WhatsAppGateway.SCAN_MINUTES;
+      if (await outbox.claimScan(minutes)) {
+        scan = (await (await WhatsAppScanner.create(link, origin))?.run(now)) ?? null;
+        link = await outbox.link();
+      }
     }
     const command: GatewayReply["command"] =
       link.command === "link" ? { type: "link" } : link.command === "unlink" ? { type: "unlink" } : null;
     // While a command is pending, nothing is sent from the number that is about to change.
     const messages = command ? [] : await outbox.claim(link, origin, now);
-    return { command, on: link.gatewayOn, messages, scan };
+    const waitSeconds = WhatsAppSchedule.waitSeconds(new Date(), {
+      connected: active,
+      lastScanAt: link.lastScanAt,
+      due: active ? await outbox.nextDue(now) : null,
+      scanFailed: scan?.bookings === "failed",
+      downSince: !active && link.gatewayOn && link.enabledAt ? link.stateSince : null,
+      alertMinutes: WhatsAppGateway.ALERT_MINUTES,
+    });
+    return { command, on: link.gatewayOn, messages, scan, waitSeconds };
   }
 
   /** "This is our new number" to every client introduced on the old one; by email too when live. */

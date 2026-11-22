@@ -3,3 +3,5 @@ node_modules/
 auth/
 .env
 gateway.pid
+# STOP/START replies waiting for the site: phone numbers.
+inbound.json

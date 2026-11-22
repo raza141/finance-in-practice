@@ -11,7 +11,7 @@ Built overnight from what we agreed in the grilling session. **Nothing is deploy
 ```
 Your Mac (always on)                          Website (Vercel)
 whatsapp-gateway/gateway.ts                   /api/whatsapp/gateway
-  - linked to the new SIM's WhatsApp            - checks Cal.com, invoices, Classroom every 5 min
+  - linked to the new SIM's WhatsApp            - checks Cal.com, invoices, Classroom on each poll
   - every 60 s: "here's my status,  ───────►    - queues messages in the database
     here's what I sent"                         - hands back the next messages to send
   - sends them, prints invoice PDFs  ◄───────   - admin page: /admin/whatsapp
@@ -29,7 +29,7 @@ whatsapp-gateway/gateway.ts                   /api/whatsapp/gateway
 | Day before the session | Reminder (only if they booked more than 26 h ahead) | That student |
 | 1 hour before | Reminder (only if they booked more than 3 h ahead). The only message allowed during quiet hours. | That student |
 | Booking cancelled or moved | Waiting reminders for the old time are cancelled | – |
-| Invoice issued (any way: issue, send, issue-and-pay, monthly) | Your usual invoice WhatsApp text (Settings template) **plus the PDF** | That client |
+| Invoice issued (any way: issue, send, issue-and-pay, monthly): sent at 20:00 Dubai | Your usual invoice WhatsApp text (Settings template) **plus the PDF** | That client |
 | Receipt issued | Your receipt text **plus the PDF** | That client |
 | Invoice 5 days past due, still unpaid | One polite reminder with the PDF | That client |
 | Further overdue reminders | **Only when you press** "Remind on WhatsApp" (Overdue invoices section) | That client |
@@ -66,7 +66,7 @@ When the new number connects, every student who'd had the intro gets *"Finance i
 5. To see a message: the dev database is empty. Add a client with *your* phone, issue an invoice to them, and wait up to 5 minutes. You should get the intro, then the invoice with its PDF, on your number.
 
 ### B. Production
-0. **Check Neon first.** The Mac calls the website every 60 s, and each call wakes the database, so it never goes to sleep. Open Neon → your project → Usage, and check the plan's monthly compute allowance against "always on". If the allowance runs out, the **whole website's** database stops, not just WhatsApp. If it's tight, set `POLL_SECONDS=300` in `whatsapp-gateway/.env`; messages then go out within about 5 minutes.
+0. **Check Neon first.** Every call from the Mac wakes the database for at least 5 minutes, and when the monthly allowance runs out the **whole website's** database stops. Keep `POLL_SECONDS=3600`: it is only the fallback, used when the site gives no next time.
 1. **Run the migration in production first** (Vercel → Storage → Query, as before):
    `cd frontend && npm run db:migrate -- --print 044_whatsapp`. Paste the one line it prints and run it. If you push before this, the build guard stops the deploy.
 2. Make a secret: `openssl rand -hex 32`. Add it in Vercel as **`WHATSAPP_GATEWAY_SECRET`** (Production), then push `main` (`git push`).
@@ -96,7 +96,7 @@ When the new number connects, every student who'd had the intro gets *"Finance i
 - **Cal.com booking detection with a real confirmed booking.** It ran against your real Cal.com account and found nothing new, which is correct; there was no new booking.
 - **Classroom posts and buttons with real classes.** The code ran against the dev database's connection, which found nothing new. The logic is unit-tested.
 - **Unofficial route.** WhatsApp can still ban the SIM. That's why it's a separate SIM, and why switching numbers is one button.
-- **Database wake-ups.** The Mac polls every 60 s, which keeps the Neon database awake all the time. Check Neon's usage page after a few days. If compute hours climb, raise `POLL_SECONDS` in `whatsapp-gateway/.env`, e.g. to 120.
+- **Database wake-ups.** The site tells the Mac when to call next (`WhatsAppSchedule`): at each hour-before reminder, at 08:00 and 20:00 Dubai, and otherwise every 2 hours. Invoices and receipts go at 20:00. Everything else, manual sends and the On/Off and Link buttons included, waits up to 2 hours (restart the gateway to act now). STOP and START are sent at once.
 
 ## What was tested overnight (dev database, test data removed afterwards)
 - Wrong password → refused. Pairing → code shown → connected → `enabled_at` set and first scan run.

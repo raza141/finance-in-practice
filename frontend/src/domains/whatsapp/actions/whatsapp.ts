@@ -63,7 +63,7 @@ export async function unlinkNumber(): Promise<void> {
   back("tab=connection", "unlinking");
 }
 
-/** The On/Off switch: the gateway on the Mac obeys it at its next poll (within a minute). */
+/** The On/Off switch: the gateway on the Mac obeys it at its next poll (within 2 hours). */
 export async function setGatewayOn(formData: FormData): Promise<void> {
   const on = formData.get("on") === "1";
   await (await owner()).setGatewayOn(on);

@@ -16,6 +16,7 @@ import { ClassroomRepository } from "@/domains/students/server/ClassroomReposito
 import { SettingsRepository } from "@/domains/settings/server/SettingsRepository";
 import type { BillingSettings } from "@/domains/settings/types";
 
+import { WhatsAppSchedule } from "../services/WhatsAppSchedule";
 import { WhatsAppText, type Signature } from "../services/WhatsAppText";
 import type { ClassPostKind, ClassRecipient, OutgoingMessage, WhatsAppLink } from "../types";
 import { WhatsAppOutbox } from "./WhatsAppOutbox";
@@ -58,7 +59,7 @@ export class WhatsAppScanner {
   async run(now = new Date()): Promise<Record<string, string>> {
     const parts: [string, () => Promise<number>][] = [
       ["bookings", () => this.bookings(now)],
-      ["documents", () => this.documents()],
+      ["documents", () => this.documents(now)],
       ["overdue", () => this.overdue(now)],
       ["classroom", () => this.classroom(now)],
       ["pruned", () => this.outbox.prune()],
@@ -110,8 +111,8 @@ export class WhatsAppScanner {
         // Within SCAN_DAYS: an older confirmation's row may have been pruned, and it must not go again.
         if (createdAt > this.link.enabledAt! && now.getTime() - createdAt.getTime() < WhatsAppOutbox.SCAN_DAYS * DAY && (await this.outbox.enqueue(this.bookingMessage(b, client, attendee.timeZone, "confirmed"), this.sender))) queued++;
         for (const plan of WhatsAppText.reminders(start, createdAt)) {
-          // Queued only once due soon, so a booking cancelled in between never had one waiting.
-          if (plan.notBefore.getTime() - now.getTime() > 30 * 60_000) continue;
+          // Queued ahead so the gateway knows when to wake; that poll scans again first, which drops a cancelled one.
+          if (plan.notBefore.getTime() - now.getTime() > WhatsAppSchedule.LOOK_AHEAD_MINUTES * 60_000) continue;
           const message = { ...this.bookingMessage(b, client, attendee.timeZone, "reminder"), notBefore: plan.notBefore, expiresAt: plan.expiresAt, quietOk: plan.quietOk };
           if (await this.outbox.enqueue(message, this.sender)) queued++;
         }
@@ -180,11 +181,12 @@ export class WhatsAppScanner {
     return false;
   }
 
-  /** Invoices and receipts issued since WhatsApp was switched on, each once, with its PDF. */
-  async documents(): Promise<number> {
+  /** Invoices and receipts issued since WhatsApp was switched on and before the last day's close, each once, with its PDF. */
+  async documents(now: Date): Promise<number> {
     const rows = (await this.sql`
       SELECT d.id FROM invoices d
       WHERE d.doc_type IN ('invoice', 'receipt') AND d.status NOT IN ('draft', 'void') AND d.client_id IS NOT NULL
+        AND d.sent_at <= ${WhatsAppSchedule.lastClosing(now)}
         AND d.sent_at > ${this.link.enabledAt} AND d.sent_at > now() - make_interval(days => ${WhatsAppOutbox.SCAN_DAYS})
         -- A manual send (doc:<id>:manual:<ts>) counts too, or the scan would send it a second time.
         AND NOT EXISTS (SELECT 1 FROM whatsapp_messages m WHERE m.dedupe_key = 'doc:' || d.id OR m.dedupe_key LIKE 'doc:' || d.id || ':%')

@@ -4,6 +4,7 @@ import QRCode from "qrcode";
 import { FIELD } from "@/domains/admin/components/FormField";
 import { PendingButton } from "@/domains/admin/components/PendingButton";
 
+import { WhatsAppSchedule } from "../services/WhatsAppSchedule";
 import { linkNumber, setGatewayOn, setMode, unlinkNumber } from "../actions/whatsapp";
 import type { WhatsAppLink } from "../types";
 import { AutoRefresh } from "./AutoRefresh";
@@ -21,7 +22,7 @@ const SMALL = "h-8 rounded-md border border-line px-3 text-xs hover:bg-white/5";
 
 /** Whether the gateway on the Mac is reachable, switched on and connected. */
 export function gatewayHealth(link: WhatsAppLink): { healthy: boolean; running: boolean; status: string } {
-  const running = link.seenMinutes !== null && link.seenMinutes <= 3;
+  const running = link.seenMinutes !== null && link.seenMinutes <= WhatsAppSchedule.CHECK_MINUTES + 10;
   const status = !running
     ? "Mac not reachable (asleep, off or offline): the gateway starts by itself when it's back"
     : !link.gatewayOn
