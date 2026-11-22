@@ -1,8 +1,9 @@
 /**
  * Deploy guard: a production build stops when the code needs a migration the
  * production database hasn't had (run its SQL first; see migrate.mts --print).
- * Runs before `next build`. Only a confirmed missing migration fails the
- * build; anything else (preview builds, no URL, no network) just warns.
+ * Runs before `next build`. It also stops when that database can't be read:
+ * a build made then bakes in empty and "not found" pages, and throws away
+ * every cached good one. Preview builds and builds without a URL pass.
  */
 import { readFile } from "node:fs/promises";
 
@@ -24,8 +25,9 @@ try {
   const rows = await neon(url)`SELECT id FROM schema_migrations`;
   applied = new Set(rows.map((row) => row.id));
 } catch (error) {
-  console.warn(`[migrations] Could not read schema_migrations (${error.message}); skipping the check.`);
-  process.exit(0);
+  console.error(`[migrations] Could not read the production database (${error.message}).`);
+  console.error("[migrations] Not deploying: the live site keeps its last good pages. Redeploy once the database answers.");
+  process.exit(1);
 }
 
 const pending = ids.filter((id) => !applied.has(id));
