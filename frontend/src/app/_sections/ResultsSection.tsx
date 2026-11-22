@@ -6,7 +6,7 @@ import { TestimonialRepository } from "@/domains/testimonials/server/Testimonial
 
 /** Social proof right before the steps and booking: the newest results. Renders nothing until one is approved. */
 export async function ResultsSection() {
-  const results = (await TestimonialRepository.fromEnv()?.results(4).catch(() => null)) ?? [];
+  const results = (await TestimonialRepository.fromEnv()?.results(4)) ?? [];
   if (results.length === 0) return null;
   return (
     <section id="results" aria-labelledby="results-heading" className="border-t border-line">

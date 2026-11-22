@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { unstable_cache } from "next/cache";
 import Link from "next/link";
 
 import { ArticleRepository } from "@/domains/journal/server/ArticleRepository";
@@ -14,15 +15,21 @@ export const metadata: Metadata = {
 
 type Filters = { category?: string; format?: string; audience?: string };
 
+// Cached data: the last good list stays up through a database outage. Publishing revalidates it.
+const summaries = unstable_cache(
+  async (filters: Parameters<ArticleRepository["publishedSummaries"]>[0]) => (await ArticleRepository.fromEnv()?.publishedSummaries(filters)) ?? [],
+  ["public-journal"],
+  { revalidate: 300 },
+);
+
 async function load(filters: Filters): Promise<ArticleSummary[]> {
   try {
-    return (
-      (await ArticleRepository.fromEnv()?.publishedSummaries({
-        category: JournalTaxonomy.fromParam(JournalTaxonomy.CATEGORIES, filters.category),
-        format: JournalTaxonomy.fromParam(JournalTaxonomy.FORMATS, filters.format),
-        audience: JournalTaxonomy.fromParam(JournalTaxonomy.AUDIENCES, filters.audience),
-      })) ?? []
-    );
+    // Only known values reach the cache key.
+    return await summaries({
+      category: JournalTaxonomy.fromParam(JournalTaxonomy.CATEGORIES, filters.category),
+      format: JournalTaxonomy.fromParam(JournalTaxonomy.FORMATS, filters.format),
+      audience: JournalTaxonomy.fromParam(JournalTaxonomy.AUDIENCES, filters.audience),
+    });
   } catch (error) {
     console.error("journal: could not load articles", error);
     return [];

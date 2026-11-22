@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { unstable_cache } from "next/cache";
 
 import { siteConfig } from "@/core/config/site";
 import { PackagePicker } from "@/domains/packages/components/PackagePicker";
@@ -12,10 +13,20 @@ export const metadata: Metadata = {
   alternates: { canonical: "/pricing" },
 };
 
+// Cached data: the last good prices stay up through a database outage. Package and course saves revalidate it.
+const load = unstable_cache(
+  async () => {
+    const options = await ClassroomRepository.fromEnv()?.registrationOptions();
+    return options ? { courses: options.courses, packages: options.packages } : null;
+  },
+  ["public-pricing"],
+  { revalidate: 300 },
+);
+
 /** /pricing?course=<slug|university|other>&package=<id>: courses link here with their slug, and the pick stays shareable. */
 export default async function PricingPage({ searchParams }: PageProps<"/pricing">) {
   const query = await searchParams;
-  const { courses, packages } = (await safely("pricing", async () => ClassroomRepository.fromEnv()?.registrationOptions())) ?? { courses: [], packages: [] };
+  const { courses, packages } = (await safely("pricing", load)) ?? { courses: [], packages: [] };
   const slug = typeof query.course === "string" ? query.course : "";
   const key = slug === "other" || slug === "university" ? slug : (courses.find((c) => c.slug === slug)?.title ?? "");
 

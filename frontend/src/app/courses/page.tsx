@@ -21,14 +21,9 @@ export const metadata: Metadata = {
   alternates: { canonical: "/courses" },
 };
 
-/** Active courses, or none when the database is unset or unreachable (e.g. at build time). */
+/** Active courses, or none without a database. A failed read throws, so ISR keeps the last good page. */
 async function loadCourses(): Promise<Course[]> {
-  try {
-    return (await CourseRepository.fromEnv()?.active()) ?? [];
-  } catch (error) {
-    console.error("courses: could not load courses", error);
-    return [];
-  }
+  return (await CourseRepository.fromEnv()?.active()) ?? [];
 }
 
 export default async function CoursesPage() {

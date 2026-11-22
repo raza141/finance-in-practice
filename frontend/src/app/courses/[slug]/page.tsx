@@ -30,25 +30,15 @@ const loadCourse = cache(async (slug: string) => {
   return repo ? repo.activeBySlug(slug) : null;
 });
 
-/** Approved testimonials for the course's ticker; none if unset or the query fails. */
+/** Approved testimonials for the course's ticker; none if unset. A failed read throws, so ISR keeps the last good page. */
 async function loadTestimonials(course: Course): Promise<Testimonial[]> {
   if (!course.testimonialTicker) return [];
-  try {
-    return (await TestimonialRepository.fromEnv()?.approvedFor(course.testimonialTicker)) ?? [];
-  } catch (error) {
-    console.error("courses: could not load testimonials", error);
-    return [];
-  }
+  return (await TestimonialRepository.fromEnv()?.approvedFor(course.testimonialTicker)) ?? [];
 }
 
-/** Live packages for the pricing section; none if the query fails. */
+/** Live packages for the pricing section. A failed read throws, so ISR keeps the last good page. */
 async function loadPackages() {
-  try {
-    return (await PackageRepository.fromEnv()?.active()) ?? [];
-  } catch (error) {
-    console.error("courses: could not load packages", error);
-    return [];
-  }
+  return (await PackageRepository.fromEnv()?.active()) ?? [];
 }
 
 export async function generateMetadata({ params }: PageProps<"/courses/[slug]">): Promise<Metadata> {

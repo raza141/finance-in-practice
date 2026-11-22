@@ -35,9 +35,7 @@ const COURSE_PATH: Record<number, string> = { 1: "/courses/cfa-level-i", 2: "/co
 /** The conversion card under the insight: the question's own exam, its course's hourly rate (Admin → Courses), two buttons. */
 async function CourseCallout({ level }: { level: number }) {
   const exam = QuestionTaxonomy.levelLabel(level).replace(/^(CFA|FRM)/, "$1®");
-  const course = await CourseRepository.fromEnv()
-    ?.activeBySlug(COURSE_PATH[level].replace("/courses/", ""))
-    .catch(() => null);
+  const course = await CourseRepository.fromEnv()?.activeBySlug(COURSE_PATH[level].replace("/courses/", ""));
   const rate = course?.priceMinor ? CourseFormat.hourly(course) : null;
   return (
     <section aria-labelledby="course-callout" className="mt-12 rounded-3xl border border-ink/10 bg-canvas/70 p-6 backdrop-blur sm:p-8">

@@ -10,7 +10,7 @@ import { TestimonialRepository } from "@/domains/testimonials/server/Testimonial
 // Approving a testimonial in admin shows here within the hour.
 export const revalidate = 3600;
 
-const load = cache(async () => (await TestimonialRepository.fromEnv()?.results().catch(() => null)) ?? []);
+const load = cache(async () => (await TestimonialRepository.fromEnv()?.results()) ?? []);
 
 export async function generateMetadata(): Promise<Metadata> {
   return {

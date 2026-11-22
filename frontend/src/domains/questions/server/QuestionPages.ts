@@ -11,38 +11,24 @@ import { QuestionRepository } from "./QuestionRepository";
 
 /**
  * Loaders for the public /cfa pages. Each returns null while the owner's
- * "public pages" switch is off (or the database is unreachable), so the pages
- * 404 and nothing reaches search engines before launch. Wrapped in cache() so
- * generateMetadata and the page share one query.
+ * "public pages" switch is off, so the pages 404 and nothing reaches search
+ * engines before launch. A database error throws instead: a cached 404 would
+ * replace the good page. Wrapped in cache() so generateMetadata and the page
+ * share one query.
  */
 export class QuestionPages {
   /** The repository, or null when the pages are switched off. */
   static readonly repo = cache(async (): Promise<QuestionRepository | null> => {
-    try {
-      const repo = QuestionRepository.fromEnv();
-      return repo && (await repo.switches()).pagesOn ? repo : null;
-    } catch (error) {
-      console.error("cfa questions: could not load", error);
-      return null;
-    }
+    const repo = QuestionRepository.fromEnv();
+    return repo && (await repo.switches()).pagesOn ? repo : null;
   });
 
   static readonly bySlug = cache(async (topic: string, slug: string): Promise<Question | null> => {
-    try {
-      return (await (await QuestionPages.repo())?.liveBySlug(topic, slug)) ?? null;
-    } catch (error) {
-      console.error("cfa questions: could not load question", error);
-      return null;
-    }
+    return (await (await QuestionPages.repo())?.liveBySlug(topic, slug)) ?? null;
   });
 
   static readonly latest = cache(async (): Promise<Question | null> => {
-    try {
-      return (await (await QuestionPages.repo())?.latest()) ?? null;
-    } catch (error) {
-      console.error("cfa questions: could not load latest", error);
-      return null;
-    }
+    return (await (await QuestionPages.repo())?.latest()) ?? null;
   });
 
   /** Title, description, canonical and social tags. `canonicalPath` is always the permanent URL. */

@@ -18,14 +18,9 @@ export const metadata: Metadata = {
 // Cached page (ISR); adding or removing a video in admin revalidates it at once.
 export const revalidate = 3600;
 
-/** Videos, or none when the database is unset or unreachable (e.g. at build time). */
+/** Videos, or none without a database. A failed read throws, so ISR keeps the last good page. */
 async function loadVideos(): Promise<Video[]> {
-  try {
-    return (await VideoRepository.fromEnv()?.all()) ?? [];
-  } catch (error) {
-    console.error("resources: could not load videos", error);
-    return [];
-  }
+  return (await VideoRepository.fromEnv()?.all()) ?? [];
 }
 
 /** Free downloads (email in, PDF out), YouTube videos and paid templates (Lemon Squeezy overlay checkout). */

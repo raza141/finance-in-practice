@@ -25,36 +25,26 @@ const STATIC_ROUTES: { path: string; priority: number; changeFrequency: "daily" 
   { path: "/terms", priority: 0.2, changeFrequency: "monthly" },
 ];
 
-/** Active courses, or none when the database is unset or unreachable (e.g. at build time). */
+/** Active courses, or none without a database. A failed read throws, so ISR keeps the last good sitemap. */
 async function courseEntries(): Promise<MetadataRoute.Sitemap> {
-  try {
-    const courses = (await CourseRepository.fromEnv()?.activeSlugs()) ?? [];
-    return courses.map(({ slug, updatedAt }) => ({
-      url: `${siteConfig.url}/courses/${slug}`,
-      lastModified: updatedAt,
-      changeFrequency: "weekly",
-      priority: 0.9,
-    }));
-  } catch (error) {
-    console.error("sitemap: could not load courses", error);
-    return [];
-  }
+  const courses = (await CourseRepository.fromEnv()?.activeSlugs()) ?? [];
+  return courses.map(({ slug, updatedAt }) => ({
+    url: `${siteConfig.url}/courses/${slug}`,
+    lastModified: updatedAt,
+    changeFrequency: "weekly",
+    priority: 0.9,
+  }));
 }
 
 /** Live research articles (scheduled ones appear once their date passes). */
 async function articleEntries(): Promise<MetadataRoute.Sitemap> {
-  try {
-    const articles = (await ArticleRepository.fromEnv()?.publishedSummaries()) ?? [];
-    return articles.map((article) => ({
-      url: `${siteConfig.url}/journal/${article.slug}`,
-      lastModified: new Date(article.dateModified),
-      changeFrequency: "monthly",
-      priority: 0.6,
-    }));
-  } catch (error) {
-    console.error("sitemap: could not load articles", error);
-    return [];
-  }
+  const articles = (await ArticleRepository.fromEnv()?.publishedSummaries()) ?? [];
+  return articles.map((article) => ({
+    url: `${siteConfig.url}/journal/${article.slug}`,
+    lastModified: new Date(article.dateModified),
+    changeFrequency: "monthly",
+    priority: 0.6,
+  }));
 }
 
 /**
@@ -63,25 +53,20 @@ async function articleEntries(): Promise<MetadataRoute.Sitemap> {
  * page. Empty until the owner switches the public pages on.
  */
 async function questionEntries(): Promise<MetadataRoute.Sitemap> {
-  try {
-    const questions = (await (await QuestionPages.repo())?.liveSummaries()) ?? [];
-    if (questions.length === 0) return [];
-    const topics = [...new Set(questions.map((q) => q.topic))];
-    return [
-      { url: `${siteConfig.url}/cfa/questions`, lastModified: questions[0].publishAt, changeFrequency: "daily", priority: 0.7 },
-      { url: `${siteConfig.url}/cfa/diagnostic`, changeFrequency: "weekly", priority: 0.7 },
-      ...topics.map((topic) => ({
-        url: `${siteConfig.url}/cfa/questions/${topic}`,
-        lastModified: questions.find((q) => q.topic === topic)!.publishAt,
-        changeFrequency: "weekly" as const,
-        priority: 0.6,
-      })),
-      ...questions.map((q) => ({ url: `${siteConfig.url}${QuestionTaxonomy.path(q)}`, lastModified: q.publishAt, changeFrequency: "monthly" as const, priority: 0.5 })),
-    ];
-  } catch (error) {
-    console.error("sitemap: could not load questions", error);
-    return [];
-  }
+  const questions = (await (await QuestionPages.repo())?.liveSummaries()) ?? [];
+  if (questions.length === 0) return [];
+  const topics = [...new Set(questions.map((q) => q.topic))];
+  return [
+    { url: `${siteConfig.url}/cfa/questions`, lastModified: questions[0].publishAt, changeFrequency: "daily", priority: 0.7 },
+    { url: `${siteConfig.url}/cfa/diagnostic`, changeFrequency: "weekly", priority: 0.7 },
+    ...topics.map((topic) => ({
+      url: `${siteConfig.url}/cfa/questions/${topic}`,
+      lastModified: questions.find((q) => q.topic === topic)!.publishAt,
+      changeFrequency: "weekly" as const,
+      priority: 0.6,
+    })),
+    ...questions.map((q) => ({ url: `${siteConfig.url}${QuestionTaxonomy.path(q)}`, lastModified: q.publishAt, changeFrequency: "monthly" as const, priority: 0.5 })),
+  ];
 }
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {

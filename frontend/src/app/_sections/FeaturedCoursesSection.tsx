@@ -27,15 +27,10 @@ const UNIVERSITY_POINTS = [
 
 const TRACKED = new Set<string>(["CFA", "FRM", PackageTable.UNIVERSITY_CATEGORY]);
 
-/** Published exam and university courses, by title (CFA Level I, CFA Level II, FRM Part I, University Finance); empty if the database is unreachable. */
+/** Published exam and university courses, by title (CFA Level I, CFA Level II, FRM Part I, University Finance). A failed read throws, so ISR keeps the last good page. */
 async function examCourses(): Promise<Course[]> {
-  try {
-    const courses = (await CourseRepository.fromEnv()?.active()) ?? [];
-    return courses.filter((c) => TRACKED.has(c.category)).toSorted((a, b) => a.title.localeCompare(b.title));
-  } catch (error) {
-    console.error("home: could not load courses", error);
-    return [];
-  }
+  const courses = (await CourseRepository.fromEnv()?.active()) ?? [];
+  return courses.filter((c) => TRACKED.has(c.category)).toSorted((a, b) => a.title.localeCompare(b.title));
 }
 
 /** One compact tile per exam: the official study load, then how 1-on-1 tutoring cuts it. Exam specs live on the course pages. */

@@ -21,7 +21,7 @@ export const metadata: Metadata = {
 export default async function DiagnosticPage() {
   await connection(); // a new draw each visit
   const repo = await QuestionPages.repo();
-  const questions = (await repo?.diagnosticSet(LEVEL, COUNT).catch(() => [])) ?? [];
+  const questions = (await repo?.diagnosticSet(LEVEL, COUNT)) ?? [];
   if (questions.length < 3) notFound();
   return (
     <article className="page-container max-w-4xl pt-10 pb-16 lg:pt-12">

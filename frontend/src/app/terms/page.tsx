@@ -12,18 +12,17 @@ export const metadata: Metadata = {
   alternates: { canonical: "/terms" },
 };
 
+// Publishing revalidates it at once. The hourly refresh also corrects a build that reused an older cached read.
+export const revalidate = 3600;
+
 const UPDATED = "11 October 2026";
 
 const DAY = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "Asia/Dubai" });
 
 /** The newest version published in admin (Settings → Terms), or null: the built-in text below applies. */
 async function published(): Promise<TermsVersion | null> {
-  try {
-    return (await TermsRepository.fromEnv()?.latest()) ?? null;
-  } catch (error) {
-    console.error("terms: could not load the published version", error);
-    return null;
-  }
+  // A failed read throws: falling back would publish the old built-in terms over the current ones.
+  return (await TermsRepository.fromEnv()?.latest()) ?? null;
 }
 
 // Payment, rescheduling and scope mirror the default invoice terms (SettingsContract.INVOICE_TERMS); change both together.

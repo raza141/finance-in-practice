@@ -1,5 +1,6 @@
 import { ClipboardCheck } from "lucide-react";
 import type { Metadata } from "next";
+import { unstable_cache } from "next/cache";
 import { notFound } from "next/navigation";
 
 import { JsonLd } from "@/core/components/seo/JsonLd";
@@ -16,14 +17,28 @@ export const metadata: Metadata = {
   alternates: { canonical: "/cfa/questions" },
 };
 
+// Cached data: the last good list stays up through a database outage. Saves and the switch revalidate it.
+const load = unstable_cache(
+  async () => {
+    const repo = await QuestionPages.repo();
+    if (!repo) return null;
+    const [all, latest] = await Promise.all([repo.liveSummaries(), QuestionPages.latest()]);
+    return { all, todayCode: latest?.code };
+  },
+  ["public-question-bank"],
+  { revalidate: 300 },
+);
+
 /** The Question Bank: every live question; QuestionBank filters them in the browser. The URL sets the starting filters. */
 export default async function QuestionLibraryPage({ searchParams }: PageProps<"/cfa/questions">) {
-  const repo = await QuestionPages.repo();
-  if (!repo) notFound();
+  // Read first: this keeps the page dynamic, so a build can never bake its 404 in.
   const raw = await searchParams;
+  const data = await load();
+  if (!data) notFound();
   const pick = (k: string) => (typeof raw[k] === "string" ? (raw[k] as string) : "");
-  const [all, latest] = await Promise.all([repo.liveSummaries(), QuestionPages.latest()]);
-  const today = latest && all.find((q) => q.code === latest.code);
+  // The cache holds JSON, so dates come back as text.
+  const all = data.all.map((q) => ({ ...q, publishAt: new Date(q.publishAt) }));
+  const today = all.find((q) => q.code === data.todayCode);
 
   return (
     <div className="page-container pt-10 pb-16 lg:pt-12">

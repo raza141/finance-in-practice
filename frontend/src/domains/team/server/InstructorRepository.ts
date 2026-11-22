@@ -1,7 +1,5 @@
 import "server-only";
 
-import { unstable_rethrow } from "next/navigation";
-
 import { Database, type Sql } from "@/core/db/Database";
 
 import type { InstructorInput } from "../services/InstructorContract";
@@ -35,16 +33,9 @@ export class InstructorRepository {
     return sql ? new InstructorRepository(sql) : null;
   }
 
-  /** Published instructors; none when the database is unset or unreachable, rather than failing the page. */
+  /** Published instructors; none without a database. A failed read throws, so ISR keeps the last good page. */
   static async published(): Promise<Instructor[]> {
-    try {
-      return (await InstructorRepository.fromEnv()?.active()) ?? [];
-    } catch (error) {
-      // Let Next.js prerender signals through instead of baking in an empty team.
-      unstable_rethrow(error);
-      console.error("[team] could not load instructors", error);
-      return [];
-    }
+    return (await InstructorRepository.fromEnv()?.active()) ?? [];
   }
 
   /** Published instructors in display order, for /about and the home teaser. */

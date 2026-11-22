@@ -16,15 +16,8 @@ export function generateStaticParams(): { slug: string }[] {
   return [];
 }
 
-/** Shared by generateMetadata and the page, so each request queries once. */
-const loadArticle = cache(async (slug: string) => {
-  try {
-    return (await ArticleRepository.fromEnv()?.publishedBySlug(slug)) ?? null;
-  } catch (error) {
-    console.error("journal: could not load article", error);
-    return null;
-  }
-});
+/** Shared by generateMetadata and the page, so each request queries once. A failed read throws, so ISR keeps the last good page. */
+const loadArticle = cache(async (slug: string) => (await ArticleRepository.fromEnv()?.publishedBySlug(slug)) ?? null);
 
 export async function generateMetadata({ params }: PageProps<"/journal/[slug]">): Promise<Metadata> {
   const article = await loadArticle((await params).slug);
