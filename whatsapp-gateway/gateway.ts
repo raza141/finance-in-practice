@@ -384,7 +384,7 @@ class Gateway {
     }
     this.unsent = 0;
     if (inbound.length > 0) this.link.saveInbound();
-    const wait = Number.isFinite(reply.waitSeconds) ? Math.min(7_200, Math.max(15, reply.waitSeconds!)) * 1000 : this.config.pollSeconds * 1000;
+    const wait = Number.isFinite(reply.waitSeconds) ? Math.min(14 * 3_600, Math.max(15, reply.waitSeconds!)) * 1000 : this.config.pollSeconds * 1000;
     this.results = this.results.filter((r) => !results.includes(r));
     if (reply.scan) log("Scan:", reply.scan);
 

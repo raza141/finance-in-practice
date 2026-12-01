@@ -1,5 +1,3 @@
-import { WhatsAppText } from "./WhatsAppText";
-
 const MINUTE = 60_000;
 const HOUR = 60 * MINUTE;
 const DAY = 24 * HOUR;
@@ -8,13 +6,15 @@ const DUBAI = 4 * HOUR;
 
 /**
  * When the Mac gateway should poll next. Every poll keeps the database awake for at least 5 minutes of a
- * 100-hour monthly allowance, so it polls on the few moments that matter instead of every minute. Pure.
+ * 100-hour monthly allowance, so it checks twice a day and otherwise wakes only for a queued reminder. Pure.
  */
 export class WhatsAppSchedule {
-  /** The longest gap. Must stay at or under 2 hours: reminders need a booking made 3 hours ahead and go 1 hour before. */
-  static readonly CHECK_MINUTES = 120;
+  /** The two daily checks, in Dubai hours. A booking made between them is seen at the next one. */
+  static readonly CHECK_HOURS = [9, 20] as const;
+  /** The longest gap between checks (20:00 to 09:00). */
+  static readonly CHECK_MINUTES = 13 * 60;
   /** Reminders are queued this far ahead, so the queue itself says when to wake. Longer than one gap. */
-  static readonly LOOK_AHEAD_MINUTES = 150;
+  static readonly LOOK_AHEAD_MINUTES = 14 * 60;
   /** After a failed booking scan: sooner, or a reminder could be missed. */
   static readonly RETRY_MINUTES = 30;
   /** Invoices and receipts go once a day, at this hour in Dubai. */
@@ -28,9 +28,19 @@ export class WhatsAppSchedule {
     return (today > local ? today : today + DAY) - DUBAI;
   }
 
+  /** The next daily check after `now`. */
+  private static nextCheck(now: Date): number {
+    return Math.min(...WhatsAppSchedule.CHECK_HOURS.map((h) => WhatsAppSchedule.next(now, h)));
+  }
+
   /** The last day's close at or before `now`: documents issued up to then may go. */
   static lastClosing(now: Date): Date {
     return new Date(WhatsAppSchedule.next(now, WhatsAppSchedule.CLOSING_HOUR) - DAY);
+  }
+
+  /** The last daily check at or before `now`: a poll after it scans afresh. */
+  static lastCheck(now: Date): Date {
+    return new Date(Math.max(...WhatsAppSchedule.CHECK_HOURS.map((h) => WhatsAppSchedule.next(now, h) - DAY)));
   }
 
   /**
@@ -39,15 +49,11 @@ export class WhatsAppSchedule {
    */
   static waitSeconds(
     now: Date,
-    state: { connected: boolean; lastScanAt: Date | null; due: Date | null; scanFailed: boolean; downSince: Date | null; alertMinutes: number },
+    state: { connected: boolean; due: Date | null; scanFailed: boolean; downSince: Date | null; alertMinutes: number },
   ): number {
     const at = now.getTime();
-    const gap = WhatsAppSchedule.CHECK_MINUTES * MINUTE;
-    const times = [at + gap];
+    const times = [WhatsAppSchedule.nextCheck(now)];
     if (state.connected) {
-      times.push(WhatsAppSchedule.next(now, WhatsAppSchedule.CLOSING_HOUR), WhatsAppSchedule.next(now, WhatsAppText.QUIET_UNTIL));
-      // Counted from the last scan: a follow-up poll after a send doesn't scan, and mustn't stretch the gap.
-      if (state.lastScanAt && state.lastScanAt.getTime() + gap > at) times.push(state.lastScanAt.getTime() + gap);
       if (state.due) times.push(state.due.getTime());
       if (state.scanFailed) times.push(at + WhatsAppSchedule.RETRY_MINUTES * MINUTE);
     } else if (state.downSince) {

@@ -21,7 +21,7 @@ const NOTICES: Record<string, { text: string; tone: "ok" | "warn" }> = {
   resent: { text: "Queued to send again.", tone: "ok" },
   "own-sent": { text: "Queued {n}: they go out a few seconds apart.", tone: "ok" },
   "mock-sent": { text: "Queued {n}. Ticked students who can't open that mock weren't messaged.", tone: "ok" },
-  "sent-one": { text: "Queued: it goes out within 2 hours.", tone: "ok" },
+  "sent-one": { text: "Queued: it goes out at the next check (09:00 or 20:00).", tone: "ok" },
   "not-sent": { text: "Not sent: it's no longer upcoming or issued, or the student has no phone number or replied STOP.", tone: "warn" },
   cancelled: { text: "Cancelled.", tone: "ok" },
   "class-sent": { text: "Queued {n} for the chosen students.", tone: "ok" },
@@ -36,8 +36,8 @@ const NOTICES: Record<string, { text: string; tone: "ok" | "warn" }> = {
   saved: { text: "Saved: messages queued from now on use this wording.", tone: "ok" },
   reset: { text: "Back to the default wording.", tone: "ok" },
   "bad-text": { text: "Not saved: the wording can't be empty or longer than 1,000 characters.", tone: "warn" },
-  "switched-on": { text: "Switched on: the gateway reconnects within 2 hours.", tone: "ok" },
-  "switched-off": { text: "Switched off: the gateway disconnects within 2 hours and nothing is sent. The number stays linked.", tone: "ok" },
+  "switched-on": { text: "Switched on: the gateway reconnects at the next check (09:00 or 20:00).", tone: "ok" },
+  "switched-off": { text: "Switched off: the gateway disconnects at the next check (09:00 or 20:00) and nothing is sent. The number stays linked.", tone: "ok" },
 };
 
 type Tab = "messages" | "outbox" | "connection";

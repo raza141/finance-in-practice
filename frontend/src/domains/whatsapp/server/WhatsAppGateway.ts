@@ -83,8 +83,8 @@ export class WhatsAppGateway {
     let scan: Record<string, string> | null = null;
     const active = report.state === "connected" && link.gatewayOn;
     if (active) {
-      // A fresh look whatever the last one's age: at the day's close, and (a minute apart) before a reminder goes.
-      const closed = !link.lastScanAt || link.lastScanAt < WhatsAppSchedule.lastClosing(now);
+      // A fresh look whatever the last one's age: at each daily check, and (a minute apart) before a reminder goes.
+      const closed = !link.lastScanAt || link.lastScanAt < WhatsAppSchedule.lastCheck(now);
       const minutes = closed ? 0 : (await outbox.reminderDue()) ? 1 : WhatsAppGateway.SCAN_MINUTES;
       if (await outbox.claimScan(minutes)) {
         scan = (await (await WhatsAppScanner.create(link, origin))?.run(now)) ?? null;
@@ -97,7 +97,6 @@ export class WhatsAppGateway {
     const messages = command ? [] : await outbox.claim(link, origin, now);
     const waitSeconds = WhatsAppSchedule.waitSeconds(new Date(), {
       connected: active,
-      lastScanAt: link.lastScanAt,
       due: active ? await outbox.nextDue(now) : null,
       scanFailed: scan?.bookings === "failed",
       downSince: !active && link.gatewayOn && link.enabledAt ? link.stateSince : null,
