@@ -1685,6 +1685,25 @@ const MIGRATIONS: Migration[] = [
       `ALTER TABLE whatsapp_messages ADD CONSTRAINT whatsapp_messages_kind_check CHECK (kind IN ('intro', 'number', 'booking', 'reminder', 'invoice', 'receipt', 'overdue', 'class', 'nudge', 'mock', 'manual', 'study'))`,
     ],
   },
+  {
+    // The log tracks accuracy, not only minutes: a module, questions attempted/correct, confidence, the biggest error,
+    // and on mock days the score by module and the clock time finished. Additive: old rows keep their kind and get NULLs.
+    // mock_scores: [{"topic", "correct", "attempted"}, …] on mock days, with attempted/correct holding the totals.
+    id: "079_study_log_accuracy",
+    statements: [
+      `ALTER TABLE study_log DROP CONSTRAINT study_log_kind_check`,
+      `ALTER TABLE study_log ADD CONSTRAINT study_log_kind_check CHECK (kind IN ('reading', 'video', 'lecture', 'eoc', 'revision', 'mock', 'other', 'masterclass', 'questions', 'test', 'review'))`,
+      `ALTER TABLE study_log
+        ADD COLUMN topic       text CHECK (char_length(topic) BETWEEN 1 AND 120),
+        ADD COLUMN attempted   smallint CHECK (attempted BETWEEN 1 AND 1000),
+        ADD COLUMN correct     smallint CHECK (correct >= 0),
+        ADD COLUMN confidence  smallint CHECK (confidence BETWEEN 1 AND 5),
+        ADD COLUMN error_note  text CHECK (char_length(error_note) BETWEEN 1 AND 200),
+        ADD COLUMN finished_at time,
+        ADD COLUMN mock_scores jsonb CHECK (jsonb_typeof(mock_scores) = 'array'),
+        ADD CONSTRAINT study_log_score_check CHECK ((attempted IS NULL) = (correct IS NULL) AND correct <= attempted)`,
+    ],
+  },
 ];
 
 // Explicit fields, not constructor parameter properties: Node runs this file

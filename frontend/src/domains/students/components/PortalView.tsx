@@ -63,7 +63,8 @@ async function studyData(student: Student) {
   if (!facts && !joinedLevel && all.every((o) => StudyGoalContract.isSelfStudy(o.course))) return null;
   // The level they joined for first, so a Level III student's form starts on Level III.
   const options = all.toSorted((a, b) => Number(student.courses.includes(b.course)) - Number(student.courses.includes(a.course)));
-  return { options, log, progress: facts?.goal.live ? StudyProgress.of(facts) : null };
+  const scored = facts?.goal.live ? await repo.scoredLog(student.id, facts.goal.course) : [];
+  return { options, log, scored, progress: facts?.goal.live ? StudyProgress.of(facts) : null };
 }
 
 async function portalData(student: Student) {
@@ -211,6 +212,7 @@ export async function Portal({ student, readOnly = false }: { student: Student; 
                 progress={study.progress}
                 options={study.options}
                 log={study.log}
+                scored={study.scored}
                 today={today}
                 showCountdown={exam === null}
                 canPractise={hasMocks}

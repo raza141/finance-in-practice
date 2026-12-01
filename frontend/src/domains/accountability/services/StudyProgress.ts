@@ -3,6 +3,7 @@ import { OnTrack, type OnTrackState } from "./OnTrack";
 import { StreakEngine, type StreakState } from "./StreakEngine";
 import { StudyPlan, type PlanState } from "./StudyPlan";
 import { StudySchedule } from "./StudySchedule";
+import { TopicAccuracy } from "./TopicAccuracy";
 
 export interface StudentProgress {
   goal: StudyGoal;
@@ -20,6 +21,8 @@ export interface StudentProgress {
   chapters: StudyFacts["chapters"];
   weakest: StudyFacts["weakest"];
   mockScores: number[];
+  /** Hours towards the goal since Monday, and the week's target: hours a day × study days. */
+  week: { hours: number; target: number };
 }
 
 /** One student's whole picture from their facts: the portal and the tutor's page read the same one. Pure. */
@@ -47,6 +50,10 @@ export class StudyProgress {
       chapters: facts.chapters,
       weakest: facts.weakest,
       mockScores: facts.mockScores,
+      week: {
+        hours: facts.goalMinutes.filter((d) => d.date >= TopicAccuracy.weekStart(today) && d.date <= today).reduce((n, d) => n + d.minutes, 0) / 60,
+        target: goal.hoursPerDay * schedule.days.length,
+      },
     };
   }
 }

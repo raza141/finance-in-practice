@@ -43,9 +43,9 @@ Screens that copy another product's look on purpose (the Google review card, the
 | `line` | #24304a | Borders, dividers | |
 | `ink` | #f8fafc | Body text, headings | |
 | `muted` | #aab6c8 | Secondary text (still 4.5:1 on canvas) | Long paragraphs |
-| `gold` | #d4af37 | **Money and commitment**: Book, Enrol, Pay, Accept; the active tab and page switch; exam day; overdue (dashed); counts that need action | Decoration, links |
+| `gold` | #d4af37 | **Money and commitment**: Book, Enrol, Pay, Accept; the active tab and page switch; exam day; overdue (dashed); counts that need action; a "Building" module in the study log | Decoration, links |
 | `quant` (cyan) | #22d3ee | **Go and do**: links, Join session, focus rings, sessions in the calendar | Prices, warnings |
-| red-300 | | Cancel, sign out, errors only | Anything reversible |
+| red-300 | | Cancel, sign out, errors; a weak module in the study log (with gold = building, emerald = strong) | Anything reversible |
 | `quant-bright` / `quant-soft` | #67e8f9 / #cffafe | Top of the cyan button; text on cyan chips | |
 | `google-green` (+ `-dark`, `-light`) | #1e8e3e | Opens Google Classroom (their brand, so students recognise it) | Anything else |
 | `linkedin` (+ `-dark`) | #0a66c2 | Follow us on LinkedIn, share | Anything else |

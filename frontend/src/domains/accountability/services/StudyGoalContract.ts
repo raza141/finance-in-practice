@@ -1,23 +1,44 @@
 import { ZonedCalendar } from "@/domains/booking/services/ZonedCalendar";
+import { QuestionTaxonomy } from "@/domains/questions/services/QuestionTaxonomy";
 
-import type { GoalInput, GoalOption, StudyKind } from "../types";
+import type { GoalInput, GoalLevel, GoalOption, LogInput, StudyKind, TopicScore } from "../types";
 
 type Parsed<T> = { ok: true; value: T } | { ok: false; error: string };
 
 /** The student's two forms, checked. Server actions are public endpoints: nothing here trusts the browser. */
 export class StudyGoalContract {
-  static readonly KINDS: readonly StudyKind[] = ["reading", "video", "lecture", "eoc", "revision", "mock", "other"];
+  /** What the log form offers (079). The older kinds still label old entries. */
+  static readonly KINDS: readonly StudyKind[] = ["reading", "masterclass", "questions", "test", "mock", "review"];
+  /** Kinds that take questions attempted and correct; a mock takes them by module instead. */
+  static readonly SCORED: readonly StudyKind[] = ["questions", "test"];
   static readonly KIND_LABEL: Record<StudyKind, string> = {
     reading: "Reading",
+    masterclass: "Masterclass",
+    questions: "Questions",
+    test: "Test",
+    review: "Review",
     video: "Video lecture",
     lecture: "Online lecture",
     eoc: "EOC questions",
     revision: "Revision",
-    mock: "Mock (outside the site)",
+    mock: "Mock",
     other: "Other",
   };
   /** A level without a course of ours: self-study, picked by name. */
   static readonly SELF_STUDY: Readonly<Record<1 | 2 | 3, string>> = { 1: "CFA Level I", 2: "CFA Level II", 3: "CFA Level III" };
+  /** CFA Level III's volumes; Levels I and II use the question bank's ten topic areas. */
+  static readonly LEVEL_III_MODULES = [
+    "Asset Allocation",
+    "Portfolio Construction",
+    "Performance Measurement",
+    "Derivatives and Risk Management",
+    "Ethical and Professional Standards",
+    "Portfolio Management Pathway",
+    "Private Markets Pathway",
+    "Private Wealth Pathway",
+  ] as const;
+  static readonly MAX_QUESTIONS = 1000;
+  static readonly MAX_ERROR = 200;
   /** A log entry made up to this many days after its day still counts towards that day's streak. */
   static readonly LATE_DAYS = 2;
   static readonly DEFAULT_TARGET = 300;
@@ -73,7 +94,21 @@ export class StudyGoalContract {
    * Any day from the goal's start (earlier time is in its hours already studied) to today. Hours always count;
    * the streak only takes an entry made within LATE_DAYS of its day.
    */
-  static log(form: FormData, today: string, startedOn: string): Parsed<{ date: string; minutes: number; kind: StudyKind }> {
+  static modules(level: GoalLevel): readonly string[] {
+    return level === 3 ? StudyGoalContract.LEVEL_III_MODULES : QuestionTaxonomy.topicsFor(level).map((t) => t.name);
+  }
+
+  /** Attempted and correct as a pair: both blank is null, otherwise whole numbers with correct ≤ attempted. */
+  private static score(attemptedRaw: string, correctRaw: string): Parsed<{ attempted: number; correct: number } | null> {
+    if (attemptedRaw === "" && correctRaw === "") return { ok: true, value: null };
+    const attempted = StudyGoalContract.number(attemptedRaw);
+    const correct = StudyGoalContract.number(correctRaw);
+    if (attempted === null || correct === null || !Number.isInteger(attempted) || !Number.isInteger(correct) || attempted < 1 || attempted > StudyGoalContract.MAX_QUESTIONS || correct > attempted)
+      return { ok: false, error: `Questions: 1 to ${StudyGoalContract.MAX_QUESTIONS} attempted, and correct no more than attempted.` };
+    return { ok: true, value: { attempted, correct } };
+  }
+
+  static log(form: FormData, today: string, startedOn: string, level: GoalLevel): Parsed<LogInput> {
     const date = String(form.get("date") ?? "");
     if (!ZonedCalendar.isIsoDate(date) || date > today || date < startedOn) return { ok: false, error: "Pick a day from your start date to today." };
     const minutes = StudyGoalContract.number(String(form.get("minutes") ?? ""));
@@ -81,7 +116,39 @@ export class StudyGoalContract {
       return { ok: false, error: "Minutes must be 1 to 480." };
     const kind = StudyGoalContract.KINDS.find((k) => k === form.get("kind"));
     if (!kind) return { ok: false, error: "Pick what you studied." };
-    return { ok: true, value: { date, minutes, kind } };
+    const text = (key: string) => String(form.get(key) ?? "").trim();
+    const modules = StudyGoalContract.modules(level);
+
+    const errorNote = text("errorNote").replace(/\s+/g, " ") || null;
+    if (errorNote && errorNote.length > StudyGoalContract.MAX_ERROR) return { ok: false, error: `Keep the error to ${StudyGoalContract.MAX_ERROR} characters.` };
+
+    if (kind === "mock") {
+      const mockScores: TopicScore[] = [];
+      for (const [i, topic] of modules.entries()) {
+        const s = StudyGoalContract.score(text(`attempted${i}`), text(`correct${i}`));
+        if (!s.ok) return { ok: false, error: `${topic}: ${s.error}` };
+        if (s.value) mockScores.push({ topic, ...s.value });
+      }
+      if (mockScores.length === 0) return { ok: false, error: "Enter the score for at least one module." };
+      const finishedAt = text("finishedAt") || null;
+      if (finishedAt && !/^([01]\d|2[0-3]):[0-5]\d$/.test(finishedAt)) return { ok: false, error: "Enter the time you finished." };
+      const attempted = mockScores.reduce((n, s) => n + s.attempted, 0);
+      const correct = mockScores.reduce((n, s) => n + s.correct, 0);
+      return { ok: true, value: { date, minutes, kind, topic: null, attempted, correct, confidence: null, errorNote, finishedAt, mockScores } };
+    }
+
+    const topic = text("topic");
+    if (!modules.includes(topic)) return { ok: false, error: "Pick the module." };
+    const confidence = StudyGoalContract.number(text("confidence"));
+    if (confidence === null || !Number.isInteger(confidence) || confidence < 1 || confidence > 5) return { ok: false, error: "Pick your confidence, 1 to 5." };
+    let score: { attempted: number; correct: number } | null = null;
+    if (StudyGoalContract.SCORED.includes(kind)) {
+      const s = StudyGoalContract.score(text("attempted"), text("correct"));
+      if (!s.ok) return s;
+      if (!s.value) return { ok: false, error: "Enter questions attempted and correct." };
+      score = s.value;
+    }
+    return { ok: true, value: { date, minutes, kind, topic, attempted: score?.attempted ?? null, correct: score?.correct ?? null, confidence, errorNote, finishedAt: null, mockScores: null } };
   }
 
   /** Whether a late entry for `date`, made on `today`, still counts towards that day's streak. */

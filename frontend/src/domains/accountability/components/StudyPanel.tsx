@@ -10,6 +10,7 @@ import { StreakEngine } from "../services/StreakEngine";
 import { StudyGoalContract } from "../services/StudyGoalContract";
 import { StudyFormat as F } from "../services/StudyFormat";
 import type { StudentProgress } from "../services/StudyProgress";
+import { TopicAccuracy, type TopicStatus } from "../services/TopicAccuracy";
 import type { GoalOption, LogEntry } from "../types";
 import { StudyDialog } from "./StudyDialog";
 import { StudyGoalForm, StudyLogForm } from "./StudyForms";
@@ -21,6 +22,7 @@ export function StudyPanel({
   progress,
   options,
   log,
+  scored,
   today,
   showCountdown,
   canPractise,
@@ -29,6 +31,8 @@ export function StudyPanel({
   progress: StudentProgress | null;
   options: GoalOption[];
   log: LogEntry[];
+  /** Every entry with a module or score, newest first. */
+  scored: LogEntry[];
   today: string;
   /** False when the calendar below already counts down to their batch's exam. */
   showCountdown: boolean;
@@ -70,12 +74,22 @@ export function StudyPanel({
         </p>
         <div className="grid w-full grid-cols-2 gap-3 sm:flex sm:w-auto">
           <StudyDialog label="Log study time" title="Log study time" buttonClass={practise ? BUTTON : JOIN_BUTTON}>
-            <StudyLogForm today={progress.today} startedOn={goal.startedOn} readOnly={readOnly} />
+            <StudyLogForm today={progress.today} startedOn={goal.startedOn} modules={StudyGoalContract.modules(goal.level)} readOnly={readOnly} />
             {log.length > 0 && (
               <ul aria-label="Logged in the last two days" className="divide-y divide-line border-t border-line text-sm">
                 {log.map((entry) => (
                   <li key={entry.id} className="flex min-h-11 items-center justify-between gap-3 py-1">
-                    <span>{`${F.day(entry.date)} · ${entry.minutes} min · ${StudyGoalContract.KIND_LABEL[entry.kind] ?? entry.kind}`}</span>
+                    <span className="min-w-0">
+                      {[
+                        F.day(entry.date),
+                        `${entry.minutes} min`,
+                        StudyGoalContract.KIND_LABEL[entry.kind] ?? entry.kind,
+                        entry.topic,
+                        entry.attempted ? `${entry.correct}/${entry.attempted} · ${Math.round(((entry.correct ?? 0) / entry.attempted) * 100)}%` : null,
+                      ]
+                        .filter(Boolean)
+                        .join(" · ")}
+                    </span>
                     {!readOnly && (
                       <form action={removeStudyTime}>
                         <input type="hidden" name="id" value={entry.id} />
@@ -110,6 +124,8 @@ export function StudyPanel({
         </div>
       </div>
 
+      <StudyWeek week={progress.week} rows={TopicAccuracy.rows(scored, StudyGoalContract.modules(goal.level))} mockErrors={TopicAccuracy.mockErrors(scored)} />
+
       {earnBack && (
         <div role="status" className="mt-5 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-dashed border-gold p-4">
           <div className="flex min-w-0 items-center gap-3">
@@ -127,6 +143,91 @@ export function StudyPanel({
         </div>
       )}
     </section>
+  );
+}
+
+const TONE: Record<TopicStatus, { label: string; tone: string }> = {
+  weak: { label: "Weak", tone: "text-red-300" },
+  middling: { label: "Building", tone: "text-gold" },
+  strong: { label: "Strong", tone: "text-emerald-300" },
+};
+
+/** The one view: hours this week against the target, and accuracy by module (red under 70% or confidence 1–2), each with its error log. */
+function StudyWeek({
+  week,
+  rows,
+  mockErrors,
+}: {
+  week: StudentProgress["week"];
+  rows: ReturnType<typeof TopicAccuracy.rows>;
+  mockErrors: { date: string; note: string }[];
+}) {
+  const share = week.target > 0 ? Math.min(1, week.hours / week.target) : 0;
+  return (
+    <div className="mt-6 grid gap-5 border-t border-line pt-5">
+      <div>
+        <p className="flex items-baseline justify-between gap-3 text-sm">
+          <span className="font-mono text-[11px] tracking-[0.22em] text-muted uppercase">This week</span>
+          <span className="font-medium text-ink tabular-nums">{`${F.hours(week.hours)} of ${F.hours(week.target)}`}</span>
+        </p>
+        <div
+          className="mt-2 h-2 overflow-hidden rounded-full bg-ink/10"
+          role="progressbar"
+          aria-label="Hours this week"
+          aria-valuenow={Math.round(week.hours * 10) / 10}
+          aria-valuemax={week.target}
+        >
+          <div className={`h-full rounded-full ${share >= 1 ? "bg-emerald-400" : "bg-quant"}`} style={{ width: `${share * 100}%` }} />
+        </div>
+      </div>
+      {(rows.length > 0 || mockErrors.length > 0) && (
+        <div>
+          <h3 className="font-mono text-[11px] tracking-[0.22em] text-muted uppercase">Accuracy by module</h3>
+          <ul className="mt-2 divide-y divide-line text-sm">
+            {rows.map((r) => (
+              <li key={r.topic}>
+                <details className="group">
+                  <summary className="flex min-h-11 cursor-pointer list-none items-center gap-3 py-1">
+                    <span className={`w-16 shrink-0 font-semibold ${TONE[r.status].tone}`}>{TONE[r.status].label}</span>
+                    <span className="min-w-0 flex-1 truncate">{r.topic}</span>
+                    <span className="shrink-0 text-muted tabular-nums">{r.confidence ? `Conf ${r.confidence}` : ""}</span>
+                    <span className={`w-20 shrink-0 text-right font-mono font-bold tabular-nums ${TONE[r.status].tone}`}>
+                      {r.accuracy === null ? "–" : `${Math.round(r.accuracy * 100)}%`}
+                    </span>
+                  </summary>
+                  <ErrorList attempted={r.attempted} correct={r.correct} errors={r.errors} />
+                </details>
+              </li>
+            ))}
+            {mockErrors.length > 0 && (
+              <li>
+                <details>
+                  <summary className="flex min-h-11 cursor-pointer list-none items-center gap-3 py-1">
+                    <span className="min-w-0 flex-1">Mock errors</span>
+                    <span className="shrink-0 text-muted tabular-nums">{mockErrors.length}</span>
+                  </summary>
+                  <ErrorList errors={mockErrors} />
+                </details>
+              </li>
+            )}
+          </ul>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function ErrorList({ attempted, correct, errors }: { attempted?: number; correct?: number; errors: { date: string; note: string }[] }) {
+  return (
+    <ul className="grid gap-1 pb-3 pl-3 text-muted">
+      {attempted ? <li className="tabular-nums">{`${correct} of ${attempted} correct`}</li> : null}
+      {errors.map((e, i) => (
+        <li key={i}>
+          <span className="tabular-nums">{F.day(e.date)}</span>
+          {` · ${e.note}`}
+        </li>
+      ))}
+    </ul>
   );
 }
 

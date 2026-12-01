@@ -33,7 +33,7 @@ export async function logStudyTime(_: FormResult, form: FormData): Promise<FormR
   const [facts] = await repo.facts(me.id);
   if (!facts?.goal.live) return { ok: false, message: "Set your study goal first." };
   const today = new StudySchedule(facts.schedule).today();
-  const parsed = StudyGoalContract.log(form, today, facts.goal.startedOn);
+  const parsed = StudyGoalContract.log(form, today, facts.goal.startedOn, facts.goal.level);
   if (!parsed.ok) return { ok: false, message: parsed.error };
   const saved = await repo.addLog(me.id, facts.goal.course, parsed.value);
   if (saved === "over_cap") return { ok: false, message: "That's over 8 hours for that day." };

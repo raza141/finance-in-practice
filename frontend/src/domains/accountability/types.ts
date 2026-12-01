@@ -1,7 +1,8 @@
 /** CFA levels a student can plan for. I and II have a question bank; III is self-study until it has one. */
 export type GoalLevel = 1 | 2 | 3;
 export type Difficulty = "" | "easy" | "medium" | "hard";
-export type StudyKind = "reading" | "video" | "lecture" | "eoc" | "revision" | "mock" | "other";
+/** video, lecture, eoc, revision and other: older entries (078), no longer offered. */
+export type StudyKind = "reading" | "masterclass" | "questions" | "test" | "mock" | "review" | "video" | "lecture" | "eoc" | "revision" | "other";
 
 /** A student's plan for one course (study_goals, 077). Dates are yyyy-mm-dd in the student's own zone. */
 export interface StudyGoal {
@@ -66,11 +67,30 @@ export interface Mark {
   total: number;
 }
 
-export interface LogEntry {
-  id: string;
+/** One module's mark on a mock day. */
+export interface TopicScore {
+  topic: string;
+  correct: number;
+  attempted: number;
+}
+
+/** A log entry as typed (079): the module, score, confidence and error are optional for old rows. */
+export interface LogInput {
   date: string;
   minutes: number;
   kind: StudyKind;
+  topic: string | null;
+  attempted: number | null;
+  correct: number | null;
+  confidence: number | null;
+  errorNote: string | null;
+  /** Mock days only. */
+  finishedAt: string | null;
+  mockScores: TopicScore[] | null;
+}
+
+export interface LogEntry extends LogInput {
+  id: string;
 }
 
 /** Everything read for one student with a goal; every derived figure comes from this. */

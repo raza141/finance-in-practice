@@ -83,16 +83,73 @@ describe("StudyGoalContract", () => {
   ])("refuses %s", (_, over) => {
     expect(StudyGoalContract.goal(form(over), options, now).ok).toBe(false);
   });
-  it("logs any day from the goal's start to today, 8 hours at most, in the new kinds", () => {
-    const log = (date: string, minutes: string, kind = "reading") => {
+  it("logs any day from the goal's start to today, 8 hours at most, with a module, a score and confidence", () => {
+    const log = (date: string, minutes: string, kind = "reading", over: Record<string, string> = {}) => {
       const data = new FormData();
-      data.set("date", date);
-      data.set("minutes", minutes);
-      data.set("kind", kind);
-      return StudyGoalContract.log(data, "2026-11-22", "2026-11-01").ok;
+      Object.entries({
+        date,
+        minutes,
+        kind,
+        topic: "Asset Allocation",
+        confidence: "3",
+        ...over,
+      }).forEach(([k, v]) => data.set(k, v));
+      return StudyGoalContract.log(data, "2026-11-22", "2026-11-01", 3);
     };
-    expect([log("2026-11-22", "45"), log("2026-11-21", "480"), log("2026-11-01", "30", "eoc"), log("2026-11-10", "60", "lecture"), log("2026-11-15", "90", "mock")]).toEqual([true, true, true, true, true]);
-    expect([log("2026-10-31", "45"), log("2026-11-23", "45"), log("2026-11-22", "481"), log("2026-11-22", "45", "tv"), log("22/11/2026", "45")]).toEqual([false, false, false, false, false]);
+    const ok = (...args: Parameters<typeof log>) => log(...args).ok;
+    expect([ok("2026-11-22", "45"), ok("2026-11-21", "480", "review"), ok("2026-11-01", "30", "questions", { attempted: "20", correct: "14" })]).toEqual([
+      true,
+      true,
+      true,
+    ]);
+    expect(log("2026-11-22", "60", "questions", { attempted: "20", correct: "14" })).toMatchObject({
+      value: {
+        topic: "Asset Allocation",
+        attempted: 20,
+        correct: 14,
+        confidence: 3,
+      },
+    });
+    expect([ok("2026-10-31", "45"), ok("2026-11-23", "45"), ok("2026-11-22", "481"), ok("2026-11-22", "45", "eoc"), ok("22/11/2026", "45")]).toEqual([
+      false,
+      false,
+      false,
+      false,
+      false,
+    ]);
+    // Correct above attempted, confidence 6, no score on a test, a Level I topic on Level III.
+    expect([
+      ok("2026-11-22", "45", "questions", { attempted: "10", correct: "11" }),
+      ok("2026-11-22", "45", "reading", { confidence: "6" }),
+      ok("2026-11-22", "45", "test"),
+      ok("2026-11-22", "45", "reading", { topic: "Economics" }),
+    ]).toEqual([false, false, false, false]);
+    // A mock: scores by module (index in the level's list) and the time finished; totals are the sum.
+    expect(
+      log("2026-11-22", "180", "mock", {
+        attempted0: "30",
+        correct0: "21",
+        attempted3: "20",
+        correct3: "12",
+        finishedAt: "13:40",
+      }),
+    ).toMatchObject({
+      value: {
+        topic: null,
+        attempted: 50,
+        correct: 33,
+        finishedAt: "13:40",
+        mockScores: [
+          { topic: "Asset Allocation", correct: 21, attempted: 30 },
+          {
+            topic: "Derivatives and Risk Management",
+            correct: 12,
+            attempted: 20,
+          },
+        ],
+      },
+    });
+    expect(ok("2026-11-22", "180", "mock")).toBe(false);
   });
 
   it("counts a late entry for the streak up to two days after its day", () => {
