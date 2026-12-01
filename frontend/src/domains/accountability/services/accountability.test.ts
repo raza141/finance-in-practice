@@ -21,6 +21,8 @@ function student(name: string, over: { goal?: Partial<StudyFacts["goal"]>; studi
       email: `${name}@example.test`,
       hideCountdown: false,
       live: true,
+      selfStudy: false,
+      reminders: true,
       course: "CFA Level I",
       level: 1,
       examOn: day(80),

@@ -7,13 +7,12 @@ import { BUTTON, JOIN_BUTTON } from "@/domains/students/components/buttons";
 
 import { logStudyTime, saveStudyGoal } from "../actions/study";
 import { StudyGoalContract } from "../services/StudyGoalContract";
-import type { FormResult, GoalOption, StudyKind } from "../types";
+import type { FormResult, GoalOption } from "../types";
 
 const LABEL = "font-mono text-[11px] tracking-[0.22em] text-muted uppercase";
 // Same height whatever the control, 44px for thumbs.
 const INPUT = "mt-1.5 block h-11 w-full min-w-0 rounded-lg border border-line bg-surface-raised px-3 text-base text-ink disabled:opacity-60 sm:text-sm";
 const WEEKDAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
-const KIND: Record<StudyKind, string> = { reading: "Reading", video: "Video", other: "Other" };
 const ALL_DAYS = [1, 2, 3, 4, 5, 6, 7];
 
 const never = () => () => {};
@@ -54,6 +53,7 @@ export interface GoalDefaults {
   priorHours: number;
   studyDays: number[];
   timeZone: string;
+  reminders: boolean;
 }
 
 /** F1's onboarding, and editing it later. The time zone starts at the browser's. */
@@ -122,6 +122,10 @@ export function StudyGoalForm({ options, saved, today, readOnly }: { options: Go
             ))}
           </select>
         </Labelled>
+        <label className="flex min-h-11 cursor-pointer items-center gap-3 text-sm text-ink sm:col-span-2">
+          <input type="checkbox" name="reminders" defaultChecked={saved?.reminders ?? true} className="size-5 accent-quant" />
+          WhatsApp reminder at 20:00 on a study day not yet done
+        </label>
         <div className="flex flex-wrap items-center gap-3 sm:col-span-2">
           <button type="submit" className={`${saved ? BUTTON : JOIN_BUTTON} min-h-11 disabled:opacity-50`}>
             {busy ? "Saving…" : saved ? "Save" : "Set my study goal"}
@@ -133,17 +137,14 @@ export function StudyGoalForm({ options, saved, today, readOnly }: { options: Go
   );
 }
 
-/** Reading or video done away from the portal. */
-export function StudyLogForm({ today, readOnly }: { today: string; readOnly: boolean }) {
+/** Study done away from the portal's questions, on any day since the goal started. */
+export function StudyLogForm({ today, startedOn, readOnly }: { today: string; startedOn: string; readOnly: boolean }) {
   const [result, send, busy] = useActionState(logStudyTime, null);
   return (
     <form action={send} onSubmit={submit(send)}>
       <fieldset disabled={readOnly || busy} className="grid min-w-0 grid-cols-2 items-end gap-3 sm:grid-cols-4">
         <Labelled label="Day">
-          <select name="date" defaultValue={today} key={today} className={INPUT}>
-            <option value={today}>Today</option>
-            <option value={ZonedCalendar.addDays(today, -1)}>Yesterday</option>
-          </select>
+          <input name="date" type="date" required min={startedOn} max={today} defaultValue={today} key={today} className={INPUT} />
         </Labelled>
         <Labelled label="Minutes">
           <input name="minutes" type="number" inputMode="numeric" required min={1} max={StudyGoalContract.MAX_LOG_MINUTES} defaultValue={45} className={INPUT} />
@@ -152,7 +153,7 @@ export function StudyLogForm({ today, readOnly }: { today: string; readOnly: boo
           <select name="kind" defaultValue="reading" className={INPUT}>
             {StudyGoalContract.KINDS.map((kind) => (
               <option key={kind} value={kind}>
-                {KIND[kind]}
+                {StudyGoalContract.KIND_LABEL[kind]}
               </option>
             ))}
           </select>

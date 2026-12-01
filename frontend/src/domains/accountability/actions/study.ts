@@ -32,13 +32,14 @@ export async function logStudyTime(_: FormResult, form: FormData): Promise<FormR
   if (!me || !repo) return SIGNED_OUT;
   const [facts] = await repo.facts(me.id);
   if (!facts?.goal.live) return { ok: false, message: "Set your study goal first." };
-  const parsed = StudyGoalContract.log(form, new StudySchedule(facts.schedule).today());
+  const today = new StudySchedule(facts.schedule).today();
+  const parsed = StudyGoalContract.log(form, today, facts.goal.startedOn);
   if (!parsed.ok) return { ok: false, message: parsed.error };
   const saved = await repo.addLog(me.id, facts.goal.course, parsed.value);
   if (saved === "over_cap") return { ok: false, message: "That's over 8 hours for that day." };
   if (saved === "refused") return { ok: false, message: "Couldn't save. Refresh and try again." };
   revalidatePath("/student");
-  return { ok: true, message: "Logged." };
+  return { ok: true, message: StudyGoalContract.countsForStreak(parsed.value.date, today) ? "Logged." : "Logged. Too late to count for your streak." };
 }
 
 export async function removeStudyTime(form: FormData): Promise<void> {

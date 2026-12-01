@@ -1,7 +1,7 @@
-/** The levels with a question bank and a course. Schema 077 also allows III, for when there's one. */
-export type GoalLevel = 1 | 2;
+/** CFA levels a student can plan for. I and II have a question bank; III is self-study until it has one. */
+export type GoalLevel = 1 | 2 | 3;
 export type Difficulty = "" | "easy" | "medium" | "hard";
-export type StudyKind = "reading" | "video" | "other";
+export type StudyKind = "reading" | "video" | "lecture" | "eoc" | "revision" | "mock" | "other";
 
 /** A student's plan for one course (study_goals, 077). Dates are yyyy-mm-dd in the student's own zone. */
 export interface StudyGoal {
@@ -9,8 +9,12 @@ export interface StudyGoal {
   name: string;
   email: string;
   hideCountdown: boolean;
-  /** The course is still open to them (client_live_courses). */
+  /** The course is still open to them (client_live_courses), or it's a self-study level. */
   live: boolean;
+  /** A level picked without a course of ours (StudyGoalContract.SELF_STUDY): no bank of ours to score against. */
+  selfStudy: boolean;
+  /** Evening WhatsApp reminder on a study day not yet done (078). */
+  reminders: boolean;
   course: string;
   level: GoalLevel;
   /** The batch's date (the student's picked day) when there is one, else the date they typed. */
@@ -31,6 +35,7 @@ export interface GoalInput {
   priorMinutes: number;
   studyDays: number[];
   timeZone: string;
+  reminders: boolean;
 }
 
 /** A course the student may plan for; examOn: their batch's date, which wins over a typed one. */
@@ -72,7 +77,7 @@ export interface LogEntry {
 export interface StudyFacts {
   goal: StudyGoal;
   schedule: ScheduleRow[];
-  /** What the streak's bar reads: questions on any course, and manual time only if logged on the day itself. */
+  /** What the streak's bar reads: questions on any course, and manual time only if logged within LATE_DAYS of the day. */
   days: DayTotal[];
   /** Minutes towards this goal, by day: its level's questions and its course's log. */
   goalMinutes: { date: string; minutes: number }[];

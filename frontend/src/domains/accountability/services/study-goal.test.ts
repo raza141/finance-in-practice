@@ -83,15 +83,37 @@ describe("StudyGoalContract", () => {
   ])("refuses %s", (_, over) => {
     expect(StudyGoalContract.goal(form(over), options, now).ok).toBe(false);
   });
-  it("logs today or yesterday, 8 hours at most", () => {
+  it("logs any day from the goal's start to today, 8 hours at most, in the new kinds", () => {
     const log = (date: string, minutes: string, kind = "reading") => {
       const data = new FormData();
       data.set("date", date);
       data.set("minutes", minutes);
       data.set("kind", kind);
-      return StudyGoalContract.log(data, "2026-11-22").ok;
+      return StudyGoalContract.log(data, "2026-11-22", "2026-11-01").ok;
     };
-    expect([log("2026-11-22", "45"), log("2026-11-21", "480")]).toEqual([true, true]);
-    expect([log("2026-11-20", "45"), log("2026-11-23", "45"), log("2026-11-22", "481"), log("2026-11-22", "45", "tv")]).toEqual([false, false, false, false]);
+    expect([log("2026-11-22", "45"), log("2026-11-21", "480"), log("2026-11-01", "30", "eoc"), log("2026-11-10", "60", "lecture"), log("2026-11-15", "90", "mock")]).toEqual([true, true, true, true, true]);
+    expect([log("2026-10-31", "45"), log("2026-11-23", "45"), log("2026-11-22", "481"), log("2026-11-22", "45", "tv"), log("22/11/2026", "45")]).toEqual([false, false, false, false, false]);
+  });
+
+  it("counts a late entry for the streak up to two days after its day", () => {
+    expect(["2026-11-22", "2026-11-21", "2026-11-20", "2026-11-19"].map((d) => StudyGoalContract.countsForStreak(d, "2026-11-22"))).toEqual([true, true, true, false]);
+  });
+
+  it("offers a self-study level for every level the student has no course for", () => {
+    const open = [{ course: "CFA Level II Batch", level: 2 as const, examOn: "2027-05-20" }];
+    expect(StudyGoalContract.withSelfStudy(open).map((o) => [o.course, o.level])).toEqual([
+      ["CFA Level II Batch", 2],
+      ["CFA Level I", 1],
+      ["CFA Level III", 3],
+    ]);
+    expect(StudyGoalContract.isSelfStudy("CFA Level III")).toBe(true);
+    expect(StudyGoalContract.isSelfStudy("CFA Level II Batch")).toBe(false);
+  });
+
+  it("reads the reminder switch", () => {
+    expect(StudyGoalContract.goal(form({}), options, now)).toMatchObject({ ok: true, value: { reminders: false } });
+    const on = form({});
+    on.set("reminders", "on");
+    expect(StudyGoalContract.goal(on, options, now)).toMatchObject({ ok: true, value: { reminders: true } });
   });
 });

@@ -33,4 +33,12 @@ describe("OnTrack", () => {
     expect(OnTrack.plainAccuracy(right(100, "easy"))).toBe(1);
   });
   it("puts the bands at 80 and 60", () => expect([80, 79, 60, 59].map(OnTrack.band)).toEqual(["on_track", "slipping", "slipping", "at_risk"]));
+
+  it("scores a self-study level on hours alone, with no green gate", () => {
+    const base = { targetHours: 300, elapsed: 50, total: 100, chapters: { touched: 0, total: 0 }, marks: [], bank: false };
+    expect(OnTrack.score({ ...base, hoursDone: 150 })).toMatchObject({ score: 100, band: "on_track", accuracy: null });
+    expect(OnTrack.score({ ...base, hoursDone: 90 })).toMatchObject({ score: 60, band: "slipping" });
+    // With a bank, no answers still caps it below green.
+    expect(OnTrack.score({ ...base, bank: true, hoursDone: 150 }).score).toBeLessThan(OnTrack.GREEN);
+  });
 });

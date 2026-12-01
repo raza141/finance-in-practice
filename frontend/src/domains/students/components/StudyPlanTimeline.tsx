@@ -1,4 +1,5 @@
-import { GraduationCap, Paperclip } from "lucide-react";
+import { Flame, GraduationCap, Paperclip } from "lucide-react";
+import type { ReactNode } from "react";
 
 import type { AttemptSummary } from "@/domains/mocks/types";
 
@@ -24,6 +25,8 @@ export function StudyPlanTimeline({
   bankTopics = [],
   openMocks = [],
   readOnly = false,
+  details,
+  streak,
 }: {
   items: StudyPlanItem[] | null;
   programmes: string[];
@@ -36,6 +39,10 @@ export function StudyPlanTimeline({
   openMocks?: string[];
   /** The owner viewing as the student: nothing changes. */
   readOnly?: boolean;
+  /** The study loop's detail rows, first in the side panel. */
+  details?: ReactNode;
+  /** Current streak, on the folded rail. */
+  streak?: number;
 }) {
   const today = StudyDays.today();
   const { days, unscheduled } = StudyDays.build({ items: items ?? [], sessions, attempts, exam, bankTopics, openMocks, today });
@@ -45,9 +52,15 @@ export function StudyPlanTimeline({
   return (
     // The calendar is the work; programmes and materials fold into a rail on wide screens so it gets the room.
     <SidePanel
-      label="Programmes and materials"
+      label={details ? "Details" : "Programmes and materials"}
       rail={
         <span aria-hidden className="grid gap-3 border-t border-line pt-3 text-[11px]">
+          {streak !== undefined && (
+            <span className="grid justify-items-center gap-1">
+              <Flame strokeWidth={1.75} className="size-5 text-quant" />
+              {streak}
+            </span>
+          )}
           <span className="grid justify-items-center gap-1">
             <GraduationCap strokeWidth={1.75} className="size-5 text-gold" />
             {programmes.length}
@@ -106,6 +119,7 @@ export function StudyPlanTimeline({
         </section>
       }
     >
+      {details}
       <section aria-labelledby="programmes-heading" className="rounded-3xl border border-ink/10 bg-canvas/70 p-6 backdrop-blur-md">
         <h2 id="programmes-heading" className="font-mono text-[11px] tracking-[0.22em] text-muted uppercase">
           Your programmes
@@ -123,7 +137,7 @@ export function StudyPlanTimeline({
           Materials
         </h2>
         {materials.length === 0 ? (
-          <p className="mt-3 text-sm text-muted">Notes, documents and links your instructor shares will be listed here.</p>
+          <p className="mt-3 text-sm text-muted">No materials yet.</p>
         ) : (
           <ul className="mt-3 grid gap-2">
             {materials.map((m) => (

@@ -38,7 +38,7 @@ export class StudyProgress {
       plan,
       onTrack:
         plan.elapsed > 0 && plan.daysLeft !== null && plan.daysLeft >= 0
-          ? OnTrack.score({ hoursDone: plan.hoursDone, targetHours: goal.targetHours, elapsed: plan.elapsed, total: plan.total, chapters: facts.chapters, marks: facts.marks })
+          ? OnTrack.score({ hoursDone: plan.hoursDone, targetHours: goal.targetHours, elapsed: plan.elapsed, total: plan.total, chapters: facts.chapters, marks: facts.marks, bank: !goal.selfStudy })
           : null,
       streak: StreakEngine.state({ days: facts.days, schedule, today, trackedFrom: goal.createdOn }),
       activeDays,

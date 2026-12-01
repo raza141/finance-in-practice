@@ -3,7 +3,7 @@ import { Suspense } from "react";
 
 import { siteConfig } from "@/core/config/site";
 import { StudyHomeRows } from "@/domains/accountability/components/StudyHomeRows";
-import { StudyPanel } from "@/domains/accountability/components/StudyPanel";
+import { StudyDetails, StudyPanel } from "@/domains/accountability/components/StudyPanel";
 import { AccountabilityRepository } from "@/domains/accountability/server/AccountabilityRepository";
 import { StudyProgress } from "@/domains/accountability/services/StudyProgress";
 import { CalComClient, type CalBookingDetail } from "@/domains/booking/server/CalComClient";
@@ -214,7 +214,11 @@ export async function Portal({ student, readOnly = false }: { student: Student; 
                 readOnly={readOnly}
               />
             )}
-            <StudyPlanTimeline items={plan} programmes={student.courses} exam={exam} sessions={[...past, ...(sessions ?? [])]} attempts={attempts ?? []} bankTopics={bankTopics} openMocks={(mocks ?? []).map((m) => m.id)} readOnly={readOnly} />
+            <StudyPlanTimeline items={plan} programmes={student.courses} exam={exam} sessions={[...past, ...(sessions ?? [])]} attempts={attempts ?? []} bankTopics={bankTopics} openMocks={(mocks ?? []).map((m) => m.id)}
+              readOnly={readOnly}
+              details={study?.progress && <StudyDetails progress={study.progress} />}
+              streak={study?.progress?.streak.current}
+            />
           </div>
         }
         mocks={hasMocks ? <MockLobby mocks={mocks} history={attempts} readOnly={readOnly} /> : null}

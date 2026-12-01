@@ -2,10 +2,13 @@ import "server-only";
 
 import { Database, type Sql } from "@/core/db/Database";
 
+import { StudyGoalContract } from "../services/StudyGoalContract";
 import type { DayTotal, Difficulty, GoalInput, GoalLevel, GoalOption, LogEntry, Mark, ScheduleRow, StudyFacts, StudyGoal, StudyKind } from "../types";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const CHECK_VIOLATION = "23514";
+/** Courses a goal may name without the course being open to the student: the self-study levels. */
+const SELF_STUDY = Object.values(StudyGoalContract.SELF_STUDY);
 
 type ScheduleRecord = ScheduleRow & { clientId: string };
 type AnswerDay = { clientId: string; date: string; level: number; questions: number; minutes: number };
@@ -30,10 +33,10 @@ export class AccountabilityRepository {
     return sql ? new AccountabilityRepository(sql) : null;
   }
 
-  /** The student's open CFA courses with a question bank, and their batch's date for each. */
+  /** The student's open CFA courses with a question bank and their batch's date for each, then the self-study levels. */
   async options(clientId: string): Promise<GoalOption[]> {
     if (!UUID.test(clientId)) return [];
-    return (await this.sql`
+    const open = (await this.sql`
       SELECT x.course, t.level, to_char(COALESCE(cb.exam_date, b.exam_date), 'YYYY-MM-DD') AS "examOn"
       FROM unnest(client_live_courses(${clientId}::uuid)) AS x(course)
       JOIN LATERAL (
@@ -44,11 +47,12 @@ export class AccountabilityRepository {
       LEFT JOIN batches b ON b.course = cb.course AND b.label = cb.label
       ORDER BY COALESCE(cb.exam_date, b.exam_date) NULLS LAST, t.level
     `) as { course: string; level: GoalLevel; examOn: string | null }[];
+    return StudyGoalContract.withSelfStudy(open);
   }
 
   /**
    * One student's facts, or everyone's with a goal (`clientId` null: the owner's page and its figures). Each
-   * student's current goal: an open course first, then the one saved last. One HTTP round trip.
+   * student's current goal is the one saved last (every query below picks it the same way). One HTTP round trip.
    */
   async facts(clientId: string | null): Promise<StudyFacts[]> {
     if (clientId !== null && !UUID.test(clientId)) return [];
@@ -57,7 +61,8 @@ export class AccountabilityRepository {
       [
         sql`
           SELECT DISTINCT ON (g.client_id) g.client_id AS "clientId", c.name, c.email, c.hide_exam_countdown AS "hideCountdown",
-            l.live, g.course, g.level,
+            (l.open OR g.course = ANY(${SELF_STUDY}::text[])) AS live, (NOT l.open AND g.course = ANY(${SELF_STUDY}::text[])) AS "selfStudy",
+            g.reminders, g.course, g.level,
             to_char(COALESCE(cb.exam_date, b.exam_date, g.exam_on), 'YYYY-MM-DD') AS "examOn",
             to_char(g.started_on, 'YYYY-MM-DD') AS "startedOn",
             to_char(g.created_at AT TIME ZONE COALESCE(
@@ -66,11 +71,11 @@ export class AccountabilityRepository {
             g.target_hours AS "targetHours", g.hours_per_day::float8 AS "hoursPerDay", g.prior_minutes AS "priorMinutes"
           FROM study_goals g
           JOIN clients c ON c.id = g.client_id
-          CROSS JOIN LATERAL (SELECT g.course = ANY(client_live_courses(g.client_id)) AS live) l
+          CROSS JOIN LATERAL (SELECT g.course = ANY(client_live_courses(g.client_id)) AS open) l
           LEFT JOIN client_batches cb ON cb.client_id = g.client_id AND cb.course = g.course
           LEFT JOIN batches b ON b.course = cb.course AND b.label = cb.label
           WHERE ${clientId}::uuid IS NULL OR g.client_id = ${clientId}::uuid
-          ORDER BY g.client_id, l.live DESC, g.updated_at DESC
+          ORDER BY g.client_id, g.updated_at DESC
         `,
         sql`
           SELECT client_id AS "clientId", to_char(effective_from AT TIME ZONE time_zone, 'YYYY-MM-DD') AS "from", time_zone AS "timeZone", study_days AS days
@@ -107,7 +112,7 @@ export class AccountabilityRepository {
         `,
         sql`
           SELECT l.client_id AS "clientId", to_char(l.local_date, 'YYYY-MM-DD') AS date, l.course, sum(l.minutes)::int AS minutes,
-            COALESCE(sum(l.minutes) FILTER (WHERE (l.created_at AT TIME ZONE COALESCE(z.time_zone, 'Asia/Dubai'))::date = l.local_date), 0)::int AS "sameDay"
+            COALESCE(sum(l.minutes) FILTER (WHERE (l.created_at AT TIME ZONE COALESCE(z.time_zone, 'Asia/Dubai'))::date - l.local_date <= ${StudyGoalContract.LATE_DAYS}), 0)::int AS "sameDay"
           FROM study_log l
           LEFT JOIN LATERAL (
             SELECT s.time_zone FROM study_schedules s WHERE s.client_id = l.client_id
@@ -124,7 +129,7 @@ export class AccountabilityRepository {
               COALESCE((SELECT s.time_zone FROM study_schedules s WHERE s.client_id = g.client_id ORDER BY s.effective_from DESC LIMIT 1), 'Asia/Dubai') AS zone
             FROM study_goals g
             WHERE ${clientId}::uuid IS NULL OR g.client_id = ${clientId}::uuid
-            ORDER BY g.client_id, g.course = ANY(client_live_courses(g.client_id)) DESC, g.updated_at DESC
+            ORDER BY g.client_id, g.updated_at DESC
           ), first AS (
             SELECT DISTINCT ON (a.client_id, q.content_key) a.client_id, q.difficulty, r.selected = q.correct AS correct
             FROM goal
@@ -142,7 +147,7 @@ export class AccountabilityRepository {
             SELECT DISTINCT ON (g.client_id) g.client_id, g.level
             FROM study_goals g
             WHERE ${clientId}::uuid IS NULL OR g.client_id = ${clientId}::uuid
-            ORDER BY g.client_id, g.course = ANY(client_live_courses(g.client_id)) DESC, g.updated_at DESC
+            ORDER BY g.client_id, g.updated_at DESC
           ), bank AS (
             SELECT DISTINCT level, lower(trim(topic)) AS topic, lower(trim(chapter)) AS chapter
             FROM mock_questions WHERE NOT retired AND trim(chapter) <> ''
@@ -163,7 +168,7 @@ export class AccountabilityRepository {
             SELECT DISTINCT ON (g.client_id) g.client_id, g.level
             FROM study_goals g
             WHERE ${clientId}::uuid IS NULL OR g.client_id = ${clientId}::uuid
-            ORDER BY g.client_id, g.course = ANY(client_live_courses(g.client_id)) DESC, g.updated_at DESC
+            ORDER BY g.client_id, g.updated_at DESC
           ), topics AS (
             SELECT a.client_id, min(COALESCE(NULLIF(trim(q.chapter), ''), trim(q.topic))) AS name,
               count(*)::int AS total, count(*) FILTER (WHERE r.selected = q.correct)::int AS correct
@@ -251,17 +256,17 @@ export class AccountabilityRepository {
     const sql = this.sql;
     const [saved] = await sql.transaction([
       sql`
-        INSERT INTO study_goals (client_id, course, level, exam_on, started_on, target_hours, hours_per_day, prior_minutes)
-        SELECT ${clientId}::uuid, ${g.course}, ${level}::smallint, ${g.examOn}::date, ${g.startedOn}::date, ${g.targetHours}::smallint, ${g.hoursPerDay}::numeric, ${g.priorMinutes}::integer
-        WHERE ${g.course} = ANY(client_live_courses(${clientId}::uuid)) AND EXISTS (SELECT 1 FROM pg_timezone_names WHERE name = ${g.timeZone})
+        INSERT INTO study_goals (client_id, course, level, exam_on, started_on, target_hours, hours_per_day, prior_minutes, reminders)
+        SELECT ${clientId}::uuid, ${g.course}, ${level}::smallint, ${g.examOn}::date, ${g.startedOn}::date, ${g.targetHours}::smallint, ${g.hoursPerDay}::numeric, ${g.priorMinutes}::integer, ${g.reminders}
+        WHERE (${g.course} = ANY(client_live_courses(${clientId}::uuid)) OR ${g.course} = ANY(${SELF_STUDY}::text[])) AND EXISTS (SELECT 1 FROM pg_timezone_names WHERE name = ${g.timeZone})
         ON CONFLICT (client_id, course) DO UPDATE SET level = EXCLUDED.level, exam_on = EXCLUDED.exam_on, started_on = EXCLUDED.started_on,
-          target_hours = EXCLUDED.target_hours, hours_per_day = EXCLUDED.hours_per_day, prior_minutes = EXCLUDED.prior_minutes, updated_at = now()
+          target_hours = EXCLUDED.target_hours, hours_per_day = EXCLUDED.hours_per_day, prior_minutes = EXCLUDED.prior_minutes, reminders = EXCLUDED.reminders, updated_at = now()
         RETURNING 1
       `,
       sql`
         INSERT INTO study_schedules (client_id, time_zone, study_days)
         SELECT ${clientId}::uuid, ${g.timeZone}, ${g.studyDays}::smallint[]
-        WHERE ${g.course} = ANY(client_live_courses(${clientId}::uuid)) AND EXISTS (SELECT 1 FROM pg_timezone_names WHERE name = ${g.timeZone})
+        WHERE (${g.course} = ANY(client_live_courses(${clientId}::uuid)) OR ${g.course} = ANY(${SELF_STUDY}::text[])) AND EXISTS (SELECT 1 FROM pg_timezone_names WHERE name = ${g.timeZone})
           AND (${g.timeZone}, ${g.studyDays}::smallint[]) IS DISTINCT FROM (
             (SELECT time_zone FROM study_schedules WHERE client_id = ${clientId}::uuid ORDER BY effective_from DESC LIMIT 1),
             (SELECT study_days FROM study_schedules WHERE client_id = ${clientId}::uuid ORDER BY effective_from DESC LIMIT 1)
@@ -277,7 +282,7 @@ export class AccountabilityRepository {
       const rows = await this.sql`
         INSERT INTO study_log (client_id, course, local_date, minutes, kind)
         SELECT ${clientId}::uuid, ${course}, ${entry.date}::date, ${entry.minutes}::smallint, ${entry.kind}
-        WHERE ${course} = ANY(client_live_courses(${clientId}::uuid))
+        WHERE ${course} = ANY(client_live_courses(${clientId}::uuid)) OR ${course} = ANY(${SELF_STUDY}::text[])
         RETURNING 1
       `;
       return rows.length ? "saved" : "refused";

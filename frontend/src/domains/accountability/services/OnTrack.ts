@@ -18,6 +18,9 @@ export interface OnTrackState {
  *
  * Hours and coverage are measured against where the plan should be today, each capped at 1 so being ahead on
  * one can't hide the other. Green also needs 55% accuracy and 60% coverage.
+ *
+ * A self-study level (no question bank of ours, `bank` false) is scored on hours alone, with no green gate:
+ * there is nothing to answer, so missing accuracy and coverage mustn't hold it below green.
  */
 export class OnTrack {
   static readonly WEIGHTS = { hours: 0.5, coverage: 0.3, accuracy: 0.2 } as const;
@@ -36,12 +39,17 @@ export class OnTrack {
     total: number;
     chapters: { touched: number; total: number };
     marks: readonly Mark[];
+    bank?: boolean;
   }): OnTrackState {
     const { WEIGHTS: w, GREEN_NEEDS: needs, FACTOR } = OnTrack;
     const share = input.total > 0 ? input.elapsed / input.total : 0;
     const hoursRatio = OnTrack.ratio(input.hoursDone, input.targetHours * share);
     const coverageRatio = OnTrack.ratio(input.chapters.touched, input.chapters.total * share);
     const accuracy = OnTrack.accuracy(input.marks);
+    if (input.bank === false) {
+      const score = Math.round(100 * hoursRatio);
+      return { score, band: OnTrack.band(score), hoursRatio, coverageRatio: 1, accuracy };
+    }
     const factor = accuracy === null ? FACTOR.min : Math.min(FACTOR.max, Math.max(FACTOR.min, accuracy / OnTrack.ACCURACY_TARGET));
     const raw = Math.round(100 * Math.min(1, w.hours * hoursRatio + w.coverage * coverageRatio + w.accuracy * factor));
     const greenAllowed = accuracy !== null && accuracy >= needs.accuracy && coverageRatio >= needs.coverage;

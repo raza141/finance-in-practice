@@ -1671,6 +1671,18 @@ const MIGRATIONS: Migration[] = [
       `CREATE TRIGGER study_log_day_cap BEFORE INSERT OR UPDATE ON study_log FOR EACH ROW EXECUTE FUNCTION study_log_day_cap()`,
     ],
   },
+  {
+    // Study reminders (D5) and more kinds of logged study. Existing kinds stay valid; a reminder switch per goal,
+    // on by default (STOP still works); 'study' is the evening WhatsApp nudge.
+    id: "078_study_reminders",
+    statements: [
+      `ALTER TABLE study_log DROP CONSTRAINT IF EXISTS study_log_kind_check`,
+      `ALTER TABLE study_log ADD CONSTRAINT study_log_kind_check CHECK (kind IN ('reading', 'video', 'lecture', 'eoc', 'revision', 'mock', 'other'))`,
+      `ALTER TABLE study_goals ADD COLUMN reminders boolean NOT NULL DEFAULT true`,
+      `ALTER TABLE whatsapp_messages DROP CONSTRAINT whatsapp_messages_kind_check`,
+      `ALTER TABLE whatsapp_messages ADD CONSTRAINT whatsapp_messages_kind_check CHECK (kind IN ('intro', 'number', 'booking', 'reminder', 'invoice', 'receipt', 'overdue', 'class', 'nudge', 'mock', 'manual', 'study'))`,
+    ],
+  },
 ];
 
 // Explicit fields, not constructor parameter properties: Node runs this file
