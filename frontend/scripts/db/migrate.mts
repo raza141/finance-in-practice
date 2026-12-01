@@ -1676,7 +1676,7 @@ const MIGRATIONS: Migration[] = [
     // on by default (STOP still works); 'study' is the evening WhatsApp nudge. Additive except the two CHECKs widened.
     id: "078_study_reminders",
     statements: [
-      `ALTER TABLE study_log DROP CONSTRAINT IF EXISTS study_log_kind_check`,
+      `ALTER TABLE study_log DROP CONSTRAINT study_log_kind_check`,
       `ALTER TABLE study_log ADD CONSTRAINT study_log_kind_check CHECK (kind IN ('reading', 'video', 'lecture', 'eoc', 'revision', 'mock', 'other'))`,
       `ALTER TABLE study_goals ADD COLUMN reminders boolean NOT NULL DEFAULT true`,
       // The Dubai day the evening nudges and the owner's morning list last ran: once a day each.

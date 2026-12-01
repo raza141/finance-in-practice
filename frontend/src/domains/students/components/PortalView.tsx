@@ -5,6 +5,7 @@ import { siteConfig } from "@/core/config/site";
 import { StudyHomeRows } from "@/domains/accountability/components/StudyHomeRows";
 import { StudyDetails, StudyPanel } from "@/domains/accountability/components/StudyPanel";
 import { AccountabilityRepository } from "@/domains/accountability/server/AccountabilityRepository";
+import { StudyGoalContract } from "@/domains/accountability/services/StudyGoalContract";
 import { StudyProgress } from "@/domains/accountability/services/StudyProgress";
 import { CalComClient, type CalBookingDetail } from "@/domains/booking/server/CalComClient";
 import { ClassFeedSidebar, ClassTopics, ClassNewRow, ClassTodoRows, LatestMockRow, ProgressPanel, type FeedResult } from "@/domains/classroom/components/ClassroomViews";
@@ -53,13 +54,12 @@ export async function safely<T>(label: string, load: () => Promise<T>): Promise<
   }
 }
 
-/** The accountability loop (077); null: no open CFA Level I or II course. */
+/** The accountability loop (077); null: no open CFA course and no goal yet (FRM and other students aren't offered a CFA plan). */
 async function studyData(student: Student) {
   const repo = AccountabilityRepository.fromEnv();
   if (!repo || student.courses.length === 0) return null;
-  const options = await repo.options(student.id);
-  if (options.length === 0) return null;
-  const [[facts], log] = await Promise.all([repo.facts(student.id), repo.recentLog(student.id)]);
+  const [options, [facts], log] = await Promise.all([repo.options(student.id), repo.facts(student.id), repo.recentLog(student.id)]);
+  if (!facts && options.every((o) => StudyGoalContract.isSelfStudy(o.course))) return null;
   return { options, log, progress: facts?.goal.live ? StudyProgress.of(facts) : null };
 }
 
