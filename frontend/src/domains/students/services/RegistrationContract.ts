@@ -11,6 +11,8 @@ export class RegistrationContract {
   static readonly OTHER = "Other";
   /** Services offered beyond the published courses (the catalogue categories without a course page). */
   static readonly EXTRA = ["Financial consultancy", "Business consultancy"] as const;
+  /** Exam levels a student can join before there's a course page: self-study in the portal (no mocks or material yet). */
+  static readonly UPCOMING = ["CFA Level III"] as const;
   static readonly LIMITS = { name: [2, 120], email: 254, phone: [7, 25], topic: [3, 120] } as const;
   private static readonly EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
   private static readonly PHONE = /^\+?[0-9 ()-]+$/;
@@ -50,7 +52,7 @@ export class RegistrationContract {
       const topic = text("topic");
       if (topic.length < LIMITS.topic[0] || topic.length > LIMITS.topic[1]) return { ok: false, error: "Tell us what you'd like to study." };
       course = `${OTHER}: ${topic}`;
-    } else if (!courses.includes(picked) && !(RegistrationContract.EXTRA as readonly string[]).includes(picked)) {
+    } else if (!courses.includes(picked) && !([...RegistrationContract.EXTRA, ...RegistrationContract.UPCOMING] as readonly string[]).includes(picked)) {
       return { ok: false, error: "Choose a course, or Other." };
     }
 

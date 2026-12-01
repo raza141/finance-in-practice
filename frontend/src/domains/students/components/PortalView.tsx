@@ -58,8 +58,11 @@ export async function safely<T>(label: string, load: () => Promise<T>): Promise<
 async function studyData(student: Student) {
   const repo = AccountabilityRepository.fromEnv();
   if (!repo || student.courses.length === 0) return null;
-  const [options, [facts], log] = await Promise.all([repo.options(student.id), repo.facts(student.id), repo.recentLog(student.id)]);
-  if (!facts && options.every((o) => StudyGoalContract.isSelfStudy(o.course))) return null;
+  const [all, [facts], log] = await Promise.all([repo.options(student.id), repo.facts(student.id), repo.recentLog(student.id)]);
+  const joinedLevel = student.courses.some((c) => StudyGoalContract.isSelfStudy(c));
+  if (!facts && !joinedLevel && all.every((o) => StudyGoalContract.isSelfStudy(o.course))) return null;
+  // The level they joined for first, so a Level III student's form starts on Level III.
+  const options = all.toSorted((a, b) => Number(student.courses.includes(b.course)) - Number(student.courses.includes(a.course)));
   return { options, log, progress: facts?.goal.live ? StudyProgress.of(facts) : null };
 }
 

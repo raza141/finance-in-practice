@@ -55,6 +55,9 @@ describe("RegistrationContract", () => {
     expect(parse({ package: "uni" }).ok).toBe(false);
     expect(parse({ course: "FRM Part I", package: "p12" }).ok).toBe(false);
     expect(parse({ course: "FRM Part I", package: "custom" })).toMatchObject({ ok: true, value: { packageId: "custom" } });
+    // CFA Level III has no course page yet: joinable, with only Custom on offer.
+    expect(parse({ course: "CFA Level III", package: "p12" }).ok).toBe(false);
+    expect(parse({ course: "CFA Level III", package: "custom" })).toMatchObject({ ok: true, value: { course: "CFA Level III", batch: "", packageId: "custom" } });
     expect(parse({ course: "Other", topic: "Corporate finance", package: "uni" })).toMatchObject({ ok: true, value: { packageId: "uni" } });
   });
 

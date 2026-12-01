@@ -19,7 +19,7 @@ const FIELD =
 const SUBMIT = "inline-flex h-12 w-full items-center justify-center rounded-btn px-6 text-[15px] font-semibold disabled:opacity-50";
 const LABEL = "font-mono text-[11px] tracking-[0.22em] text-muted uppercase";
 const client = new StudentApiClient();
-const { OTHER, EXTRA, LIMITS } = RegistrationContract;
+const { OTHER, EXTRA, UPCOMING, LIMITS } = RegistrationContract;
 
 type FormState = { kind: "editing"; error?: string } | { kind: "sending" } | { kind: "sent"; to: string };
 
@@ -167,6 +167,11 @@ export function JoinForm({
                   {courses.map((c) => (
                     <option key={c.title} value={c.title}>
                       {c.title}
+                    </option>
+                  ))}
+                  {UPCOMING.filter((title) => !courses.some((c) => c.title === title)).map((title) => (
+                    <option key={title} value={title}>
+                      {title}
                     </option>
                   ))}
                 </optgroup>

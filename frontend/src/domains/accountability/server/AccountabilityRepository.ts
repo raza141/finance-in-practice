@@ -61,7 +61,9 @@ export class AccountabilityRepository {
       [
         sql`
           SELECT DISTINCT ON (g.client_id) g.client_id AS "clientId", c.name, c.email, c.hide_exam_countdown AS "hideCountdown",
-            (l.open OR g.course = ANY(${SELF_STUDY}::text[])) AS live, (NOT l.open AND g.course = ANY(${SELF_STUDY}::text[])) AS "selfStudy",
+            (l.open OR g.course = ANY(${SELF_STUDY}::text[])) AS live,
+            -- Self-study: a level named without a course of ours behind it (not theirs, or no course page yet).
+            (g.course = ANY(${SELF_STUDY}::text[]) AND (NOT l.open OR NOT EXISTS (SELECT 1 FROM courses k WHERE k.title = g.course))) AS "selfStudy",
             g.reminders, g.course, g.level,
             to_char(COALESCE(cb.exam_date, b.exam_date, g.exam_on), 'YYYY-MM-DD') AS "examOn",
             to_char(g.started_on, 'YYYY-MM-DD') AS "startedOn",
