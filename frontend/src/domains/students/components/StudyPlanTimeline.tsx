@@ -20,6 +20,7 @@ export function StudyPlanTimeline({
   items,
   programmes,
   exam,
+  goalExam = null,
   sessions = [],
   attempts = [],
   bankTopics = [],
@@ -31,6 +32,8 @@ export function StudyPlanTimeline({
   items: StudyPlanItem[] | null;
   programmes: string[];
   exam: { course: string; date: string; batchDate: string; picked: boolean; hideCountdown: boolean } | null;
+  /** No batch: the exam day from their study goal, so a self-study student's calendar shows it too. */
+  goalExam?: { course: string; date: string } | null;
   sessions?: StudentSession[];
   attempts?: AttemptSummary[];
   /** Question-bank topics: a plan topic that matches one gets a topic test. */
@@ -45,7 +48,8 @@ export function StudyPlanTimeline({
   streak?: number;
 }) {
   const today = StudyDays.today();
-  const { days, unscheduled } = StudyDays.build({ items: items ?? [], sessions, attempts, exam, bankTopics, openMocks, today });
+  const examDay = exam ?? goalExam;
+  const { days, unscheduled } = StudyDays.build({ items: items ?? [], sessions, attempts, exam: examDay, bankTopics, openMocks, today });
   const materials = (items ?? []).filter((i) => i.materialUrl);
   const done = (items ?? []).filter((i) => i.status === "done").length;
   const counted = (items ?? []).filter((i) => i.status !== "skipped").length;
@@ -112,7 +116,7 @@ export function StudyPlanTimeline({
               days={days}
               unscheduled={unscheduled}
               today={today}
-              last={exam?.date ?? StudyDays.addDays(today, 366)}
+              last={examDay?.date ?? StudyDays.addDays(today, 366)}
               readOnly={readOnly}
             />
           )}

@@ -217,7 +217,9 @@ export async function Portal({ student, readOnly = false }: { student: Student; 
                 readOnly={readOnly}
               />
             )}
-            <StudyPlanTimeline items={plan} programmes={student.courses} exam={exam} sessions={[...past, ...(sessions ?? [])]} attempts={attempts ?? []} bankTopics={bankTopics} openMocks={(mocks ?? []).map((m) => m.id)}
+            <StudyPlanTimeline items={plan} programmes={student.courses} exam={exam}
+              goalExam={study?.progress?.goal.examOn ? { course: study.progress.goal.course, date: study.progress.goal.examOn } : null}
+              sessions={[...past, ...(sessions ?? [])]} attempts={attempts ?? []} bankTopics={bankTopics} openMocks={(mocks ?? []).map((m) => m.id)}
               readOnly={readOnly}
               details={study?.progress && <StudyDetails progress={study.progress} />}
               streak={study?.progress?.streak.current}
