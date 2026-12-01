@@ -15,11 +15,12 @@ export interface CheckInDraft {
 export class CheckInEmail {
   static readonly LIMITS = { subject: 150, body: 3000 } as const;
 
-  static action({ streak, onTrack, plan, weakest }: StudentProgress): string {
+  static action({ goal, streak, onTrack, plan, weakest }: StudentProgress): string {
     const { earnBack } = streak;
     if (earnBack)
-      return `${F.count(earnBack.questionsLeft, "question")} or ${F.count(earnBack.minutesLeft, "minute")} by ${F.day(earnBack.until)} brings your ${streak.current}-day streak back.`;
-    if (streak.missedRun > 0 && !streak.qualifiedToday) return `${StreakEngine.BAR.questions} questions today is enough to get going again.`;
+      return `${F.toDo(earnBack.minutesLeft / 60)}${earnBack.needsQuestions ? " with a Questions or Test entry" : ""} by ${F.day(earnBack.until)} brings your ${streak.current}-day streak back.`;
+    if (streak.missedRun > 0 && !streak.qualifiedToday)
+      return `${F.toDo(StreakEngine.barMinutes(goal.hoursPerDay) / 60)} today, with a Questions or Test entry, is enough to get going again.`;
     if (onTrack && onTrack.coverageRatio < OnTrack.GREEN_NEEDS.coverage) return "Do a short set from a chapter you haven't practised yet.";
     if (onTrack && onTrack.hoursRatio < 1 && plan.perDay !== null) return `Plan ${F.toDo(plan.perDay)} on each study day this week.`;
     if (weakest.length) return `Do a 20-question drill on ${weakest[0].name}.`;

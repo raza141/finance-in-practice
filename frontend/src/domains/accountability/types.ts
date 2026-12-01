@@ -59,6 +59,8 @@ export interface DayTotal {
   date: string;
   questions: number;
   minutes: number;
+  /** Questions, Test or Mock log entries that day. */
+  scored: number;
 }
 
 export interface Mark {

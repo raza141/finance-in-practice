@@ -7,19 +7,30 @@ import { StreakEngine } from "./StreakEngine";
 import { StudySchedule } from "./StudySchedule";
 
 const every = new StudySchedule([{ from: "2026-01-01", timeZone: "Asia/Dubai", days: [1, 2, 3, 4, 5, 6, 7] }]);
-/** One character a day from `start`: x counts, . nothing, D double the bar, h half the bar. */
+/** The bar the tests run with (45 min): `x` counts under the old rule and the new one alike. */
+const BAR = 45;
+/** One character a day from `start`: x counts, . nothing, D double the bar, h half the bar. Each studied day has questions. */
 function days(start: string, pattern: string): DayTotal[] {
-  const questions = { x: 20, ".": 0, D: 40, h: 10 } as Record<string, number>;
-  return [...pattern].map((c, i) => ({ date: ZonedCalendar.addDays(start, i), questions: questions[c], minutes: 0 }));
+  const share = { x: 1, ".": 0, D: 2, h: 0.5 } as Record<string, number>;
+  return [...pattern].map((c, i) => ({ date: ZonedCalendar.addDays(start, i), questions: 20 * share[c], minutes: BAR * share[c], scored: 0 }));
 }
 /** `pattern` ends today. */
 function run(start: string, pattern: string, schedule = every, trackedFrom = start) {
-  return StreakEngine.state({ days: days(start, pattern), schedule, today: ZonedCalendar.addDays(start, pattern.length - 1), trackedFrom });
+  return StreakEngine.state({ days: days(start, pattern), schedule, today: ZonedCalendar.addDays(start, pattern.length - 1), trackedFrom, barMinutes: BAR });
 }
 
 describe("qualifying", () => {
-  it("by questions", () => expect([19, 20].map((questions) => StreakEngine.qualifies({ questions, minutes: 0 }))).toEqual([false, true]));
-  it("by minutes", () => expect([44.9, 45].map((minutes) => StreakEngine.qualifies({ questions: 0, minutes }))).toEqual([false, true]));
+  const old = "2026-11-30";
+  const now = StreakEngine.RULE_FROM;
+  it("before the cut-over: 20 questions or 45 minutes", () => {
+    expect([19, 20].map((questions) => StreakEngine.qualifies({ date: old, questions, minutes: 0, scored: 0 }, 300))).toEqual([false, true]);
+    expect([44.9, 45].map((minutes) => StreakEngine.qualifies({ date: old, questions: 0, minutes, scored: 0 }, 300))).toEqual([false, true]);
+  });
+  it("from the cut-over: hours a day and some questions", () => {
+    const day = (minutes: number, questions: number, scored: number) => StreakEngine.qualifies({ date: now, questions, minutes, scored }, 300);
+    expect([day(299, 0, 1), day(300, 0, 0), day(300, 0, 1), day(300, 1, 0), day(45, 20, 1)]).toEqual([false, false, true, true, false]);
+  });
+  it("caps the bar at the log's 8 hours", () => expect([StreakEngine.barMinutes(5), StreakEngine.barMinutes(12)]).toEqual([300, 480]));
 });
 
 describe("streak", () => {
@@ -53,16 +64,18 @@ describe("freezes", () => {
 
 describe("Earn Back", () => {
   it("opens when no freeze is left, and keeps the streak meanwhile", () =>
-    expect(run("2026-11-02", "xxx....").earnBack).toEqual({ missed: "2026-11-07", until: "2026-11-09", questionsLeft: 40, minutesLeft: 90 }));
+    expect(run("2026-11-02", "xxx....").earnBack).toEqual({ missed: "2026-11-07", until: "2026-11-09", minutesLeft: 90, needsQuestions: true }));
   it("restores within the 48 hours, on the first day or the second", () => {
     expect(run("2026-11-02", "xxx...D")).toMatchObject({ current: 4, earnBack: null, breaks: [], perfect: false });
     expect(run("2026-11-02", "xxx...xx")).toMatchObject({ current: 5, earnBack: null, breaks: [] });
   });
-  it("restores by minutes", () => {
-    const list = [...days("2026-11-02", "xxx..."), { date: "2026-11-08", questions: 0, minutes: 90 }];
-    expect(StreakEngine.state({ days: list, schedule: every, today: "2026-11-08", trackedFrom: "2026-11-02" })).toMatchObject({ current: 4, earnBack: null });
+  it("restores with twice the bar in minutes and some questions, not minutes alone", () => {
+    const state = (scored: number) =>
+      StreakEngine.state({ days: [...days("2026-11-02", "xxx..."), { date: "2026-11-08", questions: 0, minutes: 90, scored }], schedule: every, today: "2026-11-08", trackedFrom: "2026-11-02", barMinutes: BAR });
+    expect(state(0)).toMatchObject({ earnBack: { minutesLeft: 0, needsQuestions: true } });
+    expect(state(1)).toMatchObject({ current: 4, earnBack: null });
   });
-  it("says what's left part-way", () => expect(run("2026-11-02", "xxx...x")).toMatchObject({ current: 4, best: 3, earnBack: { questionsLeft: 20 } }));
+  it("says what's left part-way", () => expect(run("2026-11-02", "xxx...x")).toMatchObject({ current: 4, best: 3, earnBack: { minutesLeft: 45, needsQuestions: false } }));
   it("is still open on the second day, whatever the hour", () =>
     expect(run("2026-11-02", "xxx...x.")).toMatchObject({ current: 4, breaks: [], earnBack: { missed: "2026-11-07", until: "2026-11-09" } }));
   it("expires after the 48 hours", () => {

@@ -8,8 +8,9 @@ export interface EarnBack {
   missed: string;
   /** Last local day of the 48 hours. */
   until: string;
-  questionsLeft: number;
   minutesLeft: number;
+  /** No questions yet in the window: one Questions, Test or Mock entry (or questions on the site) is also needed. */
+  needsQuestions: boolean;
 }
 
 export interface StreakState {
@@ -31,21 +32,34 @@ export interface StreakState {
  * F3 + F4: streak, freezes and Earn Back, worked out from daily totals every time, so nothing is stored and no
  * midnight job runs. Dates are the student's local days. Pure.
  *
- * - A day counts with 20 questions or 45 minutes. Today, unfinished, never breaks anything.
+ * - A day counts with the student's hours a day (at most the log's 8 h) and some questions: a Questions, Test or Mock
+ *   entry, or questions on the site. Days before RULE_FROM keep the old bar, 20 questions or 45 minutes, so history
+ *   doesn't change under anyone. Today, unfinished, never breaks anything.
  * - Rest days neither count nor break; studying on one counts.
  * - A missed planned day takes one of the month's two freezes (no rollover), only while there's a streak to keep.
- * - With none left, Earn Back runs for the next two local days: 40 questions or 90 minutes in total restores it.
+ * - With none left, Earn Back runs for the next two local days: twice the bar in minutes, with some questions, restores it.
  *   Work that restored one day can't restore another; those days still count for themselves.
  * - Frozen and restored days keep the streak without adding to it.
  */
 export class StreakEngine {
-  static readonly BAR = { questions: 20, minutes: 45 } as const;
+  /** The bar before RULE_FROM. */
+  static readonly OLD_BAR = { questions: 20, minutes: 45 } as const;
+  /** The first day judged by hours a day plus questions. */
+  static readonly RULE_FROM = "2026-12-02";
+  static readonly MAX_BAR_MINUTES = 480;
   static readonly FREEZES_A_MONTH = 2;
   static readonly EARN_BACK = { multiple: 2, days: 2 } as const;
   static readonly MILESTONES = [7, 30, 100, 365] as const;
 
-  static qualifies(day: Pick<DayTotal, "questions" | "minutes"> | undefined): boolean {
-    return !!day && (day.questions >= StreakEngine.BAR.questions || day.minutes >= StreakEngine.BAR.minutes);
+  /** The day's bar in minutes: hours a day, capped at what the log takes in a day. */
+  static barMinutes(hoursPerDay: number): number {
+    return Math.min(StreakEngine.MAX_BAR_MINUTES, Math.round(hoursPerDay * 60));
+  }
+
+  static qualifies(day: Pick<DayTotal, "date" | "questions" | "minutes" | "scored"> | undefined, barMinutes: number): boolean {
+    if (!day) return false;
+    if (day.date < StreakEngine.RULE_FROM) return day.questions >= StreakEngine.OLD_BAR.questions || day.minutes >= StreakEngine.OLD_BAR.minutes;
+    return day.minutes >= barMinutes && (day.scored > 0 || day.questions > 0);
   }
 
   static nextMilestone(current: number): number | null {
@@ -53,12 +67,13 @@ export class StreakEngine {
   }
 
   /** `trackedFrom`: when the plan was made; missed days before it are never flagged. */
-  static state(input: { days: readonly DayTotal[]; schedule: StudySchedule; today: string; trackedFrom: string }): StreakState {
-    const { schedule, today, trackedFrom } = input;
-    const { BAR, EARN_BACK } = StreakEngine;
+  static state(input: { days: readonly DayTotal[]; schedule: StudySchedule; today: string; trackedFrom: string; barMinutes: number }): StreakState {
+    const { schedule, today, trackedFrom, barMinutes } = input;
+    const { EARN_BACK } = StreakEngine;
+    const qualifies = (day: DayTotal | undefined) => StreakEngine.qualifies(day, barMinutes);
     const next = (date: string) => ZonedCalendar.addDays(date, 1);
     const byDay = new Map(input.days.map((d) => [d.date, d]));
-    const qualified = input.days.filter((d) => d.date <= today && StreakEngine.qualifies(d)).map((d) => d.date);
+    const qualified = input.days.filter((d) => d.date <= today && qualifies(d)).map((d) => d.date);
     const first = [trackedFrom, ...qualified].reduce((a, b) => (a < b ? a : b));
     const month = today.slice(0, 7);
     const used = new Map<string, number>();
@@ -72,7 +87,7 @@ export class StreakEngine {
     let spentThrough = "";
 
     for (let day = first; day <= today; day = next(day)) {
-      if (StreakEngine.qualifies(byDay.get(day))) {
+      if (qualifies(byDay.get(day))) {
         if (current === 0) perfect = true;
         current++;
         missedRun = 0;
@@ -92,14 +107,15 @@ export class StreakEngine {
       }
 
       const until = ZonedCalendar.addDays(day, EARN_BACK.days);
-      let questions = 0;
+      const needed = barMinutes * EARN_BACK.multiple;
+      let questions = false;
       let minutes = 0;
       let restoredOn = "";
       for (let d = next(day); d <= until && d <= today; d = next(d)) {
         if (d <= spentThrough) continue;
-        questions += byDay.get(d)?.questions ?? 0;
+        questions ||= (byDay.get(d)?.questions ?? 0) > 0 || (byDay.get(d)?.scored ?? 0) > 0;
         minutes += byDay.get(d)?.minutes ?? 0;
-        if (questions >= BAR.questions * EARN_BACK.multiple || minutes >= BAR.minutes * EARN_BACK.multiple) {
+        if (questions && minutes >= needed) {
           restoredOn = d;
           break;
         }
@@ -112,8 +128,8 @@ export class StreakEngine {
         earnBack ??= {
           missed: day,
           until,
-          questionsLeft: BAR.questions * EARN_BACK.multiple - questions,
-          minutesLeft: Math.ceil(BAR.minutes * EARN_BACK.multiple - minutes),
+          minutesLeft: Math.max(0, Math.ceil(needed - minutes)),
+          needsQuestions: !questions,
         };
       } else {
         breaks.push(day);
@@ -127,7 +143,7 @@ export class StreakEngine {
       perfect: current > 0 && perfect,
       freezesLeft: StreakEngine.FREEZES_A_MONTH - (used.get(month) ?? 0),
       earnBack,
-      qualifiedToday: StreakEngine.qualifies(byDay.get(today)),
+      qualifiedToday: qualifies(byDay.get(today)),
       missedRun,
       breaks,
     };

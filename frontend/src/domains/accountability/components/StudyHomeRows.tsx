@@ -40,7 +40,7 @@ export function StudyHomeRows({ progress }: { progress: StudentProgress | null }
         detail={
           earnBack ? (
             // Wraps rather than truncates: the deadline is the point.
-            <span className="block whitespace-normal">{`${earnBack.questionsLeft} questions or ${earnBack.minutesLeft} min by ${F.weekday(earnBack.until)}`}</span>
+            <span className="block whitespace-normal">{`${F.toDo(earnBack.minutesLeft / 60)}${earnBack.needsQuestions ? " with a Questions or Test entry" : ""} by ${F.weekday(earnBack.until)}`}</span>
           ) : streak.perfect
               ? "Perfect streak"
               : milestone

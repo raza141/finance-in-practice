@@ -134,7 +134,7 @@ export function StudyPanel({
             <Flame aria-hidden strokeWidth={1.75} className="size-5 shrink-0 text-gold" />
             <p className="min-w-0 text-sm">
               <span className="block font-semibold text-ink">{`Earn Back your ${streak.current}-day streak`}</span>
-              <span className="block text-muted">{`${earnBack.questionsLeft} questions or ${earnBack.minutesLeft} min by ${F.day(earnBack.until)}`}</span>
+              <span className="block text-muted">{`${F.toDo(earnBack.minutesLeft / 60)}${earnBack.needsQuestions ? " with a Questions or Test entry" : ""} by ${F.day(earnBack.until)}`}</span>
             </p>
           </div>
           {canPractise && (

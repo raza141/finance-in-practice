@@ -35,7 +35,7 @@ function student(name: string, over: { goal?: Partial<StudyFacts["goal"]>; studi
       ...over.goal,
     },
     schedule: [{ from: day(-20), timeZone: "Asia/Dubai", days: [1, 2, 3, 4, 5, 6, 7] }],
-    days: studied.map((d) => ({ date: day(d), questions: 25, minutes: 30 })),
+    days: studied.map((d) => ({ date: day(d), questions: 25, minutes: 30, scored: 0 })),
     goalMinutes: studied.map((d) => ({ date: day(d), minutes: 30 })),
     marks: [{ difficulty: "medium", correct: 75, total: 100 }],
     chapters: { touched: 20, total: 80 },
@@ -142,9 +142,9 @@ describe("StudyReminder", () => {
   const kept = () => student("Kept", { studied: [-3, -2, -1] });
 
   it("nudges at 20:00 on a study day not yet done, and expires at 22:00", () => {
-    expect(StudyReminder.of(kept(), evening)).toEqual({ note: { kind: "keep", streak: 3 }, day: "2026-11-22", expiresAt: new Date("2026-11-22T18:00:00Z") });
+    expect(StudyReminder.of(kept(), evening)).toEqual({ note: { kind: "keep", streak: 3, bar: 240 }, day: "2026-11-22", expiresAt: new Date("2026-11-22T18:00:00Z") });
   });
-  it("says start when there's no streak", () => expect(StudyReminder.of(student("New", { studied: [] }), evening)?.note).toEqual({ kind: "start" }));
+  it("says start when there's no streak", () => expect(StudyReminder.of(student("New", { studied: [] }), evening)?.note).toEqual({ kind: "start", bar: 240 }));
   it("stays quiet when done, switched off, outside 17:00 to 22:00, or after the exam", () => {
     expect(StudyReminder.of(student("Done"), evening)).toBeNull();
     expect(StudyReminder.of(student("Off", { studied: [-3, -2, -1], goal: { reminders: false } }), evening)).toBeNull();
@@ -153,7 +153,9 @@ describe("StudyReminder", () => {
     expect(StudyReminder.of(student("Sat", { studied: [-3, -2, -1], goal: { examOn: day(-1) } }), evening)).toBeNull();
   });
   it("words each case", () => {
-    expect(StudyReminder.text({ kind: "keep", streak: 12 })).toBe("Today's study isn't done yet. 20 questions or 45 minutes keeps your 12-day streak.");
-    expect(StudyReminder.text({ kind: "earn_back", streak: 9, questions: 30, minutes: 70 })).toBe("Today is the last day to Earn Back your 9-day streak: 30 questions or 70 minutes.");
+    expect(StudyReminder.text({ kind: "keep", streak: 12, bar: 300 })).toBe("Today's study isn't done yet. 5 h with a Questions or Test entry keeps your 12-day streak.");
+    expect(StudyReminder.text({ kind: "earn_back", streak: 9, minutes: 70, needsQuestions: true })).toBe(
+      "Today is the last day to Earn Back your 9-day streak: 1.2 h with a Questions or Test entry.",
+    );
   });
 });

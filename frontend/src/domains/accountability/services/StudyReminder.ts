@@ -1,12 +1,13 @@
 import { ZonedCalendar } from "@/domains/booking/services/ZonedCalendar";
 
 import { StreakEngine } from "./StreakEngine";
+import { StudyFormat as F } from "./StudyFormat";
 import type { StudentProgress } from "./StudyProgress";
 
 export type ReminderNote =
-  | { kind: "earn_back"; streak: number; questions: number; minutes: number }
-  | { kind: "keep"; streak: number }
-  | { kind: "start" };
+  | { kind: "earn_back"; streak: number; minutes: number; needsQuestions: boolean }
+  | { kind: "keep"; streak: number; bar: number }
+  | { kind: "start"; bar: number };
 
 export interface Reminder {
   note: ReminderNote;
@@ -34,17 +35,19 @@ export class StudyReminder {
     const { earnBack } = streak;
     const note: ReminderNote =
       earnBack && earnBack.until === today
-        ? { kind: "earn_back", streak: streak.current, questions: earnBack.questionsLeft, minutes: earnBack.minutesLeft }
+        ? { kind: "earn_back", streak: streak.current, minutes: earnBack.minutesLeft, needsQuestions: earnBack.needsQuestions }
         : streak.current > 0
-          ? { kind: "keep", streak: streak.current }
-          : { kind: "start" };
+          ? { kind: "keep", streak: streak.current, bar: StreakEngine.barMinutes(goal.hoursPerDay) }
+          : { kind: "start", bar: StreakEngine.barMinutes(goal.hoursPerDay) };
     return { note, day: today, expiresAt };
   }
 
   /** The words, before the greeting and sign-off. */
   static text(note: ReminderNote): string {
-    const bar = `${StreakEngine.BAR.questions} questions or ${StreakEngine.BAR.minutes} minutes`;
-    if (note.kind === "earn_back") return `Today is the last day to Earn Back your ${note.streak}-day streak: ${note.questions} questions or ${note.minutes} minutes.`;
+    const withQuestions = " with a Questions or Test entry";
+    if (note.kind === "earn_back")
+      return `Today is the last day to Earn Back your ${note.streak}-day streak: ${F.toDo(note.minutes / 60)}${note.needsQuestions ? withQuestions : ""}.`;
+    const bar = `${F.toDo(note.bar / 60)}${withQuestions}`;
     if (note.kind === "keep") return `Today's study isn't done yet. ${bar} keeps your ${note.streak}-day streak.`;
     return `Today's study isn't done yet. ${bar} starts a streak.`;
   }

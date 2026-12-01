@@ -12,7 +12,7 @@ const SELF_STUDY = Object.values(StudyGoalContract.SELF_STUDY);
 
 type ScheduleRecord = ScheduleRow & { clientId: string };
 type AnswerDay = { clientId: string; date: string; level: number; questions: number; minutes: number };
-type LogDay = { clientId: string; date: string; course: string; minutes: number; sameDay: number };
+type LogDay = { clientId: string; date: string; course: string; minutes: number; sameDay: number; scored: number };
 type MarkRow = Mark & { clientId: string };
 type WeakRow = { clientId: string; name: string; correct: number; total: number };
 type ScoreRow = { clientId: string; percent: number };
@@ -114,7 +114,8 @@ export class AccountabilityRepository {
         `,
         sql`
           SELECT l.client_id AS "clientId", to_char(l.local_date, 'YYYY-MM-DD') AS date, l.course, sum(l.minutes)::int AS minutes,
-            COALESCE(sum(l.minutes) FILTER (WHERE (l.created_at AT TIME ZONE COALESCE(z.time_zone, 'Asia/Dubai'))::date - l.local_date <= ${StudyGoalContract.LATE_DAYS}), 0)::int AS "sameDay"
+            COALESCE(sum(l.minutes) FILTER (WHERE (l.created_at AT TIME ZONE COALESCE(z.time_zone, 'Asia/Dubai'))::date - l.local_date <= ${StudyGoalContract.LATE_DAYS}), 0)::int AS "sameDay",
+            count(*) FILTER (WHERE l.kind IN ('questions', 'test', 'mock') AND (l.created_at AT TIME ZONE COALESCE(z.time_zone, 'Asia/Dubai'))::date - l.local_date <= ${StudyGoalContract.LATE_DAYS})::int AS scored
           FROM study_log l
           LEFT JOIN LATERAL (
             SELECT s.time_zone FROM study_schedules s WHERE s.client_id = l.client_id
@@ -218,14 +219,15 @@ export class AccountabilityRepository {
       const answered = answersOf.get(goal.clientId) ?? [];
       const logged = logOf.get(goal.clientId) ?? [];
       const days = new Map<string, DayTotal>();
-      const add = (date: string, questions: number, minutes: number) => {
-        const day = days.get(date) ?? { date, questions: 0, minutes: 0 };
+      const add = (date: string, questions: number, minutes: number, scored = 0) => {
+        const day = days.get(date) ?? { date, questions: 0, minutes: 0, scored: 0 };
         day.questions += questions;
         day.minutes += minutes;
+        day.scored += scored;
         days.set(date, day);
       };
       for (const a of answered) add(a.date, a.questions, a.minutes);
-      for (const l of logged) add(l.date, 0, l.sameDay);
+      for (const l of logged) add(l.date, 0, l.sameDay, l.scored);
       return {
         goal,
         schedule: (scheduleOf.get(goal.clientId) ?? []).map((s) => ({ from: s.from, timeZone: s.timeZone, days: s.days })),
