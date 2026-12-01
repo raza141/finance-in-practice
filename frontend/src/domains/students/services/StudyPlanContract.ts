@@ -13,6 +13,10 @@ export class StudyPlanContract {
     "CFA Level I / II": QuestionTaxonomy.topicsFor(1).map((t, i) => `Book ${i + 1} · ${t.name}`),
     "FRM Part I": QuestionTaxonomy.topicsFor(4).map((t, i) => `Book ${i + 1} · ${t.name}`),
   };
+  /** Non-book blocks for the run-in to the exam, picked from the same list as the books (or typed in under Other). */
+  static readonly REVIEWS = ["Revision", "Formula building", "Error log", "Practice questions", "Final review"] as const;
+  /** The select's value for a typed-in block. */
+  static readonly OTHER = "other";
   /** What can sit on a book's range: [form field prefix, the item's name before the book]. */
   static readonly BOOK_STEPS = [
     ["half", "Half-book test"],
@@ -22,6 +26,10 @@ export class StudyPlanContract {
 
   static isBook(name: string): boolean {
     return Object.values(StudyPlanContract.BOOKS).some((list) => list.includes(name));
+  }
+
+  static isReview(name: string): boolean {
+    return (StudyPlanContract.REVIEWS as readonly string[]).includes(name);
   }
 
   private static readonly DATE = /^\d{4}-\d{2}-\d{2}$/;

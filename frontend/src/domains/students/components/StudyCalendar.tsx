@@ -172,7 +172,7 @@ export function StudyCalendar({
           <div className="flex gap-1">
             {planner && (
               <button type="button" onClick={() => show({ day: today })} className={`h-8 rounded-md border border-quant/50 px-2.5 text-xs text-quant hover:bg-quant/10 ${FOCUS}`}>
-                Plan a book
+                Plan
               </button>
             )}
             <button type="button" aria-label="Previous month" onClick={() => setMonth((m) => StudyDays.shiftMonth(m, -1))} className={`h-8 w-8 rounded-md border border-line text-muted hover:text-ink ${FOCUS}`}>

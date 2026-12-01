@@ -23,6 +23,16 @@ export function PlanBookForm({ clientId, from: start, mocks }: { clientId: strin
   const [to, setTo] = useState(StudyDays.addDays(start, 27));
   const [on, setOn] = useState<Record<Step, boolean>>({ half: true, full: true, mock: true });
   const [dates, setDates] = useState(() => defaults(start, StudyDays.addDays(start, 27)));
+  const [picked, setPicked] = useState("");
+  /** A review block is a few days with no tests; a book is four weeks with all three. Reset only when switching between the two. */
+  const pick = (value: string) => {
+    const isBook = value === "" || StudyPlanContract.isBook(value);
+    if (isBook !== (picked === "" || StudyPlanContract.isBook(picked))) {
+      range(from, StudyDays.addDays(from, isBook ? 27 : 2));
+      setOn({ half: isBook, full: isBook, mock: isBook });
+    }
+    setPicked(value);
+  };
   const range = (f: string, t: string) => {
     setFrom(f);
     setTo(t);
@@ -30,11 +40,11 @@ export function PlanBookForm({ clientId, from: start, mocks }: { clientId: strin
   };
   return (
     <form action={addStudyBook} className="grid gap-3 border-t border-line pt-4 text-sm">
-      <h4 className="font-semibold">Plan a book</h4>
+      <h4 className="font-semibold">Plan a book or review</h4>
       <input type="hidden" name="clientId" value={clientId} />
-      <select name="book" required defaultValue="" aria-label="Book" className={FIELD}>
+      <select name="book" required value={picked} onChange={(e) => pick(e.target.value)} aria-label="Book or review" className={FIELD}>
         <option value="" disabled>
-          Choose a book
+          Choose a book or review
         </option>
         {Object.entries(StudyPlanContract.BOOKS).map(([group, books]) => (
           <optgroup key={group} label={group}>
@@ -45,7 +55,18 @@ export function PlanBookForm({ clientId, from: start, mocks }: { clientId: strin
             ))}
           </optgroup>
         ))}
+        <optgroup label="Review">
+          {StudyPlanContract.REVIEWS.map((r) => (
+            <option key={r} value={r}>
+              {r}
+            </option>
+          ))}
+          <option value={StudyPlanContract.OTHER}>Other…</option>
+        </optgroup>
       </select>
+      {picked === StudyPlanContract.OTHER && (
+        <input name="custom" aria-label="What to study" required placeholder="Mock review: Ethics" maxLength={StudyPlanContract.LIMITS.topic[1]} className={FIELD} />
+      )}
       <div className="grid grid-cols-2 gap-2">
         <label className="text-xs text-muted">
           Start

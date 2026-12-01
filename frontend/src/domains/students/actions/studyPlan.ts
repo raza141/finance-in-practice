@@ -44,14 +44,15 @@ export async function addStudyTopics(formData: FormData): Promise<void> {
 }
 
 /**
- * A book over a range, with its half-book test, full-book test and book mock on their days (each optional,
+ * A book (or a review block: revision, formula building, error log, or typed in) over a range, with its half-book test, full-book test and book mock on their days (each optional,
  * each may start a mock). All or nothing, so a bad date never leaves half a book on the calendar.
  */
 export async function addStudyBook(formData: FormData): Promise<void> {
   const { repo, clientId, path } = await plan(formData);
   const text = (name: string) => String(formData.get(name) ?? "").trim();
-  const book = text("book");
-  if (!StudyPlanContract.isBook(book)) refused(path, "Choose a book.");
+  const picked = text("book");
+  const book = picked === StudyPlanContract.OTHER ? text("custom") : picked;
+  if (picked !== StudyPlanContract.OTHER && !StudyPlanContract.isBook(book) && !StudyPlanContract.isReview(book)) refused(path, "Choose a book or a review block.");
   const short = book.split(" · ")[0];
   const rows: Record<string, string>[] = [
     { startOn: text("startOn"), dueOn: text("dueOn"), topic: book, status: "planned" },

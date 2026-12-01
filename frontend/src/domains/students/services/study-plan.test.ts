@@ -25,6 +25,8 @@ describe("StudyPlanContract", () => {
     expect(StudyPlanContract.BOOKS["CFA Level I / II"]).toHaveLength(10);
     expect(StudyPlanContract.isBook("Book 2 · Quantitative Methods")).toBe(true);
     expect(StudyPlanContract.isBook("Book 99 · Astrology")).toBe(false);
+    expect(StudyPlanContract.isReview("Formula building")).toBe(true);
+    expect(StudyPlanContract.isReview("Book 2 · Quantitative Methods")).toBe(false);
   });
 
   it("refuses impossible dates and non-https links", () => {
