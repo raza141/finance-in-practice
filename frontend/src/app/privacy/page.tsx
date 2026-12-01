@@ -10,7 +10,7 @@ export const metadata: Metadata = {
   alternates: { canonical: "/privacy" },
 };
 
-const UPDATED = "11 October 2026";
+const UPDATED = "1 December 2026";
 
 export default function PrivacyPage() {
   const { email, whatsapp } = siteConfig.contact;
@@ -59,8 +59,8 @@ export default function PrivacyPage() {
             <strong>Messaging us on WhatsApp:</strong> whatever you choose to send, used only to reply.
           </li>
           <li>
-            <strong>Visiting the site:</strong> anonymous page-view statistics (pages visited, referring site, country, device type). No
-            cookies are used for this and you cannot be identified from it.
+            <strong>Visiting the site:</strong> anonymous page-view statistics (pages visited, referring site, country, device type). If you
+            accept cookies, Google Analytics also counts visits and how pages are used.
           </li>
         </ul>
       ),
@@ -69,8 +69,9 @@ export default function PrivacyPage() {
       heading: "Cookies",
       body: (
         <p>
-          The public site sets no advertising or tracking cookies. Our analytics are cookieless. Only the admin area, used by us, sets a
-          cookie to keep us signed in.
+          The public site sets no advertising cookies. Google Analytics cookies are set only if you press Accept on the cookie
+          banner; press Cookies at the bottom of any page to change your choice. Vercel analytics are cookieless. The admin area, used
+          by us, sets a cookie to keep us signed in.
         </p>
       ),
     },
@@ -81,6 +82,7 @@ export default function PrivacyPage() {
           <p>We never sell your data. A few services store or handle it on our behalf, only to run this site:</p>
           <ul>
             <li>Vercel: website hosting and anonymous analytics</li>
+            <li>Google: website analytics, only if you accept cookies</li>
             <li>Neon: our database</li>
             <li>Cal.com: booking calendar and invites</li>
             <li>Resend: sending emails, such as your resource download</li>

@@ -1,5 +1,6 @@
 import Link from "next/link";
 
+import { CookieSettingsButton } from "@/core/components/layout/SiteAnalytics";
 import { LinkedInFollow } from "@/core/components/ui/LinkedInFollow";
 import { siteConfig, type NavItem } from "@/core/config/site";
 
@@ -76,6 +77,9 @@ export function Footer() {
                 <FooterLink item={item} />
               </li>
             ))}
+            <li>
+              <CookieSettingsButton />
+            </li>
           </ul>
         </div>
       </div>
