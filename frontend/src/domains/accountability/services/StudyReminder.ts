@@ -1,0 +1,51 @@
+import { ZonedCalendar } from "@/domains/booking/services/ZonedCalendar";
+
+import { StreakEngine } from "./StreakEngine";
+import type { StudentProgress } from "./StudyProgress";
+
+export type ReminderNote =
+  | { kind: "earn_back"; streak: number; questions: number; minutes: number }
+  | { kind: "keep"; streak: number }
+  | { kind: "start" };
+
+export interface Reminder {
+  note: ReminderNote;
+  /** The student's local day it is for (the dedupe key). */
+  day: string;
+  /** 22:00 their time: a reminder held up by a sleeping Mac or quiet hours mustn't arrive tomorrow. */
+  expiresAt: Date;
+}
+
+/**
+ * D5: the evening nudge. At most one a day, on a planned study day not yet done, with reminders on, the exam
+ * still ahead and their local time between 17:00 and 22:00 (the gateway's 20:00 Dubai check). Pure.
+ */
+export class StudyReminder {
+  static readonly LOCAL = { from: 17, until: 22 } as const;
+
+  static of(p: StudentProgress, now: Date): Reminder | null {
+    const { goal, schedule, streak, plan, today } = p;
+    if (!goal.live || !goal.reminders || streak.qualifiedToday || !schedule.planned(today)) return null;
+    if (plan.daysLeft !== null && plan.daysLeft < 0) return null;
+    const [hours, minutes] = new ZonedCalendar(schedule.timeZone).timeOf(now).split(":").map(Number);
+    const sinceMidnight = hours * 60 + minutes;
+    if (sinceMidnight < StudyReminder.LOCAL.from * 60 || sinceMidnight >= StudyReminder.LOCAL.until * 60) return null;
+    const expiresAt = new Date(now.getTime() + (StudyReminder.LOCAL.until * 60 - sinceMidnight) * 60_000);
+    const { earnBack } = streak;
+    const note: ReminderNote =
+      earnBack && earnBack.until === today
+        ? { kind: "earn_back", streak: streak.current, questions: earnBack.questionsLeft, minutes: earnBack.minutesLeft }
+        : streak.current > 0
+          ? { kind: "keep", streak: streak.current }
+          : { kind: "start" };
+    return { note, day: today, expiresAt };
+  }
+
+  /** The words, before the greeting and sign-off. */
+  static text(note: ReminderNote): string {
+    const bar = `${StreakEngine.BAR.questions} questions or ${StreakEngine.BAR.minutes} minutes`;
+    if (note.kind === "earn_back") return `Today is the last day to Earn Back your ${note.streak}-day streak: ${note.questions} questions or ${note.minutes} minutes.`;
+    if (note.kind === "keep") return `Today's study isn't done yet. ${bar} keeps your ${note.streak}-day streak.`;
+    return `Today's study isn't done yet. ${bar} starts a streak.`;
+  }
+}

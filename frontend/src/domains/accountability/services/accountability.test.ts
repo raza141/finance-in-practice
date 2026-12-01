@@ -7,6 +7,7 @@ import type { StudyFacts } from "../types";
 import { CheckInEmail } from "./CheckInEmail";
 import { LoopMetrics } from "./LoopMetrics";
 import { StudyProgress } from "./StudyProgress";
+import { StudyReminder } from "./StudyReminder";
 import { TutorBoard } from "./TutorBoard";
 
 const NOW = new Date("2026-11-22T08:00:00Z");
@@ -133,5 +134,26 @@ describe("actions", () => {
     ids.facts.mockClear();
     await expect(sendCheckIn("someone", null, new FormData())).rejects.toThrow("NEXT_REDIRECT");
     expect(ids.facts).not.toHaveBeenCalled();
+  });
+});
+
+describe("StudyReminder", () => {
+  const evening = new Date("2026-11-22T16:00:00Z"); // 20:00 in Dubai
+  const kept = () => student("Kept", { studied: [-3, -2, -1] });
+
+  it("nudges at 20:00 on a study day not yet done, and expires at 22:00", () => {
+    expect(StudyReminder.of(kept(), evening)).toEqual({ note: { kind: "keep", streak: 3 }, day: "2026-11-22", expiresAt: new Date("2026-11-22T18:00:00Z") });
+  });
+  it("says start when there's no streak", () => expect(StudyReminder.of(student("New", { studied: [] }), evening)?.note).toEqual({ kind: "start" }));
+  it("stays quiet when done, switched off, outside 17:00 to 22:00, or after the exam", () => {
+    expect(StudyReminder.of(student("Done"), evening)).toBeNull();
+    expect(StudyReminder.of(student("Off", { studied: [-3, -2, -1], goal: { reminders: false } }), evening)).toBeNull();
+    expect(StudyReminder.of(kept(), NOW)).toBeNull();
+    expect(StudyReminder.of(kept(), new Date("2026-11-22T18:00:00Z"))).toBeNull();
+    expect(StudyReminder.of(student("Sat", { studied: [-3, -2, -1], goal: { examOn: day(-1) } }), evening)).toBeNull();
+  });
+  it("words each case", () => {
+    expect(StudyReminder.text({ kind: "keep", streak: 12 })).toBe("Today's study isn't done yet. 20 questions or 45 minutes keeps your 12-day streak.");
+    expect(StudyReminder.text({ kind: "earn_back", streak: 9, questions: 30, minutes: 70 })).toBe("Today is the last day to Earn Back your 9-day streak: 30 questions or 70 minutes.");
   });
 });

@@ -96,7 +96,7 @@ When the new number connects, every student who'd had the intro gets *"Finance i
 - **Cal.com booking detection with a real confirmed booking.** It ran against your real Cal.com account and found nothing new, which is correct; there was no new booking.
 - **Classroom posts and buttons with real classes.** The code ran against the dev database's connection, which found nothing new. The logic is unit-tested.
 - **Unofficial route.** WhatsApp can still ban the SIM. That's why it's a separate SIM, and why switching numbers is one button.
-- **Database wake-ups.** The site tells the Mac when to call next (`WhatsAppSchedule`): at 09:00 and 20:00 Dubai, and at each hour-before reminder queued at those checks. Invoices and receipts go at 20:00. Everything else waits for the next check: a booking made between checks gets its confirmation then, and no reminder if its session starts before it; manual sends and the On/Off and Link buttons too (restart the gateway to act now). STOP and START are sent at once.
+- **Database wake-ups.** The site tells the Mac when to call next (`WhatsAppSchedule`): at 09:00 and 20:00 Dubai, and at each hour-before reminder queued at those checks. Invoices and receipts go at 20:00, with the study nudges (`StudyReminder`); the owner's list of flagged students is emailed from the 09:00 check. Everything else waits for the next check: a booking made between checks gets its confirmation then, and no reminder if its session starts before it; manual sends and the On/Off and Link buttons too (restart the gateway to act now). STOP and START are sent at once.
 
 ## What was tested overnight (dev database, test data removed afterwards)
 - Wrong password → refused. Pairing → code shown → connected → `enabled_at` set and first scan run.

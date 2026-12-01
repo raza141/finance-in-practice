@@ -278,6 +278,15 @@ export class WhatsAppOutbox {
     `) as { id: string; name: string; email: string; phone: string }[];
   }
 
+  /** Claims today's run of a once-a-day study job (078): true for the first caller on that Dubai day only. */
+  async claimStudyRun(job: "nudge" | "digest", day: string): Promise<boolean> {
+    const rows =
+      job === "nudge"
+        ? await this.sql`UPDATE whatsapp_link SET study_nudge_on = ${day}::date WHERE id = 1 AND study_nudge_on IS DISTINCT FROM ${day}::date RETURNING 1`
+        : await this.sql`UPDATE whatsapp_link SET study_digest_on = ${day}::date WHERE id = 1 AND study_digest_on IS DISTINCT FROM ${day}::date RETURNING 1`;
+    return rows.length > 0;
+  }
+
   async markAlerted(): Promise<boolean> {
     const rows = await this.sql`
       UPDATE whatsapp_link SET alerted_at = now()

@@ -201,6 +201,11 @@ export class WhatsAppText {
     ].join("\n\n");
   }
 
+  /** The evening study nudge (StudyReminder). */
+  static study(note: string, sign: Signature): string {
+    return ["Hi {firstName},", note, `Your plan: ${WhatsAppText.PORTAL}?tab=plan`, WhatsAppText.signOff(sign)].join("\n\n");
+  }
+
   static signOff(sign: Signature): string {
     return `Thank you,\n${sign.sender}\n${sign.business}`;
   }

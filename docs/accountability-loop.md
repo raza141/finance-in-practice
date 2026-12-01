@@ -5,12 +5,16 @@ is applied to the preview database only. Production: run `npm run db:migrate -- 
 first, then merge (the production build stops until it has run).
 
 As built, beyond the rules below:
-- Levels I and II only: Level III has no course or bank yet, FRM no plan.
+- Levels I and II have a course and a bank. Any level, Level III included, can be planned as self-study ("CFA Level III" etc.,
+  078): scored on hours alone, no accuracy or coverage, no green gate. FRM has no plan.
 - The score shows "New" until the first planned day is over, and nothing after exam day.
 - Right and wrong count from finished attempts only, so an open exam's score can't give answers away.
 - A change of study days starts the next day.
 - The tutor page is owner only. Sent check-ins aren't recorded (no 078), so a reload could send twice.
-- Not built: reminders (D5), tutored-vs-solo (everyone is tutored today), Phase 2.
+- Reminders (D5, 078): one WhatsApp at the gateway's 20:00 Dubai check on a planned day not yet done (17:00-22:00
+  the student's time, expires 22:00), switch in the goal form; the owner gets the flagged list by email at 09:00.
+- Plan tab: a strip (score, figures, Log and Edit buttons opening dialogs); details sit in the side panel.
+- Not built: tutored-vs-solo (everyone is tutored today), Phase 2.
 
 ## Decisions (approved)
 
@@ -20,7 +24,7 @@ As built, beyond the rules below:
 | D2 | Rest days | every calendar day needs the bar or a freeze | an unplanned day neither counts nor breaks; studying on one still counts |
 | D3 | Score | ratios capped at 1.2 | cap at 1.0; green also needs accuracy ≥ 55% and coverage ≥ 60%, else 79 at most |
 | D4 | Tutor | `tutor` role + `tutor_link` | owner-only page in v1; role and links when there is a second tutor (auth change) |
-| D5 | Reminders | daily email at the student's chosen time | after Phase 1: needs a scheduler finer than daily and a decision on `docs/on-hold.md` |
+| D5 | Reminders | daily email at the student's chosen time | built (078) as a WhatsApp at the 20:00 Dubai check: no cron (CRON_SECRET is on hold), no extra database wake |
 | D6 | Band colours | green / amber / red | emerald / gold / slate, always with the words (brand guide: no amber, red is for errors) |
 | D7 | Preview | preview before production | an empty second database with made-up students (steps below), never a branch copy of production |
 
@@ -45,7 +49,9 @@ As built, beyond the rules below:
 - Answer history starts with 068 (early November 2026). Earlier finished attempts count on their submit day.
 - Public question-bank and daily-question answers live in the browser only, so they don't count in v1.
 - Tutoring sessions don't count in v1 (billing data). `prior_minutes` carries hours studied before joining.
-- A manual entry is for today or yesterday, 8 hours a day at most. Only one made on the day itself can qualify a streak day.
+- A manual entry is for any day from the goal's start to today, 8 hours a day at most, in seven kinds (reading,
+  video lecture, online lecture, EOC questions, revision, outside mock, other). It counts for the streak only if made
+  within two days of its day; older ones add hours only.
 - Deleting an attempt or a mock with its attempts removes that activity, so it can shorten a streak.
 
 The daily query (tested for midnight in three zones, repeats, idle time and attempts older than 068):

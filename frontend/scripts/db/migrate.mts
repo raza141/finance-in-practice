@@ -1673,12 +1673,14 @@ const MIGRATIONS: Migration[] = [
   },
   {
     // Study reminders (D5) and more kinds of logged study. Existing kinds stay valid; a reminder switch per goal,
-    // on by default (STOP still works); 'study' is the evening WhatsApp nudge.
+    // on by default (STOP still works); 'study' is the evening WhatsApp nudge. Additive except the two CHECKs widened.
     id: "078_study_reminders",
     statements: [
       `ALTER TABLE study_log DROP CONSTRAINT IF EXISTS study_log_kind_check`,
       `ALTER TABLE study_log ADD CONSTRAINT study_log_kind_check CHECK (kind IN ('reading', 'video', 'lecture', 'eoc', 'revision', 'mock', 'other'))`,
       `ALTER TABLE study_goals ADD COLUMN reminders boolean NOT NULL DEFAULT true`,
+      // The Dubai day the evening nudges and the owner's morning list last ran: once a day each.
+      `ALTER TABLE whatsapp_link ADD COLUMN study_nudge_on date, ADD COLUMN study_digest_on date`,
       `ALTER TABLE whatsapp_messages DROP CONSTRAINT whatsapp_messages_kind_check`,
       `ALTER TABLE whatsapp_messages ADD CONSTRAINT whatsapp_messages_kind_check CHECK (kind IN ('intro', 'number', 'booking', 'reminder', 'invoice', 'receipt', 'overdue', 'class', 'nudge', 'mock', 'manual', 'study'))`,
     ],

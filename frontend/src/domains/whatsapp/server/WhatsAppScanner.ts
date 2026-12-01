@@ -2,6 +2,12 @@ import "server-only";
 
 import { siteConfig } from "@/core/config/site";
 import { Database, type Sql } from "@/core/db/Database";
+import { EmailHtml } from "@/core/email/EmailHtml";
+import { ResendClient } from "@/core/email/ResendClient";
+import { AccountabilityRepository } from "@/domains/accountability/server/AccountabilityRepository";
+import { StudyProgress } from "@/domains/accountability/services/StudyProgress";
+import { StudyReminder } from "@/domains/accountability/services/StudyReminder";
+import { TutorBoard } from "@/domains/accountability/services/TutorBoard";
 import { CalComClient, type CalBookingDetail } from "@/domains/booking/server/CalComClient";
 import { ClassroomApi } from "@/domains/classroom/server/ClassroomApi";
 import { ClassroomSync } from "@/domains/classroom/server/ClassroomSync";
@@ -62,6 +68,8 @@ export class WhatsAppScanner {
       ["documents", () => this.documents(now)],
       ["overdue", () => this.overdue(now)],
       ["classroom", () => this.classroom(now)],
+      ["study", () => this.study(now)],
+      ["digest", () => this.studyDigest(now)],
       ["pruned", () => this.outbox.prune()],
     ];
     const result: Record<string, string> = {};
@@ -224,6 +232,52 @@ export class WhatsAppScanner {
   private async clientById(id: string): Promise<Client | null> {
     const [row] = (await this.sql`SELECT id, name, phone FROM clients WHERE id = ${id}`) as Client[];
     return row ?? null;
+  }
+
+  /** Everyone's study progress. Reads each student's whole history, so only from the once-a-day jobs below. */
+  private async progress(now: Date) {
+    return (await new AccountabilityRepository(this.sql).facts(null)).map((f) => StudyProgress.of(f, now));
+  }
+
+  /** D5: the evening nudge, from the 20:00 Dubai check, once a day (StudyReminder decides who). */
+  async study(now: Date): Promise<number> {
+    const dubai = new ZonedCalendar(WhatsAppText.ZONE);
+    if (dubai.timeOf(now).slice(0, 2) !== "20" || !(await this.outbox.claimStudyRun("nudge", dubai.today(now)))) return 0;
+    const due = (await this.progress(now)).flatMap((p) => {
+      const reminder = StudyReminder.of(p, now);
+      return reminder ? [{ goal: p.goal, reminder }] : [];
+    });
+    if (due.length === 0) return 0;
+    const rows = (await this.sql`SELECT id, phone FROM clients WHERE id = ANY(${due.map((d) => d.goal.clientId)}::uuid[]) AND phone IS NOT NULL`) as { id: string; phone: string }[];
+    const phones = new Map(rows.map((r) => [r.id, r.phone]));
+    let queued = 0;
+    for (const { goal, reminder } of due) {
+      const phone = phones.get(goal.clientId);
+      if (!phone) continue;
+      const body = WhatsAppText.personal(WhatsAppText.study(StudyReminder.text(reminder.note), this.sign), goal.name);
+      const message = { dedupeKey: `study:${goal.clientId}:${reminder.day}`, kind: "study" as const, clientId: goal.clientId, phone, body, expiresAt: reminder.expiresAt };
+      if (await this.outbox.enqueue(message, this.sender)) queued++;
+    }
+    return queued;
+  }
+
+  /** The owner's morning list of students the tutor page flags, by email from the 09:00 Dubai check, once a day. */
+  async studyDigest(now: Date): Promise<number> {
+    const dubai = new ZonedCalendar(WhatsAppText.ZONE);
+    const to = process.env.EMAIL_REPLY_TO?.trim();
+    const resend = ResendClient.fromEnv();
+    if (dubai.timeOf(now).slice(0, 2) !== "09" || !to || !resend || !(await this.outbox.claimStudyRun("digest", dubai.today(now)))) return 0;
+    const flagged = TutorBoard.rows(await this.progress(now)).filter((r) => r.flags.length > 0);
+    if (flagged.length === 0) return 0;
+    const lines = flagged.map((r) => `${r.progress.goal.name}: ${r.flags.join(", ")}`);
+    const page = `${siteConfig.url}/admin/accountability`;
+    const title = `${flagged.length} ${flagged.length === 1 ? "student needs" : "students need"} a check-in`;
+    await resend.send(to, {
+      subject: title,
+      html: EmailHtml.document(title, EmailHtml.table(flagged.map((r) => [r.progress.goal.name, r.flags.join(", ")])) + EmailHtml.button(page, "Open Accountability")),
+      text: `${lines.join("\n")}\n\n${page}`,
+    });
+    return flagged.length;
   }
 
   /** One automatic reminder for an open invoice 5 days past due (issued since WhatsApp was switched on). More only from the button. */
