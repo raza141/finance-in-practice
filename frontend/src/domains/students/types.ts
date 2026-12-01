@@ -33,6 +33,18 @@ export interface StudentBookingRequest {
 export type StudyStatus = "planned" | "done" | "skipped";
 
 /** One row of a student's study plan (036_study_plan). */
+/** One day of the student's study log, shaped for the calendar's day view. */
+export interface DayLog {
+  /** [type, minutes], in the order logged. */
+  minutes: [string, number][];
+  correct: number;
+  attempted: number;
+  confidence: number[];
+  /** Modules studied that day. */
+  modules: string[];
+  errors: string[];
+}
+
 export interface StudyPlanItem {
   id: string;
   /** YYYY-MM-DD; null when not scheduled yet. With startOn, the last day of the range. */

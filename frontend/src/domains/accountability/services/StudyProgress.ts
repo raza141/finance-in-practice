@@ -21,8 +21,8 @@ export interface StudentProgress {
   chapters: StudyFacts["chapters"];
   weakest: StudyFacts["weakest"];
   mockScores: number[];
-  /** Hours towards the goal since Monday, and the week's target: hours a day × study days. */
-  week: { hours: number; target: number };
+  /** Hours towards the goal since Monday and today, and the week's target: hours a day × study days. */
+  week: { hours: number; today: number; target: number };
 }
 
 /** One student's whole picture from their facts: the portal and the tutor's page read the same one. Pure. */
@@ -52,6 +52,7 @@ export class StudyProgress {
       mockScores: facts.mockScores,
       week: {
         hours: facts.goalMinutes.filter((d) => d.date >= TopicAccuracy.weekStart(today) && d.date <= today).reduce((n, d) => n + d.minutes, 0) / 60,
+        today: facts.goalMinutes.filter((d) => d.date === today).reduce((n, d) => n + d.minutes, 0) / 60,
         target: goal.hoursPerDay * schedule.days.length,
       },
     };

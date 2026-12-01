@@ -69,6 +69,11 @@ export class TopicAccuracy {
       });
   }
 
+  /** The weak modules, worst first: lowest accuracy, then (weak on confidence alone) lowest confidence. */
+  static weak(rows: readonly TopicRow[]): TopicRow[] {
+    return rows.filter((r) => r.status === "weak").toSorted((a, b) => (a.accuracy ?? 1) - (b.accuracy ?? 1) || (a.confidence ?? 5) - (b.confidence ?? 5));
+  }
+
   /** Mock-day errors have no module: kept apart so the review still sees them. */
   static mockErrors(entries: readonly LogEntry[]): { date: string; note: string }[] {
     return entries.filter((e) => e.kind === "mock" && e.errorNote).map((e) => ({ date: e.date, note: e.errorNote! }));

@@ -10,6 +10,7 @@ import { StreakEngine } from "../services/StreakEngine";
 import { StudyGoalContract } from "../services/StudyGoalContract";
 import { StudyFormat as F } from "../services/StudyFormat";
 import type { StudentProgress } from "../services/StudyProgress";
+import { StudyStatus, type Pace, type Signal } from "../services/StudyStatus";
 import { TopicAccuracy, type TopicStatus } from "../services/TopicAccuracy";
 import type { GoalOption, LogEntry } from "../types";
 import { StudyDialog } from "./StudyDialog";
@@ -22,7 +23,8 @@ export function StudyPanel({
   progress,
   options,
   log,
-  scored,
+  entries,
+  planItems,
   today,
   showCountdown,
   canPractise,
@@ -31,8 +33,10 @@ export function StudyPanel({
   progress: StudentProgress | null;
   options: GoalOption[];
   log: LogEntry[];
-  /** Every entry with a module or score, newest first. */
-  scored: LogEntry[];
+  /** Every entry for the goal's course, newest first. */
+  entries: LogEntry[];
+  /** The study plan's items, for plan position; null when it couldn't load. */
+  planItems: readonly { dueOn: string | null; status: string }[] | null;
   today: string;
   /** False when the calendar below already counts down to their batch's exam. */
   showCountdown: boolean;
@@ -49,8 +53,7 @@ export function StudyPanel({
       </section>
     );
 
-  const { goal, plan, onTrack, streak, schedule } = progress;
-  const band = onTrack && F.BAND[onTrack.band];
+  const { goal, plan, streak, schedule } = progress;
   const { earnBack } = streak;
   const todayLine = plan.perDay === null ? null : plan.restDay ? "rest day" : plan.todayHours > 0 ? `${F.toDo(plan.todayHours)} left today` : "done today";
   const practise = earnBack && canPractise;
@@ -63,11 +66,10 @@ export function StudyPanel({
         {showCountdown && plan.daysLeft !== null && plan.daysLeft >= 0 && <ExamCountdown days={plan.daysLeft} hidden={goal.hideCountdown} readOnly={readOnly} />}
       </div>
 
-      <div className="mt-4 flex flex-wrap items-end justify-between gap-x-6 gap-y-4">
+      <StatusPanel progress={progress} entries={entries} planItems={planItems} />
+
+      <div className="mt-5 flex flex-wrap items-end justify-between gap-x-6 gap-y-4">
         <p className="flex min-w-0 flex-wrap items-baseline gap-x-3 gap-y-1">
-          <span className="sr-only">On-Track score</span>
-          <span className={`font-mono text-5xl font-bold tabular-nums ${band?.tone ?? "text-muted"}`}>{onTrack?.score ?? "New"}</span>
-          {band && <span className={`font-semibold ${band.tone}`}>{band.label}</span>}
           <span className="text-sm text-muted tabular-nums">
             {[`${F.hours(plan.hoursDone)} of ${goal.targetHours} h`, todayLine, F.count(streak.current, "day") + " streak"].filter(Boolean).join(" · ")}
           </span>
@@ -124,7 +126,7 @@ export function StudyPanel({
         </div>
       </div>
 
-      <StudyWeek week={progress.week} rows={TopicAccuracy.rows(scored, StudyGoalContract.modules(goal.level))} mockErrors={TopicAccuracy.mockErrors(scored)} />
+      <ModuleAccuracy rows={TopicAccuracy.rows(entries, StudyGoalContract.modules(goal.level))} mockErrors={TopicAccuracy.mockErrors(entries)} />
 
       {earnBack && (
         <div role="status" className="mt-5 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-dashed border-gold p-4">
@@ -152,34 +154,69 @@ const TONE: Record<TopicStatus, { label: string; tone: string }> = {
   strong: { label: "Strong", tone: "text-emerald-300" },
 };
 
-/** The one view: hours this week against the target, and accuracy by module (red under 70% or confidence 1–2), each with its error log. */
-function StudyWeek({
-  week,
-  rows,
-  mockErrors,
-}: {
-  week: StudentProgress["week"];
-  rows: ReturnType<typeof TopicAccuracy.rows>;
-  mockErrors: { date: string; note: string }[];
-}) {
-  const share = week.target > 0 ? Math.min(1, week.hours / week.target) : 0;
+const SIGNAL: Record<Signal, { label: string; tone: string }> = {
+  on_track: { label: "On track", tone: F.BAND.on_track.tone },
+  slipping: { label: "Slightly behind", tone: F.BAND.slipping.tone },
+  at_risk: { label: "Behind", tone: F.BAND.at_risk.tone },
+};
+
+/** Three signals at the top of the card: hours pace (today, week, total), plan position and 7-day accuracy. */
+function StatusPanel({ progress, entries, planItems }: { progress: StudentProgress; entries: LogEntry[]; planItems: readonly { dueOn: string | null; status: string }[] | null }) {
+  const pace = StudyStatus.pace(progress);
+  const position = planItems && planItems.length > 0 ? StudyStatus.position(planItems, progress.today) : null;
+  const accuracy = StudyStatus.accuracy(entries, progress.today);
+  const paceRow = (label: string, p: Pace) => (
+    <span className="flex justify-between gap-3">
+      <span className="text-muted">{label}</span>
+      <span className={`tabular-nums ${p.signal ? SIGNAL[p.signal].tone : "text-muted"}`}>{`${F.hours(p.done)} of ${F.hours(p.planned)}`}</span>
+    </span>
+  );
   return (
-    <div className="mt-6 grid gap-5 border-t border-line pt-5">
-      <div>
-        <p className="flex items-baseline justify-between gap-3 text-sm">
-          <span className="font-mono text-[11px] tracking-[0.22em] text-muted uppercase">This week</span>
-          <span className="font-medium text-ink tabular-nums">{`${F.hours(week.hours)} of ${F.hours(week.target)}`}</span>
-        </p>
-        <div
-          className="mt-2 h-2 overflow-hidden rounded-full bg-ink/10"
-          role="progressbar"
-          aria-label="Hours this week"
-          aria-valuenow={Math.round(week.hours * 10) / 10}
-          aria-valuemax={week.target}
-        >
-          <div className={`h-full rounded-full ${share >= 1 ? "bg-emerald-400" : "bg-quant"}`} style={{ width: `${share * 100}%` }} />
+    <dl className="mt-4 grid gap-3 sm:grid-cols-3">
+      <SignalCard label="Hours pace" signal={pace.total.signal}>
+        {paceRow("Today", pace.today)}
+        {paceRow("This week", pace.week)}
+        {paceRow("Total", pace.total)}
+      </SignalCard>
+      <SignalCard label="Plan position" signal={position && StudyStatus.positionSignal(position)}>
+        {!position ? "No plan yet" : position.kind === "on" ? "On plan" : `${position.kind === "behind" ? "Behind" : "Ahead"} by ${F.count(position.days, "day")}`}
+      </SignalCard>
+      <SignalCard label="Accuracy, 7 days" signal={accuracy.signal}>
+        {accuracy.share === null ? "No questions this week" : `${Math.round(accuracy.share * 100)}% · ${accuracy.correct} of ${accuracy.attempted}`}
+      </SignalCard>
+    </dl>
+  );
+}
+
+function SignalCard({ label, signal, children }: { label: string; signal: Signal | null; children: ReactNode }) {
+  return (
+    <div className="grid content-start gap-1 rounded-2xl border border-line p-4 text-sm">
+      <dt className="font-mono text-[11px] tracking-[0.22em] text-muted uppercase">{label}</dt>
+      <dd className={`text-lg font-semibold ${signal ? SIGNAL[signal].tone : "text-muted"}`}>{signal ? SIGNAL[signal].label : "Not yet"}</dd>
+      <dd className="grid gap-0.5">{children}</dd>
+    </div>
+  );
+}
+
+/** Accuracy by module (red under 70% or confidence 1–2), the weak ones worst first, each with its error log. */
+function ModuleAccuracy({ rows, mockErrors }: { rows: ReturnType<typeof TopicAccuracy.rows>; mockErrors: { date: string; note: string }[] }) {
+  const weak = TopicAccuracy.weak(rows);
+  return (
+    <div className="mt-6 grid gap-5 border-t border-line pt-5 empty:hidden">
+      {weak.length > 0 && (
+        <div>
+          <h3 className="font-mono text-[11px] tracking-[0.22em] text-muted uppercase">Weak topics</h3>
+          <ol className="mt-2 grid gap-1 text-sm">
+            {weak.map((r) => (
+              <li key={r.topic} className="flex items-baseline gap-3">
+                <span className="min-w-0 flex-1 truncate">{r.topic}</span>
+                <span className="shrink-0 text-muted tabular-nums">{r.confidence ? `Conf ${r.confidence}` : ""}</span>
+                <span className="w-12 shrink-0 text-right font-mono font-bold text-red-300 tabular-nums">{r.accuracy === null ? "–" : `${Math.round(r.accuracy * 100)}%`}</span>
+              </li>
+            ))}
+          </ol>
         </div>
-      </div>
+      )}
       {(rows.length > 0 || mockErrors.length > 0) && (
         <div>
           <h3 className="font-mono text-[11px] tracking-[0.22em] text-muted uppercase">Accuracy by module</h3>

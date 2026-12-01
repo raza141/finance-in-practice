@@ -7,6 +7,7 @@ import { StudyDetails, StudyPanel } from "@/domains/accountability/components/St
 import { AccountabilityRepository } from "@/domains/accountability/server/AccountabilityRepository";
 import { StudyGoalContract } from "@/domains/accountability/services/StudyGoalContract";
 import { StudyProgress } from "@/domains/accountability/services/StudyProgress";
+import type { LogEntry } from "@/domains/accountability/types";
 import { CalComClient, type CalBookingDetail } from "@/domains/booking/server/CalComClient";
 import { ClassFeedSidebar, ClassTopics, ClassNewRow, ClassTodoRows, LatestMockRow, ProgressPanel, type FeedResult } from "@/domains/classroom/components/ClassroomViews";
 import { ClassroomSync } from "@/domains/classroom/server/ClassroomSync";
@@ -31,7 +32,7 @@ import { StudyPlanRepository } from "../server/StudyPlanRepository";
 import { StudentAccount } from "../services/StudentAccount";
 import { StudentSessions } from "../services/StudentSessions";
 import { StudyDays } from "../services/StudyDays";
-import type { Student, StudentAccountView, StudyPlanItem } from "../types";
+import type { DayLog, Student, StudentAccountView, StudyPlanItem } from "../types";
 import { CourseMoveRepository } from "../server/CourseMoveRepository";
 import { NextSteps } from "../services/NextSteps";
 import { AccountPanel, AccountSummaryRow } from "./AccountPanel";
@@ -54,6 +55,23 @@ export async function safely<T>(label: string, load: () => Promise<T>): Promise<
   }
 }
 
+/** The study log by day for the calendar, newest entries last. */
+function dayLogs(entries: readonly LogEntry[]): Record<string, DayLog> {
+  const out: Record<string, DayLog> = {};
+  for (const e of entries.toReversed()) {
+    const d = (out[e.date] ??= { minutes: [], correct: 0, attempted: 0, confidence: [], modules: [], errors: [] });
+    d.minutes.push([StudyGoalContract.KIND_LABEL[e.kind] ?? e.kind, e.minutes]);
+    if (e.attempted !== null && e.correct !== null) {
+      d.attempted += e.attempted;
+      d.correct += e.correct;
+    }
+    if (e.confidence !== null) d.confidence.push(e.confidence);
+    for (const m of [e.topic, ...(e.mockScores ?? []).map((s) => s.topic)]) if (m && !d.modules.includes(m)) d.modules.push(m);
+    if (e.errorNote) d.errors.push(e.errorNote);
+  }
+  return out;
+}
+
 /** The accountability loop (077); null: no open CFA course and no goal yet (FRM and other students aren't offered a CFA plan). */
 async function studyData(student: Student) {
   const repo = AccountabilityRepository.fromEnv();
@@ -63,8 +81,8 @@ async function studyData(student: Student) {
   if (!facts && !joinedLevel && all.every((o) => StudyGoalContract.isSelfStudy(o.course))) return null;
   // The level they joined for first, so a Level III student's form starts on Level III.
   const options = all.toSorted((a, b) => Number(student.courses.includes(b.course)) - Number(student.courses.includes(a.course)));
-  const scored = facts?.goal.live ? await repo.scoredLog(student.id, facts.goal.course) : [];
-  return { options, log, scored, progress: facts?.goal.live ? StudyProgress.of(facts) : null };
+  const entries = facts?.goal.live ? await repo.courseLog(student.id, facts.goal.course) : [];
+  return { options, log, entries, progress: facts?.goal.live ? StudyProgress.of(facts) : null };
 }
 
 async function portalData(student: Student) {
@@ -212,7 +230,8 @@ export async function Portal({ student, readOnly = false }: { student: Student; 
                 progress={study.progress}
                 options={study.options}
                 log={study.log}
-                scored={study.scored}
+                entries={study.entries}
+                planItems={plan}
                 today={today}
                 showCountdown={exam === null}
                 canPractise={hasMocks}
@@ -225,6 +244,7 @@ export async function Portal({ student, readOnly = false }: { student: Student; 
               readOnly={readOnly}
               details={study?.progress && <StudyDetails progress={study.progress} />}
               streak={study?.progress?.streak.current}
+              logs={study ? dayLogs(study.entries) : undefined}
             />
           </div>
         }

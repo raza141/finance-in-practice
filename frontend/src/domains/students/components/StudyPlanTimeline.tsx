@@ -6,7 +6,7 @@ import type { AttemptSummary } from "@/domains/mocks/types";
 import { setMyExamDate } from "../actions/myPlan";
 import { Batches } from "../services/Batches";
 import { StudyDays } from "../services/StudyDays";
-import type { StudentSession, StudyPlanItem } from "../types";
+import type { DayLog, StudentSession, StudyPlanItem } from "../types";
 import { BUTTON } from "./buttons";
 import { ExamCountdown } from "./ExamCountdown";
 import { SidePanel } from "./SidePanel";
@@ -28,6 +28,7 @@ export function StudyPlanTimeline({
   readOnly = false,
   details,
   streak,
+  logs,
 }: {
   items: StudyPlanItem[] | null;
   programmes: string[];
@@ -46,6 +47,8 @@ export function StudyPlanTimeline({
   details?: ReactNode;
   /** Current streak, on the folded rail. */
   streak?: number;
+  /** The study log by day, for the calendar's day view. */
+  logs?: Record<string, DayLog>;
 }) {
   const today = StudyDays.today();
   const examDay = exam ?? goalExam;
@@ -118,6 +121,7 @@ export function StudyPlanTimeline({
               today={today}
               last={examDay?.date ?? StudyDays.addDays(today, 366)}
               readOnly={readOnly}
+              logs={logs}
             />
           )}
         </section>

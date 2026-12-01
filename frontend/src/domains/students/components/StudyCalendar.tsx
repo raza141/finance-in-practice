@@ -6,6 +6,7 @@ import { practisePlanTopic } from "@/domains/mocks/actions/mocks";
 
 import { moveStudyTopic, setStudyTopicDone } from "../actions/myPlan";
 import { StudyDays, type StudyDayItem, type StudyTopic } from "../services/StudyDays";
+import type { DayLog } from "../types";
 import { BUTTON } from "./buttons";
 import { PlanBookForm } from "./PlanBookForm";
 import { PlanDayForm, PlanItemForm } from "./PlanItemForm";
@@ -76,6 +77,7 @@ export function StudyCalendar({
   last,
   readOnly,
   planner,
+  logs = {},
 }: {
   days: Record<string, StudyDayItem[]>;
   unscheduled: StudyTopic[];
@@ -85,6 +87,8 @@ export function StudyCalendar({
   readOnly: boolean;
   /** Admin: click a day to plan a book from it. */
   planner?: { clientId: string; mocks: { id: string; title: string }[] };
+  /** Student: what they logged each day; a day with entries opens to them. */
+  logs?: Record<string, DayLog>;
 }) {
   const [days, setDays] = useState(initialDays);
   const [month, setMonth] = useState(today.slice(0, 7));
@@ -197,10 +201,12 @@ export function StudyCalendar({
             .map((day) => {
               const list = days[day] ?? [];
               const inMonth = day.slice(0, 7) === month;
+              const logged = logs[day];
+              const opens = !!planner || !!logged;
               return (
                 <div
                   key={day}
-                  onClick={planner ? () => show({ day }) : undefined}
+                  onClick={opens ? () => show({ day }) : undefined}
                   onDragOver={(e) => canDrop(day) && !readOnly && e.preventDefault()}
                   onDrop={(e) => {
                     e.preventDefault();
@@ -208,7 +214,7 @@ export function StudyCalendar({
                     const topic = days[from]?.find((x): x is StudyTopic => x.kind === "topic" && x.id === id);
                     if (topic) move(topic, day);
                   }}
-                  className={`grid min-h-28 content-start gap-1 p-1.5 ${planner ? "cursor-pointer hover:outline hover:outline-1 hover:outline-quant/40" : ""} ${day === today ? "bg-quant/[0.07] shadow-[inset_0_0_0_1px_rgb(34_211_238/0.45)]" : inMonth && day >= today ? "bg-canvas" : "bg-canvas/60"}`}
+                  className={`grid min-h-28 content-start gap-1 p-1.5 ${opens ? "cursor-pointer hover:outline hover:outline-1 hover:outline-quant/40" : ""} ${day === today ? "bg-quant/[0.07] shadow-[inset_0_0_0_1px_rgb(34_211_238/0.45)]" : inMonth && day >= today ? "bg-canvas" : "bg-canvas/60"}`}
                 >
                   <span className={`grid h-6 min-w-6 place-items-center justify-self-start rounded-full px-1 text-xs tabular-nums ${day === today ? "bg-quant font-semibold text-canvas shadow-[0_0_12px_rgb(34_211_238/0.6)]" : inMonth && day >= today ? "text-ink/80" : "text-muted/40"}`}>
                     {Number(day.slice(8))}
@@ -216,6 +222,7 @@ export function StudyCalendar({
                   {list.slice(0, SHOWN).map((item) => (
                     <Chip key={`${item.kind}-${item.id}`} item={item} draggable={movable(item)} changed={!!planner && item.kind === "topic" && !!item.studentChangedAt} onOpen={() => show({ item })} />
                   ))}
+                  {logged && <span className="px-1 text-[11px] text-muted tabular-nums">{`${hours(logged)} logged`}</span>}
                   {list.length > SHOWN && (
                     <button type="button" onClick={(e) => (e.stopPropagation(), show({ day }))} className="text-left text-[11px] text-muted hover:text-ink">
                       +{list.length - SHOWN} more
@@ -264,6 +271,7 @@ export function StudyCalendar({
                     </button>
                   ))}
                 </div>
+                {logs[open.day] && <DayLogView log={logs[open.day]} planned={(days[open.day] ?? []).filter((x) => x.kind === "topic").map(label)} />}
                 {planner && <PlanDayForm key={`free-${open.day}`} clientId={planner.clientId} day={open.day} />}
                 {planner && <PlanBookForm key={open.day} clientId={planner.clientId} from={open.day} mocks={planner.mocks} />}
               </>
@@ -283,6 +291,38 @@ export function StudyCalendar({
           </div>
         )}
       </dialog>
+    </div>
+  );
+}
+
+const hours = (log: DayLog) => `${Math.round(log.minutes.reduce((n, [, m]) => n + m, 0) / 6) / 10} h`;
+
+/** A day's log: minutes by type, accuracy, confidence and errors, and what was planned against what was done. */
+function DayLogView({ log, planned }: { log: DayLog; planned: string[] }) {
+  const byType = Map.groupBy(log.minutes, ([type]) => type);
+  const rows: [string, string][] = [
+    ["Logged", [...byType].map(([type, list]) => `${type} ${list.reduce((n, [, m]) => n + m, 0)} min`).join(" · ")],
+    ["Accuracy", log.attempted > 0 ? `${Math.round((log.correct / log.attempted) * 100)}% · ${log.correct} of ${log.attempted}` : "–"],
+    ["Confidence", log.confidence.length ? log.confidence.join(", ") : "–"],
+    ["Planned", planned.length ? planned.join(" · ") : "–"],
+    ["Done", log.modules.length ? log.modules.join(" · ") : "–"],
+  ];
+  return (
+    <div className="grid gap-2 border-t border-line pt-3 text-sm">
+      <dl className="grid gap-1.5">
+        {rows.map(([k, v]) => (
+          <div key={k} className="grid grid-cols-[6.5rem_1fr] gap-3">
+            <dt className="text-muted">{k}</dt>
+            <dd className="min-w-0 tabular-nums">{v}</dd>
+          </div>
+        ))}
+        {log.errors.map((e, i) => (
+          <div key={i} className="grid grid-cols-[6.5rem_1fr] gap-3">
+            <dt className="text-muted">{i === 0 ? "Biggest error" : ""}</dt>
+            <dd className="min-w-0">{e}</dd>
+          </div>
+        ))}
+      </dl>
     </div>
   );
 }

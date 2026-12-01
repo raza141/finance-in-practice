@@ -251,14 +251,14 @@ export class AccountabilityRepository {
     `) as LogEntry[];
   }
 
-  /** Every entry for the goal's course with a module, a score or an error (079), newest first: accuracy by module and the error log. */
-  async scoredLog(clientId: string, course: string): Promise<LogEntry[]> {
+  /** Every entry for the goal's course, newest first: accuracy by module, the error log and the calendar's days. */
+  async courseLog(clientId: string, course: string): Promise<LogEntry[]> {
     if (!UUID.test(clientId)) return [];
     return (await this.sql`
       SELECT id, to_char(local_date, 'YYYY-MM-DD') AS date, minutes, kind, topic, attempted, correct, confidence, error_note AS "errorNote",
         to_char(finished_at, 'HH24:MI') AS "finishedAt", mock_scores AS "mockScores"
       FROM study_log
-      WHERE client_id = ${clientId} AND course = ${course} AND (topic IS NOT NULL OR mock_scores IS NOT NULL OR error_note IS NOT NULL)
+      WHERE client_id = ${clientId} AND course = ${course}
       ORDER BY local_date DESC, created_at DESC
     `) as LogEntry[];
   }
