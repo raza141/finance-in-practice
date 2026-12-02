@@ -114,7 +114,7 @@ export function CourseView({
           <dl className="divide-y divide-line rounded-xl border border-line bg-surface px-6 py-2">
             {facts.map((fact) => (
               <div key={fact.label} className="flex items-baseline justify-between gap-6 py-3">
-                <dt className=" text-xs tracking-[0.16em] text-muted ">{fact.label}</dt>
+                <dt className=" text-xs text-muted ">{fact.label}</dt>
                 <dd className="tabular-data text-right font-semibold">
                   {fact.value}
                   {fact.note && <span className="block text-xs font-normal text-muted">{fact.note}</span>}
@@ -182,7 +182,7 @@ export function CourseView({
                         {body && <p className="mt-5 flex-1 leading-relaxed text-muted">{body}</p>}
                         {bestFor && (
                           <div className="mt-6 rounded-xl border border-line bg-surface-raised px-4 py-3">
-                            <p className=" text-xs tracking-[0.16em] text-muted ">Best for</p>
+                            <p className=" text-xs text-muted ">Best for</p>
                             <p className="mt-1 text-sm leading-relaxed text-ink">{bestFor}</p>
                           </div>
                         )}
@@ -202,7 +202,7 @@ export function CourseView({
             <SectionHeading id="curriculum-heading" title="Your curriculum, made practical." />
             {/* Weight map: one tap-to-open row per module, the bar showing its share of the exam.
                 Closed rows keep their details in the HTML, so search engines still read every module. */}
-            <p className="mt-10 text-xs tracking-[0.16em] text-quant ">{weights ? course.weightLabel : "Modules"}</p>
+            <p className="mt-10 text-xs text-quant ">{weights ? course.weightLabel : "Modules"}</p>
             <ol className="mt-3 divide-y divide-line border-y border-line">
               {course.modules.map((module, index) => {
                 const share = weights ? CourseFormat.weightMidpoint(module.weight) : null;

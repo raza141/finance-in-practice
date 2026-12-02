@@ -13,7 +13,7 @@ export function ExamCountdown({ days, hidden: saved, readOnly }: { days: number;
     // The owner viewing as the student only flips it on screen.
     if (!readOnly) void setExamCountdownHidden(hide);
   };
-  const toggle = "inline-flex items-center gap-1.5 text-xs tracking-[0.22em] text-muted hover:text-ink";
+  const toggle = "inline-flex items-center gap-1.5 text-xs text-muted hover:text-ink";
   return hidden ? (
     <button type="button" onClick={() => set(false)} className={toggle}>
       <Eye aria-hidden strokeWidth={1.75} className="size-4" />
@@ -25,9 +25,9 @@ export function ExamCountdown({ days, hidden: saved, readOnly }: { days: number;
         <span className="font-mono text-2xl font-bold text-gold">Exam today</span>
       ) : (
         <span className="inline-flex items-baseline gap-2">
-          <span className=" text-xs tracking-[0.22em] text-muted ">Exam in</span>
+          <span className=" text-xs text-muted ">Exam in</span>
           <span className="font-mono text-3xl font-bold text-gold tabular-nums">{days}</span>
-          <span className=" text-xs tracking-[0.22em] text-muted ">days</span>
+          <span className=" text-xs text-muted ">days</span>
         </span>
       )}
       <button type="button" onClick={() => set(true)} className={toggle}>

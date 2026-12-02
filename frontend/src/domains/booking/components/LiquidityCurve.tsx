@@ -93,7 +93,7 @@ export function LiquidityCurve({ days, selectedDate, animator, onSelect }: Liqui
 
   return (
     <div>
-      <div className="tabular-data flex items-center justify-between gap-3 border-b border-line/70 px-1 pb-2 font-mono text-xs tracking-wider">
+      <div className="tabular-data flex items-center justify-between gap-3 border-b border-line/70 px-1 pb-2 font-mono text-xs ">
         <span className="text-muted">
           Open days <span className="text-muted/60">· next 14 days</span>
         </span>

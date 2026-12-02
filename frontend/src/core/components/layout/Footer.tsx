@@ -49,7 +49,7 @@ export function Footer() {
           <nav aria-label="Footer" className="grid grid-cols-2 gap-x-10 gap-y-10 sm:grid-cols-3 lg:gap-x-20">
             {groups.map((group) => (
               <div key={group.title}>
-                <h2 className=" text-xs tracking-[0.22em] text-quant ">{group.title}</h2>
+                <h2 className=" text-xs text-quant ">{group.title}</h2>
                 <ul className="mt-4 space-y-1 text-sm">
                   {group.links.map((item) => (
                     <li key={item.href}>

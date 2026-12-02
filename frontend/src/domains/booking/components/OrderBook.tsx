@@ -28,7 +28,7 @@ export function OrderBook({ day, selected, zoneLabel, onSelect }: OrderBookProps
 
   return (
     <div className="tabular-data mt-5 rounded-lg border border-line bg-canvas/70 font-mono text-sm">
-        <div className="flex items-center justify-between border-b border-line px-4 py-2.5 text-xs tracking-wider">
+        <div className="flex items-center justify-between border-b border-line px-4 py-2.5 text-xs ">
           <span className="text-ink">
             Open times <span className="text-muted">· {TerminalFormat.weekday(day.date)}{" "}
             {TerminalFormat.date(day.date)}</span>
@@ -36,7 +36,7 @@ export function OrderBook({ day, selected, zoneLabel, onSelect }: OrderBookProps
           <span className="text-muted">{TerminalFormat.slots(day.slots.length)}</span>
         </div>
 
-        <div className="grid grid-cols-[1fr_4rem_5.5rem] gap-2 px-4 py-2 text-xs tracking-wider text-muted">
+        <div className="grid grid-cols-[1fr_4rem_5.5rem] gap-2 px-4 py-2 text-xs text-muted">
           <span>Time ({zoneLabel})</span>
           <span>Length</span>
           <span className="text-right">Status</span>

@@ -106,7 +106,7 @@ export function PortalShot() {
       <p className="font-serif text-base italic">Good evening, Sara</p>
       <div className="mt-2 flex items-center gap-3 rounded-xl border border-line bg-surface p-2.5">
         <span className="grid w-9 shrink-0 overflow-hidden rounded-lg border border-line text-center">
-          <span className="bg-surface-raised font-mono text-[8px] font-semibold tracking-widest text-quant">NOV</span>
+          <span className="bg-surface-raised font-mono text-[8px] font-semibold text-quant">NOV</span>
           <span className="text-sm font-semibold">12</span>
         </span>
         <span className="min-w-0 flex-1">

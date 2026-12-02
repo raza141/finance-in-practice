@@ -96,7 +96,7 @@ function StudentRow({ row: { progress: p, flags } }: { row: BoardRow }) {
 function Cell({ label, children, wide = false }: { label: string; children: ReactNode; wide?: boolean }) {
   return (
     <div className={`min-w-0 ${wide ? "col-span-2" : ""}`}>
-      <dt className=" text-xs tracking-[0.12em] text-muted ">{label}</dt>
+      <dt className=" text-xs text-muted ">{label}</dt>
       <dd className="mt-1 break-words tabular-nums">{children}</dd>
     </div>
   );

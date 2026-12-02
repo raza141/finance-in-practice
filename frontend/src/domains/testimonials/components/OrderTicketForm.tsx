@@ -110,7 +110,7 @@ export function OrderTicketForm() {
   if (phase.kind === "sent") {
     return (
       <div role="status" className="rounded-xl border border-quant/40 bg-canvas/80 p-6 backdrop-blur-md">
-        <p className=" text-xs tracking-[0.3em] text-quant ">Review received · Pending approval</p>
+        <p className=" text-xs text-quant ">Review received · Pending approval</p>
         <h3 className="mt-3 text-2xl">Thank you for sharing.</h3>
         <p className="mt-3 text-sm leading-relaxed text-muted">
           Every review is checked before it goes live. Yours will appear once approved. We&rsquo;ll never publish
@@ -132,10 +132,10 @@ export function OrderTicketForm() {
         className="relative rounded-xl border border-line bg-canvas/80 backdrop-blur-md"
       >
         <div className="flex items-center justify-between border-b border-line px-5 py-3">
-          <h3 id="order-ticket-heading" className="text-sm font-semibold tracking-[0.2em] ">
+          <h3 id="order-ticket-heading" className="text-sm font-semibold ">
             Your review
           </h3>
-          <span className=" text-xs tracking-[0.2em] text-muted ">2 minutes</span>
+          <span className=" text-xs text-muted ">2 minutes</span>
         </div>
 
         <fieldset disabled={busy} className="grid gap-5 p-5">
@@ -181,7 +181,7 @@ export function OrderTicketForm() {
           <div role="radiogroup" aria-labelledby="conviction-label" aria-describedby="conviction-hint">
             <div className="flex items-baseline justify-between">
               <div>
-                <p id="conviction-label" className="text-xs tracking-[0.22em] text-muted ">
+                <p id="conviction-label" className="text-xs text-muted ">
                   Would you recommend us?
                 </p>
                 <p id="conviction-hint" className="mt-1 text-xs text-muted">
@@ -309,7 +309,7 @@ export function OrderTicketForm() {
 
           <button
             type="submit"
-            className="h-12 rounded-btn bg-gold font-semibold tracking-wider text-canvas transition-colors hover:bg-gold-bright disabled:opacity-60"
+            className="h-12 rounded-btn bg-gold font-semibold text-canvas transition-colors hover:bg-gold-bright disabled:opacity-60"
           >
             {busy ? "Sending…" : "Submit review"}
           </button>
@@ -317,12 +317,12 @@ export function OrderTicketForm() {
       </form>
 
       <aside aria-label="Live preview" className="lg:sticky lg:top-28">
-        <p className=" text-xs tracking-[0.3em] text-quant ">Live preview</p>
+        <p className=" text-xs text-quant ">Live preview</p>
         <p className="mt-2 text-sm text-muted">This is how your testimonial will appear on the site once it&rsquo;s approved.</p>
         <div className="mt-5">
           <OrderBookCard testimonial={previewCard} />
         </div>
-        <p className="mt-3 font-mono text-[11px] tracking-wide text-muted/80">Your email is never shown.</p>
+        <p className="mt-3 font-mono text-[11px] text-muted/80">Your email is never shown.</p>
       </aside>
     </div>
   );
@@ -331,7 +331,7 @@ export function OrderTicketForm() {
 function Field({ label, hint, children }: { label: string; hint?: string; children: ReactNode }) {
   return (
     <label className="block">
-      <span className="text-xs tracking-[0.22em] text-muted ">{label}</span>
+      <span className="text-xs text-muted ">{label}</span>
       <span className="mt-2 block">{children}</span>
       {hint && <span className="mt-1.5 block font-sans text-xs text-muted/80">{hint}</span>}
     </label>

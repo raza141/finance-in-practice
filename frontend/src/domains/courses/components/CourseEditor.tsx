@@ -221,7 +221,7 @@ export function CourseEditor({
 
           {tab === "method" && (
             <div className="mt-6 border-t border-line pt-6">
-              <p className="mb-4 text-xs tracking-[0.22em] text-muted ">Ways to learn · shown under the method</p>
+              <p className="mb-4 text-xs text-muted ">Ways to learn · shown under the method</p>
               <RepeatableList
                 items={draft.modes}
                 onChange={(modes) => set({ modes })}
@@ -404,7 +404,7 @@ export function CourseEditor({
 
       <div className={view === "edit" ? "hidden xl:block" : ""}>
         <div className="sticky top-4">
-          <p className="mb-2 text-xs tracking-[0.22em] text-muted ">Live preview · /courses/{draft.slug || "…"}</p>
+          <p className="mb-2 text-xs text-muted ">Live preview · /courses/{draft.slug || "…"}</p>
           {/* Links are inert here so a click can't navigate away from unsaved work. */}
           <div
             onClickCapture={(e) => {
@@ -462,7 +462,7 @@ function BrochureField({ url, slug, error, onChange }: { url: string; slug: stri
   return (
     // Not a <Field>: that is a <label>, and the upload control below is a label of its own.
     <div>
-      <span className="text-xs tracking-[0.22em] text-muted ">Brochure PDF</span>
+      <span className="text-xs text-muted ">Brochure PDF</span>
       <input aria-label="Brochure PDF link" aria-invalid={problem ?? error ? true : undefined} value={url} placeholder="/brochures/cfa-level-1.pdf or upload" onChange={(e) => onChange(e.target.value.trim())} className={FIELD} />
       <span className="mt-2 flex items-center gap-4 text-xs">
         <label className="cursor-pointer text-quant underline decoration-ink/30 underline-offset-4 hover:decoration-current">

@@ -95,7 +95,7 @@ export async function ArticleView({ doc, authorName, datePublished, dateModified
       case "takeaway":
         return (
           <aside key={block.id} aria-label="Executive takeaway" className="mt-8 rounded-xl border border-quant/40 bg-quant/5 p-6">
-            <p className=" text-xs tracking-[0.22em] text-quant ">Executive takeaway</p>
+            <p className=" text-xs text-quant ">Executive takeaway</p>
             <ul className="mt-3 space-y-2">
               {block.points.filter(Boolean).map((p, i) => (
                 <li key={i} className="flex gap-3 leading-relaxed text-ink">
@@ -114,7 +114,7 @@ export async function ArticleView({ doc, authorName, datePublished, dateModified
         const style = CALLOUT_STYLE[block.tone];
         return (
           <aside key={block.id} className={`mt-8 rounded-xl border p-5 ${style.className}`}>
-            <p className=" text-xs tracking-[0.22em] text-muted ">{style.label}</p>
+            <p className=" text-xs text-muted ">{style.label}</p>
             {block.title && <p className="mt-1 font-semibold text-ink">{block.title}</p>}
             <RichText text={block.text} cites={cites} className="mt-2 text-ink/90" />
           </aside>
@@ -244,7 +244,7 @@ export async function ArticleView({ doc, authorName, datePublished, dateModified
         if (cards.length === 0) return null;
         return (
           <nav key={block.id} aria-label="Related articles" className="mt-10">
-            <p className=" text-xs tracking-[0.22em] text-muted ">Related</p>
+            <p className=" text-xs text-muted ">Related</p>
             <ul className="mt-3 grid gap-3 sm:grid-cols-2">
               {cards.map((r) => (
                 <li key={r.slug}>
@@ -269,10 +269,10 @@ export async function ArticleView({ doc, authorName, datePublished, dateModified
       {/* Same columns as the body, so the title spans exactly the reading column. */}
       <header className={COLUMNS}>
         <div>
-          <Link href="/journal" className=" text-xs tracking-[0.16em] text-quant hover:text-ink">
+          <Link href="/journal" className=" text-xs text-quant hover:text-ink">
             ← Blog
           </Link>
-          <p className="mt-6 text-xs tracking-[0.16em] text-muted ">
+          <p className="mt-6 text-xs text-muted ">
             {[doc.category, doc.format, doc.difficulty].filter(Boolean).join(" · ")}
           </p>
           <h1 className="mt-3 text-4xl leading-tight font-semibold text-balance sm:text-5xl">{keepHyphenated(doc.title || "Untitled draft")}</h1>
@@ -325,7 +325,7 @@ export async function ArticleView({ doc, authorName, datePublished, dateModified
 
           {doc.sources.length > 0 && (
             <section aria-labelledby="sources" className="mt-14 border-t border-line pt-8">
-              <h2 id="sources" className=" text-xs tracking-[0.22em] text-muted ">
+              <h2 id="sources" className=" text-xs text-muted ">
                 Sources
               </h2>
               <ol className="mt-4 space-y-3 text-sm text-ink/85">
@@ -364,7 +364,7 @@ export async function ArticleView({ doc, authorName, datePublished, dateModified
         <aside aria-label="On this page" className="lg:sticky lg:top-28 lg:self-start">
           {contents.length > 1 && (
             <nav aria-labelledby="contents-heading" className="hidden lg:block">
-              <p id="contents-heading" className=" text-xs tracking-[0.22em] text-muted ">
+              <p id="contents-heading" className=" text-xs text-muted ">
                 On this page
               </p>
               <ol className="mt-3 space-y-2 border-l border-line text-sm">

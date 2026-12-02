@@ -48,7 +48,7 @@ function FilterRow({ label, name, values, filters }: { label: string; name: keyo
     `inline-flex h-8 items-center whitespace-nowrap rounded-full border px-3 text-xs transition-colors ${active ? "border-quant bg-quant/15 text-quant" : "border-line text-muted hover:border-quant/50 hover:text-ink"}`;
   return (
     <div className="flex items-baseline gap-3">
-      <span className="w-20 shrink-0 text-xs tracking-[0.2em] text-muted ">{label}</span>
+      <span className="w-20 shrink-0 text-xs text-muted ">{label}</span>
       <div className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1">
         <Link href={href(null)} className={chip(!current)} aria-current={!current ? "true" : undefined}>
           All
@@ -108,7 +108,7 @@ export default async function JournalPage({ searchParams }: PageProps<"/journal"
               <li key={article.slug}>
                 <Link href={`/journal/${article.slug}`} className="group flex gap-6 py-8">
                   <div className="min-w-0 flex-1">
-                    <p className=" text-xs tracking-[0.16em] text-muted ">
+                    <p className=" text-xs text-muted ">
                       <time dateTime={article.datePublished}>{JournalDates.long(article.datePublished)}</time>
                       {" · "}
                       {[article.format, article.category, article.difficulty].filter(Boolean).join(" · ")}

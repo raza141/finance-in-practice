@@ -43,7 +43,7 @@ export default async function CoursePdfPage({ params }: PageProps<"/admin/course
             {/* Generated locally from our own URL, so the SVG markup is trusted. */}
             <div className="size-36 shrink-0 overflow-hidden rounded-lg bg-white p-2" dangerouslySetInnerHTML={{ __html: qr }} />
             <div>
-              <p className=" text-xs tracking-[0.2em] text-quant ">Scan for the online copy</p>
+              <p className=" text-xs text-quant ">Scan for the online copy</p>
               <p className="mt-2 text-lg">
                 Book your session at <span className="text-gold">{url.replace("https://", "")}</span>
               </p>

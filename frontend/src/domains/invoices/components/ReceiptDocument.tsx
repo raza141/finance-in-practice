@@ -56,7 +56,7 @@ export function ReceiptDocument({ receipt, settings }: { receipt: Invoice; setti
           ))}
         </dl>
         <div className="h-fit rounded-md border border-slate-200 border-l-4 border-l-gold bg-slate-50 p-6">
-          <p className=" text-xs font-semibold tracking-[0.2em] text-slate-900 ">Amount received</p>
+          <p className=" text-xs font-semibold text-slate-900 ">Amount received</p>
           <p className="mt-2 font-serif text-3xl font-bold whitespace-nowrap text-canvas">{InvoiceMath.money(amount, receipt.currency)}</p>
         </div>
       </section>

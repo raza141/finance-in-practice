@@ -20,12 +20,13 @@ const longDay = (date: string) => fmt(date, { weekday: "long", day: "numeric", m
 const shortDay = (date: string) => fmt(date, { day: "numeric", month: "short" });
 const monday = (date: string) => new Date(`${date}T00:00:00Z`).getUTCDay() === 1;
 
-/** A range is one band: square inner ends that bleed into the next cell, the coloured bar only on its first day. */
+/** A range is one band: square inner ends that bleed into the next cell, the coloured bar only on its first day
+ * (`!` beats the chip's own 3px left bar, which otherwise repeated on every day). */
 const SPAN: Record<StudyTopic["span"], string> = {
   one: "",
   start: "-mr-1.5 rounded-r-none",
-  mid: "-mx-1.5 rounded-none border-l-0",
-  end: "-ml-1.5 rounded-l-none border-l-0",
+  mid: "-mx-1.5 rounded-none border-l-0!",
+  end: "-ml-1.5 rounded-l-none border-l-0!",
 };
 
 /** One colour per kind, Google-Calendar style: a solid bar on the left, a soft tint behind. */

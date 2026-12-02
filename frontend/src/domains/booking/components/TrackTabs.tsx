@@ -13,7 +13,7 @@ interface TrackTabsProps {
 export function TrackTabs({ tracks, locked, disabled = false, onLock }: TrackTabsProps) {
   return (
     <fieldset disabled={disabled} className="disabled:opacity-60">
-      <legend className="mb-2 text-xs tracking-widest text-muted">
+      <legend className="mb-2 text-xs text-muted">
         {locked ? "Course" : "Pick your course"}
       </legend>
       <div role="radiogroup" aria-label="Session track" className="grid grid-cols-2 gap-2 sm:grid-cols-4">

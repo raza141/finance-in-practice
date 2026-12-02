@@ -159,7 +159,7 @@ export function SlotGrid({
         <div className="bg-canvas" style={{ gridColumn: 1, gridRow: 1 }} />
         {visible.map((d, column) => (
           <div key={d.date} role="columnheader" className="bg-canvas px-1 py-2 text-center" style={{ gridColumn: column + 2, gridRow: 1 }}>
-            <p className=" text-xs tracking-[0.15em] text-muted ">{dayLabel(d.date, "weekday")}</p>
+            <p className=" text-xs text-muted ">{dayLabel(d.date, "weekday")}</p>
             <p className="text-xs font-semibold text-ink">{dayLabel(d.date, "day")}</p>
           </div>
         ))}
@@ -236,7 +236,7 @@ export function SlotGrid({
 
       {!fixedMinutes && value && (
         <div className="flex flex-wrap items-center gap-2" role="radiogroup" aria-label="Length">
-          <span className=" text-xs tracking-[0.22em] text-muted ">Length</span>
+          <span className=" text-xs text-muted ">Length</span>
           {lengths.map((minutes) => {
             const active = value.minutes === minutes;
             return (

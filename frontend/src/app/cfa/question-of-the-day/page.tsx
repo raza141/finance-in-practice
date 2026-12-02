@@ -34,7 +34,7 @@ export default async function QuestionOfTheDayPage() {
       author={author}
       banner={
         <p className="mt-6 flex flex-wrap items-baseline gap-x-3 gap-y-1 rounded-lg border border-quant/30 bg-quant/5 px-4 py-2 text-sm">
-          <span className=" text-xs tracking-[0.16em] text-quant ">Question of the day · {day}</span>
+          <span className=" text-xs text-quant ">Question of the day · {day}</span>
           <Link href={QuestionTaxonomy.path(q)} className="text-muted underline underline-offset-2 hover:text-ink">
             Permanent link to this question
           </Link>

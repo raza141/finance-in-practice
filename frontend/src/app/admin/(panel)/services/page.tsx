@@ -70,7 +70,7 @@ export default async function AdminServicesPage({ searchParams }: PageProps<"/ad
         <div className="mt-6 overflow-x-auto">
           <table className="w-full min-w-[760px] text-sm">
             <thead>
-              <tr className="border-b border-line text-left text-xs tracking-[0.18em] text-muted ">
+              <tr className="border-b border-line text-left text-xs text-muted ">
                 <th className="py-2 pr-4 font-normal">Code</th>
                 <th className="py-2 pr-4 font-normal">Service</th>
                 <th className="py-2 pr-4 font-normal">Category</th>

@@ -12,7 +12,7 @@ export function FreeResourceBlock({ resource, source }: { resource: FreeResource
         <div className="absolute inset-0 translate-x-5 rotate-6 rounded-lg border border-white/10 bg-ink/90 shadow-2xl" />
         <div className="absolute inset-0 -rotate-3 overflow-hidden rounded-lg bg-white shadow-[0_30px_60px_-20px_rgb(0_0_0/0.8)]">
           <div className="bg-canvas px-4 pt-4 pb-3">
-            <p className=" text-[7px] tracking-[0.2em] text-quant ">Free guide</p>
+            <p className=" text-[7px] text-quant ">Free guide</p>
             <p className="mt-1 font-serif text-[15px] leading-tight font-bold text-white">
               {cover.exam} <span className="text-gold italic">Exam Map</span>
             </p>

@@ -45,7 +45,7 @@ function RequestRow({ icon, title, detail, course, sittings, retake, readOnly }:
             <input type="hidden" name="retake" value={retake ? "1" : "0"} />
             {sittings ? (
               <fieldset className="grid gap-2">
-                <legend className="mb-2 text-xs tracking-[0.2em] text-muted ">Your sitting</legend>
+                <legend className="mb-2 text-xs text-muted ">Your sitting</legend>
                 <div className="flex flex-wrap gap-2">
                   {sittings.map((s, i) => (
                     <label key={s} className="cursor-pointer">

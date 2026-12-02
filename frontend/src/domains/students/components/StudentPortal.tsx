@@ -20,7 +20,7 @@ import { SlotGrid, type SlotSelection } from "./SlotGrid";
 const DAYS = 14;
 const FIELD =
   "w-full rounded-md border border-line bg-canvas/80 px-3 py-2.5 text-sm text-ink outline-none transition-colors placeholder:text-muted/50 focus:border-quant/70 disabled:opacity-60";
-const LABEL = " text-xs tracking-[0.22em] text-muted ";
+const LABEL = " text-xs text-muted ";
 const CARD = "rounded-3xl border border-ink/10 bg-canvas/70 p-6 backdrop-blur-md";
 const chip = (active: boolean) =>
   `rounded-md border px-3 py-2 font-mono text-xs transition-colors ${active ? "border-quant bg-quant/15 text-quant" : "border-line text-ink/90 hover:border-quant/50"}`;
@@ -131,7 +131,7 @@ export function StudentPortal({
   // The tab lives in the URL (?tab=plan): refresh, Back and WhatsApp links land on it. Only tab ids, never a record.
   const asked = useSearchParams().get("tab") ?? "";
   const named = ALIASES[asked] ?? (TAB_IDS as readonly string[]).find((t) => t === asked);
-  const tab: Tab = !named || (named === "classroom" && !classroom) || (named === "mocks" && !mocks) || (named === "progress" && !progress) || (named === "package" && !pkg) || (named === "courses" && !addCourse) ? "home" : (named as Tab);
+  const tab: Tab = !named || (named === "classroom" && !classroom) || (named === "mocks" && !mocks) || (named === "progress" && !progress) || (named === "drill" && !drill) || (named === "package" && !pkg) || (named === "courses" && !addCourse) ? "home" : (named as Tab);
   const seen = useRef(false);
   const [notice, setNotice] = useState<Notice>(null);
   // Bumped after each change so the grid re-reads free times.
@@ -363,7 +363,6 @@ export function StudentPortal({
                 ))}
               </ul>
             )}
-            <p className="mt-3 text-xs text-muted">Every booking, change and cancellation is emailed to you and your instructor.</p>
           </section>
 
           {past.length > 0 && (

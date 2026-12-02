@@ -322,7 +322,7 @@ function TodayCard({ q, result }: { q: QuestionSummary; result?: Result }) {
   const topic = QuestionTaxonomy.topic(q.topic)?.name ?? q.topic;
   return (
     <section aria-labelledby="today-title" className="relative mt-10 overflow-hidden rounded-3xl border border-ink/10 bg-canvas/70 p-6 backdrop-blur sm:p-8">
-      <p className=" text-xs tracking-[0.22em] text-quant ">Today&rsquo;s question</p>
+      <p className=" text-xs text-quant ">Today&rsquo;s question</p>
       <h2 id="today-title" className="mt-2 max-w-3xl font-serif text-2xl leading-snug font-semibold sm:text-3xl">
         {q.title}
       </h2>

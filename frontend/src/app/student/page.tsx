@@ -117,7 +117,7 @@ function GoogleStart({ label }: { label: string }) {
         <GoogleGlyph size={18} />
         {label}
       </ButtonLink>
-      <p className="flex items-center gap-3 text-xs tracking-[0.22em] text-muted ">
+      <p className="flex items-center gap-3 text-xs text-muted ">
         <span aria-hidden className="h-px flex-1 bg-ink/10" />
         or
         <span aria-hidden className="h-px flex-1 bg-ink/10" />

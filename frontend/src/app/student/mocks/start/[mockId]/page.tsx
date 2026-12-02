@@ -29,7 +29,7 @@ const LEGEND: [string, string, string][] = [
 ];
 
 const CARD = "rounded-2xl border border-line bg-surface/60 p-5 sm:p-6";
-const HEADING = " text-xs tracking-[0.22em] text-muted ";
+const HEADING = " text-xs text-muted ";
 
 /** The exam's instruction screen, as at the CBT centre: read, tick, then Begin starts the clock. Nothing is created until Begin. */
 export default async function MockInstructionsPage({ params }: PageProps<"/student/mocks/start/[mockId]">) {
@@ -64,7 +64,7 @@ export default async function MockInstructionsPage({ params }: PageProps<"/stude
       </header>
       <main className="page-container grid max-w-4xl gap-6 py-8 lg:py-12">
         <div>
-          <p className=" text-xs tracking-[0.22em] text-quant ">{[MockContract.TYPES[mock.mockType], mock.source].filter(Boolean).join(" · ")}</p>
+          <p className=" text-xs text-quant ">{[MockContract.TYPES[mock.mockType], mock.source].filter(Boolean).join(" · ")}</p>
           <h1 className="mt-1 text-3xl font-normal italic">{mock.title}</h1>
           <p className="mt-1 text-sm text-muted">Please read these instructions before you begin.</p>
         </div>

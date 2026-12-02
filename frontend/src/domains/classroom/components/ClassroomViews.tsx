@@ -12,7 +12,7 @@ import type { ClassItem, StudentFeed } from "../types";
 export type FeedResult = { status: "off" } | { status: "error" } | { status: "ok"; feed: StudentFeed };
 
 const CARD = "rounded-3xl border border-white/10 bg-canvas/70 p-6 backdrop-blur-md sm:p-8";
-const LABEL = " text-xs tracking-[0.22em] text-muted ";
+const LABEL = " text-xs text-muted ";
 const TARGET = siteConfig.classroom.targetPct;
 const KIND: Record<ClassItem["kind"], string> = { quiz: "Quiz", assignment: "Assignment", question: "Question", material: "Material", announcement: "Announcement" };
 const KIND_TONE: Record<ClassItem["kind"], string> = {
@@ -52,7 +52,7 @@ function Item({ item, fresh }: { item: ClassItem; fresh: boolean }) {
   return (
     <li className="grid gap-2 py-4">
       <div className="flex flex-wrap items-center gap-2">
-        <span className={`rounded-md border px-2 py-0.5 text-xs tracking-[0.15em] ${KIND_TONE[item.kind]}`}>{KIND[item.kind]}</span>
+        <span className={`rounded-md border px-2 py-0.5 text-xs ${KIND_TONE[item.kind]}`}>{KIND[item.kind]}</span>
         {fresh && <span className="rounded-full bg-gold px-2 py-0.5 text-[10px] font-bold text-canvas uppercase">New</span>}
         <Status item={item} />
       </div>

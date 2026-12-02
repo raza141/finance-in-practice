@@ -579,7 +579,7 @@ export default async function ClientPage({ params, searchParams }: PageProps<"/a
         <div className="overflow-x-auto">
           <table className="w-full min-w-[600px] text-sm">
             <thead>
-              <tr className="border-b border-line text-left text-xs tracking-[0.18em] text-muted ">
+              <tr className="border-b border-line text-left text-xs text-muted ">
                 <th className="py-2 pr-4 font-normal">Date</th>
                 <th className="py-2 pr-4 font-normal">Item</th>
                 <th className="py-2 pr-4 text-right font-normal">Debit</th>

@@ -36,10 +36,10 @@ function generatedAt(iso: string): string {
 export function MarketPulseCard({ pulse, now = new Date() }: { pulse: MarketPulse | null; now?: Date }) {
   return (
     <figure className="rounded-xl border border-line bg-surface p-5 font-mono text-xs sm:p-6">
-      <figcaption className="tracking-[0.2em] text-quant ">Market Pulse · Daily Close</figcaption>
+      <figcaption className=" text-quant ">Market Pulse · Daily Close</figcaption>
 
       {pulse ? <PulseBody pulse={pulse} now={now} /> : (
-        <p className="mt-6 rounded-lg border border-dashed border-line px-4 py-8 text-center tracking-[0.2em] text-muted ">
+        <p className="mt-6 rounded-lg border border-dashed border-line px-4 py-8 text-center text-muted ">
           Data unavailable
         </p>
       )}
@@ -88,7 +88,7 @@ function PulseBody({ pulse, now }: { pulse: MarketPulse; now: Date }) {
 
       {chart && (
         <div className="mt-5 border-t border-line/60 pt-4">
-          <p className="tracking-[0.15em] text-muted ">Normalised performance · {pulse.history_days}D · Base 100</p>
+          <p className=" text-muted ">Normalised performance · {pulse.history_days}D · Base 100</p>
           <PulseChartView chart={chart} />
           <ul className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-muted">
             {chart.lines.map((l) => (

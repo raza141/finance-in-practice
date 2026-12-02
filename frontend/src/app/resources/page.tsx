@@ -57,7 +57,7 @@ export default async function ResourcesPage() {
             <ul className="mt-10 grid gap-4 md:grid-cols-2 lg:grid-cols-3">
               {paid.map((product) => (
                 <li key={product.id} className="flex flex-col rounded-2xl border border-line bg-surface p-6">
-                  <p className=" text-xs tracking-[0.18em] text-quant ">{product.format}</p>
+                  <p className=" text-xs text-quant ">{product.format}</p>
                   <h3 className="mt-3 text-xl font-bold">{product.title}</h3>
                   <p className="mt-2 flex-1 text-muted">{product.blurb}</p>
                   <div className="mt-6 flex items-center justify-between gap-4">

@@ -449,10 +449,7 @@ function MonthRecord({ months, known }: { months: AccountMonth[]; known: boolean
           </tbody>
         </table>
       </div>
-      <p className="mt-3 text-xs text-muted">
-        Hours are the time you actually studied, as your instructor records it; sessions you book count on their own. Months run on UAE time.
-        {hasAgreed && " The invoice is what you pay for a month, which can be less than agreed."}
-      </p>
+      {hasAgreed && <p className="mt-3 text-xs text-muted">The invoice is what you pay for a month, which can be less than agreed.</p>}
     </section>
   );
 }

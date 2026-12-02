@@ -270,14 +270,14 @@ export function QuantBookingWidget({ provider, bookingClient, onSelection }: Qua
 
       <div className="relative">
         {/* title bar */}
-        <div className="flex items-center justify-between gap-3 border-b border-line bg-canvas/60 px-4 py-2.5 text-xs tracking-wider">
+        <div className="flex items-center justify-between gap-3 border-b border-line bg-canvas/60 px-4 py-2.5 text-xs ">
           <span className="text-muted">
             <span className="text-ink">Free diagnostic session</span>
           </span>
         </div>
 
         {/* stage rail */}
-        <ol className="flex items-center gap-2 overflow-x-auto px-4 pt-3 text-xs tracking-widest whitespace-nowrap">
+        <ol className="flex items-center gap-2 overflow-x-auto px-4 pt-3 text-xs whitespace-nowrap">
           {STAGES.map((label, i) => (
             <li key={label} className="flex items-center gap-2">
               <span
@@ -383,12 +383,12 @@ export function QuantBookingWidget({ provider, bookingClient, onSelection }: Qua
           </div>
 
           {date && book.status === "loading" && (
-            <p className="mt-5 text-center text-xs tracking-wider text-quant">
+            <p className="mt-5 text-center text-xs text-quant">
               <span className="animate-pulse-soft">Loading open times…</span>
             </p>
           )}
           {date && book.status === "error" && (
-            <p className="mt-5 text-center text-xs tracking-wider text-muted">
+            <p className="mt-5 text-center text-xs text-muted">
               Times could not load: {book.message} ·{" "}
               <button
                 type="button"
@@ -403,7 +403,7 @@ export function QuantBookingWidget({ provider, bookingClient, onSelection }: Qua
           {day && execution !== "done" && (
             <div ref={bookRef} className="overflow-hidden">
               {day.slots.length === 0 ? (
-                <p className="mt-5 rounded-lg border border-line px-4 py-6 text-center text-xs tracking-wider text-muted">
+                <p className="mt-5 rounded-lg border border-line px-4 py-6 text-center text-xs text-muted">
                   No times left on {TerminalFormat.date(day.date)}. Pick another date.
                 </p>
               ) : (
@@ -417,20 +417,20 @@ export function QuantBookingWidget({ provider, bookingClient, onSelection }: Qua
                   }}
                 />
               )}
-              <p className="mt-2 text-xs tracking-wider text-muted">
+              <p className="mt-2 text-xs text-muted">
                 Converted to your local time: <span className="text-ink/80">{timeZone}</span>
               </p>
 
               {/* Execution */}
               <form onSubmit={execute} noValidate className="mt-4 space-y-3">
                 {orderError && (
-                  <p role="alert" className="text-xs tracking-wider text-gold">
+                  <p role="alert" className="text-xs text-gold">
                     Could not book: {orderError}
                   </p>
                 )}
 
                 <div className="tabular-data flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-                  <p className="text-xs tracking-wider text-muted">
+                  <p className="text-xs text-muted">
                     {ticket ? (
                       <>
                         Session <span className="text-ink">{ticket.track.ticker}</span> ·{" "}
@@ -444,7 +444,7 @@ export function QuantBookingWidget({ provider, bookingClient, onSelection }: Qua
                   <button
                     type="submit"
                     disabled={!slot || execution !== "idle"}
-                    className="h-11 rounded-btn bg-gold px-5 text-sm font-bold tracking-widest text-canvas transition-colors hover:bg-gold-bright disabled:cursor-not-allowed disabled:bg-line disabled:text-muted"
+                    className="h-11 rounded-btn bg-gold px-5 text-sm font-bold text-canvas transition-colors hover:bg-gold-bright disabled:cursor-not-allowed disabled:bg-line disabled:text-muted"
                   >
                     {execution === "submitting" ? "Booking…" : "Confirm free session"}
                   </button>
@@ -459,7 +459,7 @@ export function QuantBookingWidget({ provider, bookingClient, onSelection }: Qua
               <p
                 ref={readoutRef}
                 aria-hidden
-                className="tabular-data min-h-[1.5em] text-center text-sm font-semibold tracking-wider text-gold sm:text-base"
+                className="tabular-data min-h-[1.5em] text-center text-sm font-semibold text-gold sm:text-base"
               />
               {execution === "done" && ticket && (
                 <div role="status" className="mt-5 rounded-lg border border-line bg-canvas/70 p-4 text-sm">
@@ -472,7 +472,7 @@ export function QuantBookingWidget({ provider, bookingClient, onSelection }: Qua
                       ["Reference", booking?.uid.slice(0, 8).toUpperCase() ?? "—"],
                     ].map(([label, value]) => (
                       <div key={label}>
-                        <dt className="text-xs tracking-widest text-muted">{label}</dt>
+                        <dt className="text-xs text-muted">{label}</dt>
                         <dd className="mt-0.5 text-ink">{value}</dd>
                       </div>
                     ))}
@@ -484,7 +484,7 @@ export function QuantBookingWidget({ provider, bookingClient, onSelection }: Qua
                   <button
                     type="button"
                     onClick={reset}
-                    className="mt-4 text-xs tracking-widest text-muted hover:text-quant"
+                    className="mt-4 text-xs text-muted hover:text-quant"
                   >
                     Book another
                   </button>
@@ -525,7 +525,7 @@ interface TerminalInputProps {
 function TerminalInput({ label, value, onChange, type = "text", autoComplete, disabled, optional = false, className = "" }: TerminalInputProps) {
   return (
     <label className={`flex items-center gap-3 rounded-md border border-line bg-canvas/70 px-3 focus-within:border-quant/70 ${className}`}>
-      <span className="text-xs tracking-widest text-muted">{label}</span>
+      <span className="text-xs text-muted">{label}</span>
       <input
         type={type}
         value={value}

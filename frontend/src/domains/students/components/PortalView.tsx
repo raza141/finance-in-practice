@@ -302,8 +302,9 @@ export async function Portal({ student, readOnly = false }: { student: Student; 
               <SidePanel
                 label="New in your class"
                 rail={
-                  <span aria-hidden className="grid justify-items-center border-t border-line pt-3">
+                  <span aria-hidden className="grid justify-items-center gap-1 border-t border-line pt-3 text-[10px]">
                     <Megaphone strokeWidth={1.75} className="size-5 text-quant" />
+                    New
                   </span>
                 }
                 main={

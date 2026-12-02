@@ -65,16 +65,19 @@ export function StudyPlanTimeline({
           {streak !== undefined && (
             <span className="grid justify-items-center gap-1">
               <Flame strokeWidth={1.75} className="size-5 text-quant" />
-              {streak}
+              <span className="tabular-nums text-ink">{streak}</span>
+              <span className="text-[10px]">Streak</span>
             </span>
           )}
           <span className="grid justify-items-center gap-1">
             <GraduationCap strokeWidth={1.75} className="size-5 text-gold" />
-            {programmes.length}
+            <span className="tabular-nums text-ink">{programmes.length}</span>
+            <span className="text-[10px]">Courses</span>
           </span>
           <span className="grid justify-items-center gap-1">
             <Paperclip strokeWidth={1.75} className="size-5 text-quant" />
-            {materials.length}
+            <span className="tabular-nums text-ink">{materials.length}</span>
+            <span className="text-[10px]">Files</span>
           </span>
         </span>
       }
@@ -129,7 +132,7 @@ export function StudyPlanTimeline({
     >
       {details}
       <section aria-labelledby="programmes-heading" className="rounded-3xl border border-ink/10 bg-canvas/70 p-6 backdrop-blur-md">
-        <h2 id="programmes-heading" className=" text-xs tracking-[0.22em] text-muted ">
+        <h2 id="programmes-heading" className=" text-xs text-muted ">
           Your programmes
         </h2>
         <ul className="mt-3 grid gap-2">
@@ -141,7 +144,7 @@ export function StudyPlanTimeline({
         </ul>
       </section>
       <section aria-labelledby="materials-heading" className="rounded-3xl border border-ink/10 bg-canvas/70 p-6 backdrop-blur-md">
-        <h2 id="materials-heading" className=" text-xs tracking-[0.22em] text-muted ">
+        <h2 id="materials-heading" className=" text-xs text-muted ">
           Materials
         </h2>
         {materials.length === 0 ? (

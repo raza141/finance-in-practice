@@ -68,7 +68,7 @@ export function PortalOverview({
     // minmax(0,1fr) all the way down: a truncated row must never widen the column on a phone.
     <div className="grid grid-cols-1 gap-6">
       <header>
-        <p className=" text-xs tracking-[0.18em] text-muted ">{TODAY.format(now)}</p>
+        <p className=" text-xs text-muted ">{TODAY.format(now)}</p>
         <h1 className="mt-1 text-3xl font-normal italic sm:text-4xl">
           {greeting(now)}, {name}
         </h1>
@@ -129,7 +129,7 @@ function NextSession({ next, more, failed }: { next: StudentSession | undefined;
           <h2 id="next-heading" className="text-xl font-normal italic">
             {failed ? "Couldn’t load your sessions" : "No session booked"}
           </h2>
-          <p className="mt-1 text-sm text-muted">{failed ? "Your confirmation emails have every detail." : "Pick a time that suits you; it takes a minute."}</p>
+          {failed && <p className="mt-1 text-sm text-muted">Your confirmation emails have every detail.</p>}
         </div>
         {!failed && (
           <TabButton tab="book" className={BOOK_BUTTON}>
@@ -148,7 +148,7 @@ function NextSession({ next, more, failed }: { next: StudentSession | undefined;
       </h2>
       <div className="flex items-start gap-5">
         <div aria-hidden className="grid w-16 shrink-0 overflow-hidden rounded-2xl border border-line text-center">
-          <span className="bg-surface-raised py-1 text-xs font-semibold tracking-[0.18em] text-quant ">{MON.format(start)}</span>
+          <span className="bg-surface-raised py-1 text-xs font-semibold text-quant ">{MON.format(start)}</span>
           <span className="py-1.5 text-3xl font-semibold tabular-nums">{DAYNUM.format(start)}</span>
         </div>
         <div className="min-w-0 flex-1">

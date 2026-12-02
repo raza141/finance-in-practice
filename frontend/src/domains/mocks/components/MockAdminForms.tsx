@@ -616,7 +616,7 @@ export function MockQuestionForm({
         </div>
       </form>
       <section aria-label="Preview" className="content-start lg:sticky lg:top-6 lg:max-h-[calc(100vh-3rem)] lg:overflow-y-auto">
-        <p className="text-xs tracking-[0.22em] text-muted ">Preview</p>
+        <p className="text-xs text-muted ">Preview</p>
         {exhibitProblems.length > 0 && (
           <ul role="alert" className="mt-2 list-disc pl-5 text-xs text-gold">
             {exhibitProblems.map((p) => (
@@ -696,7 +696,7 @@ export function MockAccessForm({ mock, students, granted }: { mock: MockExam; st
       </fieldset>
 
       <fieldset hidden={audience !== "course"}>
-        <legend className="text-xs tracking-[0.22em] text-muted ">Courses</legend>
+        <legend className="text-xs text-muted ">Courses</legend>
         <div className="mt-2 flex flex-wrap gap-2">
           {courses.map((c) => (
             <label key={c} className={BOX}>
@@ -708,7 +708,7 @@ export function MockAccessForm({ mock, students, granted }: { mock: MockExam; st
       </fieldset>
 
       <fieldset hidden={audience !== "clients"}>
-        <legend className="text-xs tracking-[0.22em] text-muted ">Clients</legend>
+        <legend className="text-xs text-muted ">Clients</legend>
         <p className="mb-2 text-sm text-muted">Students with a product grant on their client page can take it too, ticked or not.</p>
         <input type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Filter by name or email" className={FIELD} />
         <ul className="mt-2 grid max-h-72 gap-1 overflow-y-auto sm:grid-cols-2">

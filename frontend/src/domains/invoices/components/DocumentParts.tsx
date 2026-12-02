@@ -8,9 +8,9 @@ import type { BillingSettings } from "@/domains/settings/types";
 
 
 /** Gold, letter-spaced section label: From, Bill to, Details, Payment desk, Terms. */
-export const LABEL = " text-xs font-semibold tracking-[0.25em] text-gold ";
+export const LABEL = " text-xs font-semibold text-gold ";
 /** Row label inside a section. */
-export const ROW_LABEL = " text-xs tracking-[0.18em] whitespace-nowrap text-slate-500 ";
+export const ROW_LABEL = " text-xs whitespace-nowrap text-slate-500 ";
 
 const STAMP: Record<string, string> = {
   paid: "border-emerald-400 text-emerald-300",
@@ -51,7 +51,7 @@ export function DocumentFrame({
       <header className="flex flex-wrap items-center justify-between gap-6 border-b-4 border-gold bg-canvas bg-grid-lines px-8 py-7 sm:px-12 print:py-5">
         <Logo height={44} />
         <div className="text-right">
-          <h1 className="font-serif text-3xl font-semibold tracking-[0.12em] text-white ">{title}</h1>
+          <h1 className="font-serif text-3xl font-semibold text-white ">{title}</h1>
           <div className="mt-1 flex items-center justify-end gap-3">
             {stamp && STAMP[stamp] && (
               <span className={`rounded border px-2 py-0.5 text-xs font-bold ${STAMP[stamp]}`}>{stamp}</span>
@@ -63,7 +63,7 @@ export function DocumentFrame({
       <div className="px-8 py-10 sm:px-12 print:flex print:flex-1 print:flex-col print:py-6">{children}</div>
       <footer className="grid gap-1.5 border-t-4 border-gold bg-canvas bg-grid-lines px-8 py-6 text-center sm:px-12 print:py-4">
         {/* Name and tagline are in the header logo; address and phone are in the body. */}
-        <p className=" text-xs font-semibold tracking-[0.2em] text-gold ">{siteConfig.letterhead.courses}</p>
+        <p className=" text-xs font-semibold text-gold ">{siteConfig.letterhead.courses}</p>
         {business.website && <p className="text-xs text-slate-300">{business.website}</p>}
       </footer>
     </article>

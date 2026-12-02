@@ -14,7 +14,7 @@ export function ComingSoon({ eyebrow, title, description }: ComingSoonProps) {
     <section className="relative -mt-20 flex min-h-screen items-center overflow-hidden">
       <CosmicBackdrop className="absolute inset-0" tilt={1.25} />
       <div className="page-container relative py-32 text-center">
-        <p className=" text-xs tracking-[0.3em] text-quant ">{eyebrow} · Coming soon</p>
+        <p className=" text-xs text-quant ">{eyebrow} · Coming soon</p>
         <h1 className="mx-auto mt-6 max-w-4xl text-5xl leading-[1.05] font-normal tracking-tight italic sm:text-7xl">
           {title}
         </h1>

@@ -45,13 +45,13 @@ export function InstallHint() {
     <section className="flex flex-wrap items-center gap-4 rounded-3xl border border-quant/30 bg-quant/5 p-5 backdrop-blur-md">
       <div className="min-w-56 flex-1 text-sm">
         <p className="font-semibold text-ink">Add the portal to your home screen</p>
-        <p className="mt-1 text-ink/80">
-          {mode.kind === "ios"
-            ? "In Safari, tap Share (the square with an arrow), then “Add to Home Screen”. It opens like an app."
-            : mode.kind === "android"
-              ? "In Chrome, tap ⋮ (top right), then “Add to Home screen” or “Install app”. It opens like an app."
-              : "Install it once and open your sessions, to-do and marks like an app."}
-        </p>
+        {(mode.kind === "ios" || mode.kind === "android") && (
+          <p className="mt-1 text-ink/80">
+            {mode.kind === "ios"
+              ? "In Safari, tap Share (the square with an arrow), then “Add to Home Screen”. It opens like an app."
+              : "In Chrome, tap ⋮ (top right), then “Add to Home screen” or “Install app”. It opens like an app."}
+          </p>
+        )}
       </div>
       {mode.kind === "prompt" && (
         <button

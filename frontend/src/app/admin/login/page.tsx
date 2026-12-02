@@ -24,7 +24,7 @@ export default async function AdminLoginPage({ searchParams }: PageProps<"/admin
   return (
     <div className="grid min-h-screen place-items-center px-4">
       <div className="w-full max-w-sm rounded-2xl border border-line bg-surface p-8">
-        <p className=" text-xs tracking-[0.3em] text-quant ">Finance in Practice</p>
+        <p className=" text-xs text-quant ">Finance in Practice</p>
         <h1 className="mt-3 mb-8 text-3xl font-normal tracking-tight italic">Admin panel</h1>
 
         {googleEnabled && (
@@ -42,7 +42,7 @@ export default async function AdminLoginPage({ searchParams }: PageProps<"/admin
               </svg>
               Continue with Google
             </a>
-            <p className="my-6 flex items-center gap-3 text-xs tracking-[0.22em] text-muted ">
+            <p className="my-6 flex items-center gap-3 text-xs text-muted ">
               <span className="h-px flex-1 bg-line" />
               or
               <span className="h-px flex-1 bg-line" />

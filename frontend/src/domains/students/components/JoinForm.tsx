@@ -17,7 +17,7 @@ import { StudentApiClient } from "../services/StudentApiClient";
 const FIELD =
   "h-11 w-full rounded-btn border border-ink/10 bg-canvas/60 px-3.5 text-base text-ink outline-none transition-colors duration-200 placeholder:text-muted/50 focus:border-quant/70 focus-visible:ring-2 focus-visible:ring-quant/40 disabled:opacity-60 sm:text-sm";
 const SUBMIT = "inline-flex h-12 w-full items-center justify-center rounded-btn px-6 text-[15px] font-semibold disabled:opacity-50";
-const LABEL = " text-xs tracking-[0.22em] text-muted ";
+const LABEL = " text-xs text-muted ";
 const client = new StudentApiClient();
 const { OTHER, EXTRA, UPCOMING, LIMITS } = RegistrationContract;
 

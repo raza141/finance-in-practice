@@ -39,7 +39,7 @@ function Glyph({ id, active, count }: { id: Tab; active: boolean; count: number 
 }
 
 // Labels in the brand's label face (JetBrains Mono, small caps-style), short and quiet under the icon, Instagram-style.
-const ITEM = "relative flex flex-col items-center justify-center gap-1 text-xs leading-none tracking-[0.12em] transition-colors focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-quant";
+const ITEM = "relative flex flex-col items-center justify-center gap-1 text-xs leading-none transition-colors focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-quant";
 const tone = (active: boolean, phone: boolean) => (active ? `font-semibold ${phone ? "text-gold" : "text-ink after:bg-gold"}` : "text-muted hover:text-ink");
 const DESK = "h-16 min-w-18 px-2.5 after:absolute after:inset-x-3 after:bottom-0 after:h-0.5 after:rounded-full";
 const MENU_LINK = "block w-full rounded-lg px-3 py-2.5 text-left text-sm hover:bg-ink/5";
@@ -174,7 +174,7 @@ export function SubRows({ item, active, onGo }: { item: NavItem; active: Tab; on
   };
   return (
     <nav aria-label={`More in ${item.label}`} className="md:hidden">
-      <h2 className=" text-xs tracking-[0.22em] text-muted ">More in {item.label}</h2>
+      <h2 className=" text-xs text-muted ">More in {item.label}</h2>
       <ul className="mt-3 divide-y divide-line overflow-hidden rounded-2xl border border-line bg-canvas/70 backdrop-blur-md">
         {rest.map((sub) => (
           <li key={sub.label}>

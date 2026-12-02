@@ -25,7 +25,7 @@ export function ImageField({ url, onChange, label = "Image" }: { url: string; on
 
   return (
     <div>
-      <span className="text-xs tracking-[0.22em] text-muted ">{label}</span>
+      <span className="text-xs text-muted ">{label}</span>
       <div className="mt-2 flex items-start gap-3">
         {url && (
           // eslint-disable-next-line @next/next/no-img-element -- admin thumbnail

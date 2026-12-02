@@ -78,7 +78,7 @@ export function MetaPanel({ doc, onChange, slugLocked, onSlugEdited }: DocProps 
         </select>
       </Field>
       <fieldset>
-        <legend className="text-xs tracking-[0.22em] text-muted ">Audience</legend>
+        <legend className="text-xs text-muted ">Audience</legend>
         <div className="mt-2 grid grid-cols-2 gap-1.5">
           {JournalTaxonomy.AUDIENCES.map((a) => (
             <label key={a} className="flex items-center gap-2 text-xs text-ink/90">
@@ -232,7 +232,7 @@ export function SocialPanel({ doc, onChange }: DocProps) {
       )}
 
       <div className="border-t border-line pt-4">
-        <p className="text-xs tracking-[0.22em] text-muted ">Carousel outline</p>
+        <p className="text-xs text-muted ">Carousel outline</p>
         <ol className="mt-2 space-y-3">
           {social.carousel.map((slide, i) => (
             <li key={i} className="space-y-1.5 rounded-lg border border-line p-2">
@@ -277,7 +277,7 @@ export function SourcesEditor({ doc, onChange }: DocProps) {
   const today = new Date().toISOString().slice(0, 10);
   return (
     <section id="sources" aria-labelledby="sources-heading" className="scroll-mt-24 rounded-xl border border-line bg-surface/40 p-4">
-      <h2 id="sources-heading" className=" text-xs tracking-[0.22em] text-muted ">
+      <h2 id="sources-heading" className=" text-xs text-muted ">
         Sources &amp; citations
       </h2>
       <p className="mt-1 text-xs text-muted/80">At least one is required. Cite in text with the buttons under each field, or type [^id].</p>

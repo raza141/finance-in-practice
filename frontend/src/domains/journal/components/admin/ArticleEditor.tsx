@@ -363,7 +363,7 @@ export function ArticleEditor({ article, viewer, aiEnabled, revisions, published
         {/* Structure rail */}
         <aside aria-label="Article structure" className="xl:sticky xl:top-20 xl:max-h-[calc(100vh-6rem)] xl:overflow-y-auto">
           <details open className="group">
-            <summary className=" text-xs tracking-[0.22em] text-muted xl:list-none">{doc.format} framework</summary>
+            <summary className=" text-xs text-muted xl:list-none">{doc.format} framework</summary>
             <ol className="mt-3 space-y-1">
               {checklist.map((s) => (
                 <li key={s.role}>
@@ -388,7 +388,7 @@ export function ArticleEditor({ article, viewer, aiEnabled, revisions, published
             </ol>
           </details>
 
-          <p className="mt-6 text-xs tracking-[0.22em] text-muted ">Blocks</p>
+          <p className="mt-6 text-xs text-muted ">Blocks</p>
           <p className="mt-1 text-[11px] text-muted/70">Drag, or select and press Alt+↑/↓</p>
           <ol className="mt-2 space-y-0.5">
             {doc.blocks.map((b, i) => (
@@ -593,7 +593,7 @@ export function ArticleEditor({ article, viewer, aiEnabled, revisions, published
           {tab === "publish" && (
             <div className="space-y-5">
               <section aria-label="Checklist">
-                <p className=" text-xs tracking-[0.22em] text-muted ">
+                <p className=" text-xs text-muted ">
                   Checklist · {errors.length === 0 ? <span className="text-quant">ready</span> : <span className="text-gold">{errors.length} to fix</span>}
                 </p>
                 <ul className="mt-2 max-h-72 space-y-1 overflow-y-auto">
@@ -639,7 +639,7 @@ export function ArticleEditor({ article, viewer, aiEnabled, revisions, published
                   {!live && (
                     <div className="flex items-end gap-2">
                       <label className="flex-1">
-                        <span className="text-xs tracking-[0.22em] text-muted ">Or schedule (your time)</span>
+                        <span className="text-xs text-muted ">Or schedule (your time)</span>
                         <input type="datetime-local" value={publishAt} onChange={(e) => setPublishAt(e.target.value)} className={`${FIELD} text-sm`} />
                       </label>
                       <button
@@ -716,7 +716,7 @@ export function ArticleEditor({ article, viewer, aiEnabled, revisions, published
 
               <section aria-label="AI review" className="space-y-3 rounded-xl border border-line p-4">
                 <div className="flex items-center justify-between gap-2">
-                  <p className=" text-xs tracking-[0.22em] text-muted ">AI editorial review</p>
+                  <p className=" text-xs text-muted ">AI editorial review</p>
                   <button
                     type="button"
                     disabled={!aiEnabled || busy !== null}
