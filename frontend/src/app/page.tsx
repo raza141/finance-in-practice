@@ -8,7 +8,6 @@ import { FaqSection } from "./_sections/FaqSection";
 import { FeaturedCoursesSection } from "./_sections/FeaturedCoursesSection";
 import { FreeResourceSection } from "./_sections/FreeResourceSection";
 import { HeroSection } from "./_sections/HeroSection";
-import { HowItWorksSection } from "./_sections/HowItWorksSection";
 import { ResultsSection } from "./_sections/ResultsSection";
 import { StudyPortalSection } from "./_sections/StudyPortalSection";
 import { WhyUsSection } from "./_sections/WhyUsSection";
@@ -24,7 +23,7 @@ export const metadata: Metadata = {
   alternates: { canonical: "/" },
 };
 
-/** One goal: book a diagnostic session. Order: offer → method → portal → who teaches (+ Google reviews) → results (once any) → steps → booking,
+/** One goal: book a diagnostic session. Order: offer → method → portal → who teaches (+ Google reviews) → results (once any) → booking,
  * then questions answered and a free download for visitors not ready to book. */
 export default function HomePage() {
   return (
@@ -35,7 +34,6 @@ export default function HomePage() {
       <StudyPortalSection />
       <AboutTeaserSection />
       <ResultsSection />
-      <HowItWorksSection />
       <BookingSection />
       <FaqSection />
       <FreeResourceSection />

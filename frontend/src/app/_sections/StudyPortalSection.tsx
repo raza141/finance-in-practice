@@ -16,7 +16,8 @@ const TOPICS: [string, number][] = [
   ["Derivatives", 50],
 ];
 
-function MockShot() {
+/** The mock exam screen; also the home hero picture. */
+export function MockShot() {
   return (
     <div aria-hidden className={SHOT}>
       <div className="flex items-center justify-between text-muted">
@@ -31,7 +32,13 @@ function MockShot() {
           <span
             key={n}
             className={`grid aspect-square place-items-center rounded border font-mono text-[9px] ${
-              n === 14 ? "border-quant text-ink" : FLAGGED.has(n) ? "border-gold bg-surface-raised text-gold" : n < 14 ? "border-emerald-400/70 bg-emerald-400/20 text-emerald-200" : "border-line bg-surface text-muted"
+              n === 14
+                ? "border-quant text-ink"
+                : FLAGGED.has(n)
+                  ? "border-gold bg-surface-raised text-gold"
+                  : n < 14
+                    ? "border-emerald-400/70 bg-emerald-400/20 text-emerald-200"
+                    : "border-line bg-surface text-muted"
             }`}
           >
             {n}
@@ -93,7 +100,9 @@ function PortalShot() {
       <div className="mt-2 grid">
         {rows.map(([Icon, title, detail, urgent]) => (
           <div key={title} className="flex items-center gap-2.5 px-1 py-1.5">
-            <span className={`grid size-6 shrink-0 place-items-center rounded-md ${urgent ? "border border-dashed border-gold text-gold" : "bg-surface-raised text-quant"}`}>
+            <span
+              className={`grid size-6 shrink-0 place-items-center rounded-md ${urgent ? "border border-dashed border-gold text-gold" : "bg-surface-raised text-quant"}`}
+            >
               <Icon className="size-3.5" />
             </span>
             <span className="min-w-0 flex-1">
@@ -108,17 +117,12 @@ function PortalShot() {
   );
 }
 
-const CARDS: { tag: string; title: string; shot: ReactNode; points: string[] }[] = [
-  {
-    tag: "Exam-style mocks",
-    title: "Practise on a screen like exam day’s",
-    shot: <MockShot />,
-    points: [
-      "Countdown clock, question map, flags, crossing out answers and your own notes",
-      "Full mocks in two sessions with an optional break; tables and charts as the exam shows them",
-      "Answers save as you go. Pause, and pick up where you stopped",
-    ],
-  },
+const CARDS: {
+  tag: string;
+  title: string;
+  shot: ReactNode;
+  points: string[];
+}[] = [
   {
     tag: "Topic-by-topic progress",
     title: "See exactly where you lose marks",
@@ -126,6 +130,7 @@ const CARDS: { tag: string; title: string; shot: ReactNode; points: string[] }[]
     points: [
       "A score for every topic after each mock, and its trend across retakes",
       "Go back over only what you got wrong, flagged or noted, with explanations",
+      "Mocks on a screen like exam day’s: countdown clock, question map, flags and your own notes",
       "Your tutor sees your results too, so the next session starts on your weakest topic",
     ],
   },
@@ -145,15 +150,16 @@ export function StudyPortalSection() {
   return (
     <section id="portal" aria-labelledby="portal-heading" className="border-t border-line">
       <div className="page-container py-12 lg:py-16">
-        <SectionHeading
-          id="portal-heading"
-          title="Your prep keeps going between sessions"
-        />
+        <SectionHeading id="portal-heading" title="Your prep keeps going between sessions" />
         {/* Alternating rows: each screen large beside what it does, not three equal cards. */}
         <div className="mt-10 grid gap-14 lg:gap-20">
           {CARDS.map((card, i) => (
             <article key={card.tag} className="grid items-center gap-8 md:grid-cols-2 lg:gap-16">
-              <div className={`overflow-hidden rounded-2xl border border-line bg-surface shadow-[0_30px_80px_-40px_rgb(0_0_0/0.9)] *:border-b-0 ${i % 2 ? "md:order-2" : ""}`}>{card.shot}</div>
+              <div
+                className={`overflow-hidden rounded-2xl border border-line bg-surface shadow-[0_30px_80px_-40px_rgb(0_0_0/0.9)] *:border-b-0 ${i % 2 ? "md:order-2" : ""}`}
+              >
+                {card.shot}
+              </div>
               <div>
                 <h3 className="font-serif text-2xl font-normal italic sm:text-3xl">{card.title}</h3>
                 <ul className="mt-5 grid gap-3 text-muted">

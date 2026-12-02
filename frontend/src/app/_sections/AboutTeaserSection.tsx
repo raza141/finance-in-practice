@@ -8,17 +8,28 @@ import { GoogleReviewButtons } from "@/domains/testimonials/components/GoogleRev
 export async function AboutTeaserSection() {
   const [founder] = await InstructorRepository.published();
   if (!founder) return null;
-  const initials = founder.name.split(/\s+/).map((part) => part[0]).slice(0, 2).join("");
+  const initials = founder.name
+    .split(/\s+/)
+    .map((part) => part[0])
+    .slice(0, 2)
+    .join("");
 
   return (
     <section aria-labelledby="about-teaser-heading" className="border-t border-line">
       <div className="page-container grid items-center gap-10 py-12 md:grid-cols-[18rem_1fr] lg:grid-cols-[24rem_1fr] lg:gap-16 lg:py-16">
-        <div className="relative mx-auto aspect-[4/5] w-full max-w-80 overflow-hidden rounded-[2rem] border border-white/15 bg-surface/60 shadow-[0_0_80px_-20px_rgb(34_211_238/0.45)] md:max-w-none">
+        <div className="relative mx-auto aspect-[4/5] w-full max-w-80 overflow-hidden rounded-[2rem] border border-white/15 bg-surface/60 md:max-w-none">
           {founder.photo ? (
-            <Image src={founder.photo} alt={`Portrait of ${founder.name}`} fill sizes="(min-width: 1024px) 24rem, 20rem" unoptimized={!founder.photo.startsWith("/")} className="object-cover" />
+            <Image
+              src={founder.photo}
+              alt={`Portrait of ${founder.name}`}
+              fill
+              sizes="(min-width: 1024px) 24rem, 20rem"
+              unoptimized={!founder.photo.startsWith("/")}
+              className="object-cover"
+            />
           ) : (
-            <div className="grid h-full place-items-center bg-[radial-gradient(circle_at_50%_35%,rgb(34_211_238/0.25),transparent_65%)]">
-              <span className="font-serif text-7xl font-black text-ink/90 italic">{initials}</span>
+            <div className="grid h-full place-items-center">
+              <span className="font-serif text-7xl font-normal text-muted italic">{initials}</span>
             </div>
           )}
         </div>

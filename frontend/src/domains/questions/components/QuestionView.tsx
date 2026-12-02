@@ -8,7 +8,6 @@ import type { ReactNode } from "react";
 import { BookButton } from "@/core/components/ui/BookButton";
 import { ButtonLink } from "@/core/components/ui/ButtonLink";
 import { siteConfig } from "@/core/config/site";
-import { CourseAnimator } from "@/domains/courses/animations/CourseAnimator";
 import { CourseRepository } from "@/domains/courses/server/CourseRepository";
 import { CourseFormat } from "@/domains/courses/services/CourseFormat";
 import type { Instructor } from "@/domains/team/types";
@@ -30,7 +29,11 @@ function formulaHtml(formula: string): string {
 }
 
 /** The course page a question's level sells; Level III has none, so its questions get no callout. */
-const COURSE_PATH: Record<number, string> = { 1: "/courses/cfa-level-i", 2: "/courses/cfa-level-ii", 4: "/courses/frm-part-1" };
+const COURSE_PATH: Record<number, string> = {
+  1: "/courses/cfa-level-i",
+  2: "/courses/cfa-level-ii",
+  4: "/courses/frm-part-1",
+};
 
 /** The conversion card under the insight: the question's own exam, its course's hourly rate (Admin → Courses), two buttons. */
 async function CourseCallout({ level }: { level: number }) {
@@ -219,11 +222,7 @@ export function QuestionView({
 
       {banner}
 
-      <CourseAnimator>
-        <h1 className="mt-6 text-3xl leading-tight font-black sm:text-4xl lg:text-[2.625rem]">
-          <span data-course-anim="scramble">{q.title}</span>
-        </h1>
-      </CourseAnimator>
+      <h1 className="mt-6 text-3xl leading-tight font-bold text-balance sm:text-4xl lg:text-[2.625rem]">{q.title}</h1>
 
       <ul
         aria-label="About this question"
@@ -242,7 +241,12 @@ export function QuestionView({
         {q.publishAt && (
           <Spec label="Published">
             <time dateTime={q.publishAt.toISOString()}>
-              {new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "Asia/Dubai" }).format(q.publishAt)}
+              {new Intl.DateTimeFormat("en-GB", {
+                day: "numeric",
+                month: "short",
+                year: "numeric",
+                timeZone: "Asia/Dubai",
+              }).format(q.publishAt)}
             </time>
           </Spec>
         )}
@@ -266,7 +270,12 @@ export function QuestionView({
           paceSeconds={QuestionTaxonomy.examPaceSeconds(q.level)}
           next={
             related[0] && !preview ? (
-              <NextQuestionLink candidates={related.map((r) => ({ code: r.code, path: QuestionTaxonomy.path(r) }))} />
+              <NextQuestionLink
+                candidates={related.map((r) => ({
+                  code: r.code,
+                  path: QuestionTaxonomy.path(r),
+                }))}
+              />
             ) : (
               <Link href="/cfa/questions" className="inline-flex h-12 items-center px-2 text-[15px] text-quant hover:underline">
                 Back to the Question Bank

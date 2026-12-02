@@ -1,7 +1,6 @@
 import { Check, ChevronRight } from "lucide-react";
 import Link from "next/link";
 
-import { BookButton } from "@/core/components/ui/BookButton";
 import { ButtonLink } from "@/core/components/ui/ButtonLink";
 import { SectionHeading } from "@/core/components/ui/SectionHeading";
 import { SpotlightCard } from "@/core/components/ui/SpotlightCard";
@@ -53,21 +52,15 @@ export async function FeaturedCoursesSection() {
               key={course.id}
               className="group relative flex flex-col overflow-hidden rounded-3xl border border-line bg-surface p-6 transition-colors hover:border-quant/40 lg:p-7"
             >
-              <div aria-hidden className="pointer-events-none absolute -top-32 -right-32 h-72 w-72 rounded-full bg-quant/10 blur-3xl" />
               <h3 className="relative text-2xl font-black sm:text-3xl">{course.title}</h3>
               {university && (
                 <p className="relative mt-3 inline-flex w-fit items-center gap-2 rounded-full border border-quant/30 bg-quant/10 px-3 py-1 text-xs text-ink">
-                  <span aria-hidden className="h-2 w-2 rounded-full bg-quant" />
                   <span className="font-semibold text-quant">Any semester</span>
                   Midterms, finals &amp; thesis deadlines
                 </p>
               )}
               {next && (
                 <p className="relative mt-3 inline-flex w-fit items-center gap-2 rounded-full border border-quant/30 bg-quant/10 px-3 py-1 text-xs text-ink">
-                  <span aria-hidden className="relative flex h-2 w-2">
-                    <span className="absolute inset-0 animate-ping rounded-full bg-quant/60 motion-reduce:hidden" />
-                    <span className="relative h-2 w-2 rounded-full bg-quant" />
-                  </span>
                   <span className="font-semibold text-quant">Next exam</span>
                   {next.label} · {ExamFacts.countdown(next, new Date())}
                 </p>
@@ -98,12 +91,9 @@ export async function FeaturedCoursesSection() {
                     {university && <> · AED 2,000 / month</>}
                   </p>
                 ) : null}
-                <div className="btn-group w-full sm:w-auto">
-                  <BookButton track={university ? "uni" : course.category === "FRM" ? "frm" : "cfa"} />
-                  <ButtonLink href={`/courses/${course.slug}`} variant="secondary">
-                    Learn more
-                  </ButtonLink>
-                </div>
+                <ButtonLink href={`/courses/${course.slug}`} variant="secondary">
+                  Learn more
+                </ButtonLink>
               </div>
             </SpotlightCard>
           );

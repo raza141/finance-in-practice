@@ -75,7 +75,7 @@ export function CourseView({
       <section className="page-container grid gap-10 pt-10 pb-12 lg:grid-cols-12 lg:pt-12">
         <div className="lg:col-span-7">
           <h1 className="text-4xl leading-tight font-black sm:text-5xl">
-            <span data-course-anim="scramble">{course.title}</span>
+            {course.title}
           </h1>
           <p className="mt-5 max-w-2xl text-lg leading-relaxed text-muted">{course.summary}</p>
           {/* Smaller on phones so all three fit one row. */}
@@ -144,7 +144,6 @@ export function CourseView({
                   key={index}
                   className="group relative flex flex-col rounded-2xl border border-line bg-surface p-6 transition duration-300 hover:-translate-y-1 hover:border-quant/50 hover:shadow-[0_12px_40px_-12px_rgba(34,211,238,0.25)]"
                 >
-                  <span aria-hidden className="absolute inset-x-0 top-0 h-1 rounded-t-2xl bg-gradient-to-r from-quant to-gold opacity-50 transition-opacity group-hover:opacity-100" />
                   {/* Big faded stage number behind the content. */}
                   <span aria-hidden className="pointer-events-none absolute top-3 right-5 font-mono text-6xl font-bold text-quant/10 tabular-nums transition-colors group-hover:text-quant/20">
                     {String(index + 1).padStart(2, "0")}
@@ -174,7 +173,6 @@ export function CourseView({
                         key={index}
                         className="group relative flex flex-col overflow-hidden rounded-2xl border border-line bg-surface p-6 transition duration-300 hover:-translate-y-1 hover:border-quant/50 hover:shadow-[0_12px_40px_-12px_rgba(34,211,238,0.25)]"
                       >
-                        <span aria-hidden className="absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-quant to-gold opacity-50 transition-opacity group-hover:opacity-100" />
                         <div className="flex items-center gap-4">
                           <span aria-hidden className="grid h-12 w-12 shrink-0 place-items-center rounded-xl bg-quant/10 text-quant ring-1 ring-quant/30">
                             {MODE_ICONS[index % MODE_ICONS.length]}

@@ -17,7 +17,7 @@ The brand is enforced, not just written down. `frontend/src/core/brand.test.ts` 
 
 Screens that copy another product's look on purpose (the Google review card, the WhatsApp chat preview, the Google result preview) are listed in the test as exceptions.
 
-**Background**: every page is dark by default: `canvas` navy with the faint finance grid (`FinanceBackdrop`, `bg-grid-lines`); cards float on it with blur. No photos, gradients or light sections behind content.
+**Background**: every page is dark by default: `canvas` navy with the faint finance grid (`bg-grid-lines`; the animated `FinanceBackdrop` only behind the student portal); cards float on it with blur. No photos, gradients or light sections behind content.
 
 **Light theme: mocks and topic tests only** (`/student/mocks/…`: the exam, its break, results, notebook and notes). The rest of the portal stays dark. A sun/moon button in the mock bar and on the mock revision pages switches it, never in the portal bar; the choice stays on the device, and with none the device's own setting decides (`core/components/layout/PortalTheme.tsx`). The website, landing page and admin are always dark. Light swaps the token values only (`html[data-theme="light"]` in `globals.css`), so every token keeps its job. Write tints as `ink/…` (`border-ink/10`, `hover:bg-ink/5`), never `white/…`, so they work in both. The logo is light artwork: in light theme it sits on a small `navy` chip, never recoloured.
 
@@ -132,7 +132,7 @@ Keep the raised bevel, the glow and the tilt: they are part of the brand. No arr
 ## 8. Motion
 
 - 150–200ms for hover and press, 300ms for panels. Ease out on entry.
-- Glow and tilt stay on the website hero and cards; the scrambling course title stays.
+- No decoration that carries no information: no glow blobs, pulsing or pinging dots, gradient washes, scrambling titles or animated backgrounds behind text pages. The home hero shows the real mock exam screen, not a 3D scene.
 - Three light touches, all CSS (no animation library): a cyan spotlight under the cursor on cards you pick or buy (`SpotlightCard`), one gold light circling the hero's Book button only (`.star-border`), and figures that count up once: scores on the mock results (`CountUp`, CSS) and the headline figures on Hours & payments (`CountUpText`, when the tab opens). Nothing moves inside a mock exam.
 - Everything respects `prefers-reduced-motion`.
 

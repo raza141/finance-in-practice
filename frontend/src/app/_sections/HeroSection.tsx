@@ -1,6 +1,7 @@
-import { HeroScene } from "@/core/components/3d/HeroScene";
 import { BookSplitButton } from "@/core/components/ui/BookButton";
 import { ButtonLink } from "@/core/components/ui/ButtonLink";
+
+import { MockShot } from "./StudyPortalSection";
 
 const HEADLINE: { text: string; accent?: boolean }[][] = [
   [{ text: "CFA®" }, { text: "&" }, { text: "FRM®" }, { text: "Tutoring" }],
@@ -21,10 +22,7 @@ export function HeroSection() {
               <span key={i} className="block whitespace-nowrap">
                 {line.map((word) => (
                   <span key={word.text}>
-                    <span
-                      data-anim="hero-word"
-                      className={`inline-block ${word.accent ? "text-quant" : ""}`}
-                    >
+                    <span data-anim="hero-word" className={`inline-block ${word.accent ? "text-quant" : ""}`}>
                       {word.text.endsWith("®") ? (
                         <>
                           {word.text.slice(0, -1)}
@@ -40,22 +38,13 @@ export function HeroSection() {
             ))}
           </h1>
 
-          <p
-            data-anim="hero-subtitle"
-            className="mt-6 max-w-xl text-lg leading-relaxed text-ink/85 sm:text-xl"
-          >
+          <p data-anim="hero-subtitle" className="mt-6 max-w-xl text-lg leading-relaxed text-ink/85 sm:text-xl">
             <strong className="font-semibold text-ink">1-on-1 exam prep</strong> that starts with a free diagnostic.
           </p>
 
           <ul data-anim="hero-subtitle" className="mt-5 flex flex-wrap gap-2 text-sm font-medium">
-            <li className="flex items-center gap-2 rounded-full border border-line bg-surface-raised px-3.5 py-1.5 text-ink">
-              <span aria-hidden className="h-2 w-2 rounded-full bg-ink/70" />
-              At your home · Abu Dhabi
-            </li>
-            <li className="flex items-center gap-2 rounded-full border border-quant/40 bg-quant/10 px-3.5 py-1.5 text-ink">
-              <span aria-hidden className="h-2 w-2 animate-pulse rounded-full bg-quant" />
-              Live online · Dubai &amp; UAE
-            </li>
+            <li className="rounded-full border border-line bg-surface-raised px-3.5 py-1.5 text-ink">At your home · Abu Dhabi</li>
+            <li className="rounded-full border border-quant/40 bg-quant/10 px-3.5 py-1.5 text-ink">Live online · Dubai &amp; UAE</li>
           </ul>
 
           <div className="mt-5 flex flex-col gap-3 sm:flex-row">
@@ -63,27 +52,19 @@ export function HeroSection() {
               <BookSplitButton />
             </span>
             <span data-anim="hero-cta">
-              <ButtonLink
-                href="/courses"
-                variant="secondary"
-                size="lg"
-                className="h-11! w-full sm:w-auto"
-              >
+              <ButtonLink href="/courses" variant="secondary" size="lg" className="h-11! w-full sm:w-auto">
                 See courses
               </ButtonLink>
             </span>
           </div>
         </div>
 
-        {/* Phones: the surface sits faded behind the headline instead of a square block below the CTA. */}
-        <div
-          data-anim="hero-canvas"
-          className="pointer-events-none absolute inset-x-0 top-10 h-[60vh] max-h-[520px] lg:pointer-events-auto lg:relative lg:inset-auto lg:h-auto lg:max-h-none"
-        >
-          <div className="h-full opacity-35 lg:opacity-100">
-            <HeroScene className="mx-auto h-full w-full lg:aspect-square lg:h-auto lg:max-w-[460px]" />
+        {/* The real product, not decoration: the mock exam screen students practise on. */}
+        <figure data-anim="hero-canvas" aria-label="The mock exam screen in the student portal" className="mx-auto w-full max-w-md lg:mr-0">
+          <div className="overflow-hidden rounded-2xl border border-line bg-surface shadow-[0_30px_80px_-40px_rgb(0_0_0/0.9)] *:border-b-0">
+            <MockShot />
           </div>
-        </div>
+        </figure>
       </div>
     </section>
   );

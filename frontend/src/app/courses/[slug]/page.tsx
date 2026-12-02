@@ -6,7 +6,6 @@ import { JsonLd } from "@/core/components/seo/JsonLd";
 import { siteConfig } from "@/core/config/site";
 import { StructuredData } from "@/core/seo/StructuredData";
 import { BookingPanel } from "@/domains/booking/components/BookingPanel";
-import { CourseAnimator } from "@/domains/courses/animations/CourseAnimator";
 import { CourseView } from "@/domains/courses/components/CourseView";
 import { CourseRepository } from "@/domains/courses/server/CourseRepository";
 import { PackageRepository } from "@/domains/packages/server/PackageRepository";
@@ -50,7 +49,11 @@ export async function generateMetadata({ params }: PageProps<"/courses/[slug]">)
     title,
     description,
     alternates: { canonical: `/courses/${course.slug}` },
-    openGraph: { title, description, url: `${siteConfig.url}/courses/${course.slug}` },
+    openGraph: {
+      title,
+      description,
+      url: `${siteConfig.url}/courses/${course.slug}`,
+    },
   };
 }
 
@@ -63,20 +66,13 @@ export default async function CoursePage({ params }: PageProps<"/courses/[slug]"
   return (
     <div data-plain-page>
       <JsonLd data={StructuredData.course(course)} />
-      <CourseAnimator>
-        <CourseView
-          course={course}
-          testimonials={await loadTestimonials(course)}
-          packages={await loadPackages()}
-          freeResource={freeResource && <FreeResourceBlock resource={freeResource} source={course.slug} />}
-          booking={
-            <BookingPanel
-              headingId="course-book-heading"
-              title={course.ctaLabel}
-            />
-          }
-        />
-      </CourseAnimator>
+      <CourseView
+        course={course}
+        testimonials={await loadTestimonials(course)}
+        packages={await loadPackages()}
+        freeResource={freeResource && <FreeResourceBlock resource={freeResource} source={course.slug} />}
+        booking={<BookingPanel headingId="course-book-heading" title={course.ctaLabel} />}
+      />
     </div>
   );
 }
