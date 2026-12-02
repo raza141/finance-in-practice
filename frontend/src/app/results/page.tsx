@@ -46,7 +46,7 @@ export default async function ResultsPage() {
       )}
       <div className="btn-group mt-8">
         <BookButton />
-        <Link href="/testimonials/submit" className="inline-flex h-10 items-center px-2 text-sm text-quant underline-offset-4 hover:underline">
+        <Link href="/testimonials/submit" className="inline-flex h-10 items-center px-2 text-sm text-quant underline-offset-4 underline decoration-ink/30 hover:decoration-current">
           Studied with us? Share your result
         </Link>
       </div>

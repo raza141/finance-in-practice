@@ -91,7 +91,7 @@ export default async function HoursPage({ searchParams }: { searchParams: Promis
                 return (
                   <tr key={r.clientId}>
                     <td className="py-2.5 pr-4">
-                      <Link href={`/admin/clients/${r.clientId}#sessions`} className="text-quant hover:underline">
+                      <Link href={`/admin/clients/${r.clientId}#sessions`} className="text-quant underline decoration-ink/30 underline-offset-4 hover:decoration-current">
                         {r.name}
                       </Link>
                     </td>

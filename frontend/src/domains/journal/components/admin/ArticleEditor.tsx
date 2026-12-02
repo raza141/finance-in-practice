@@ -300,7 +300,7 @@ export function ArticleEditor({ article, viewer, aiEnabled, revisions, published
         <Link href="/admin/journal" className="text-sm text-muted hover:text-ink">
           ← Research
         </Link>
-        <span className="font-mono text-[11px] tracking-wider text-quant uppercase">{statusLine}</span>
+        <span className=" text-xs text-quant ">{statusLine}</span>
         {article.reviewState && (
           <span className={`font-mono text-[11px] tracking-wider uppercase ${article.reviewState === "pending" ? "text-gold" : "text-red-300"}`}>
             {article.reviewState === "pending" ? "● In review" : "● Changes requested"}
@@ -353,7 +353,7 @@ export function ArticleEditor({ article, viewer, aiEnabled, revisions, published
         )}
         {article.reviewNote && article.reviewState === "changes-requested" && (
           <p className="w-full rounded-md border border-red-400/40 bg-red-400/5 px-3 py-2 text-sm text-ink/90">
-            <span className="font-mono text-[11px] tracking-wider text-red-300 uppercase">Reviewer: </span>
+            <span className=" text-xs text-red-300 ">Reviewer: </span>
             {article.reviewNote}
           </p>
         )}
@@ -363,7 +363,7 @@ export function ArticleEditor({ article, viewer, aiEnabled, revisions, published
         {/* Structure rail */}
         <aside aria-label="Article structure" className="xl:sticky xl:top-20 xl:max-h-[calc(100vh-6rem)] xl:overflow-y-auto">
           <details open className="group">
-            <summary className="font-mono text-[11px] tracking-[0.22em] text-muted uppercase xl:list-none">{doc.format} framework</summary>
+            <summary className=" text-xs tracking-[0.22em] text-muted xl:list-none">{doc.format} framework</summary>
             <ol className="mt-3 space-y-1">
               {checklist.map((s) => (
                 <li key={s.role}>
@@ -388,7 +388,7 @@ export function ArticleEditor({ article, viewer, aiEnabled, revisions, published
             </ol>
           </details>
 
-          <p className="mt-6 font-mono text-[11px] tracking-[0.22em] text-muted uppercase">Blocks</p>
+          <p className="mt-6 text-xs tracking-[0.22em] text-muted ">Blocks</p>
           <p className="mt-1 text-[11px] text-muted/70">Drag, or select and press Alt+↑/↓</p>
           <ol className="mt-2 space-y-0.5">
             {doc.blocks.map((b, i) => (
@@ -482,7 +482,7 @@ export function ArticleEditor({ article, viewer, aiEnabled, revisions, published
                     className={`scroll-mt-24 rounded-xl border p-4 transition-colors ${selected === b.id ? "border-quant/50 bg-surface/60" : "border-line bg-surface/30"}`}
                   >
                     <div className="mb-3 flex items-center gap-2">
-                      <span className="font-mono text-[11px] tracking-wider text-muted uppercase">{BlockFactory.LABELS[b.type]}</span>
+                      <span className=" text-xs text-muted ">{BlockFactory.LABELS[b.type]}</span>
                       {section && <span className="rounded bg-quant/10 px-1.5 py-0.5 font-mono text-[10px] text-quant">{section.label}</span>}
                       {issues.some((i) => i.blockId === b.id && i.level === "error") && (
                         <span className="text-[11px] text-gold" title={issues.filter((i) => i.blockId === b.id).map((i) => i.message).join("\n")}>
@@ -562,7 +562,7 @@ export function ArticleEditor({ article, viewer, aiEnabled, revisions, published
                     <li key={r.id} className="flex items-center gap-3 py-2.5">
                       <div className="min-w-0 flex-1">
                         <p className="text-sm text-ink">
-                          <span className="font-mono text-[11px] tracking-wider text-quant uppercase">{r.kind}</span> · {JournalDates.stamp(r.createdAt)}
+                          <span className=" text-xs text-quant ">{r.kind}</span> · {JournalDates.stamp(r.createdAt)}
                         </p>
                         <p className="truncate text-xs text-muted">
                           {r.authorName} · {r.title || "Untitled"}
@@ -579,7 +579,7 @@ export function ArticleEditor({ article, viewer, aiEnabled, revisions, published
                             });
                           }
                         }}
-                        className="text-xs text-quant hover:underline"
+                        className="text-xs text-quant underline decoration-ink/30 underline-offset-4 hover:decoration-current"
                       >
                         Restore
                       </button>
@@ -593,7 +593,7 @@ export function ArticleEditor({ article, viewer, aiEnabled, revisions, published
           {tab === "publish" && (
             <div className="space-y-5">
               <section aria-label="Checklist">
-                <p className="font-mono text-[11px] tracking-[0.22em] text-muted uppercase">
+                <p className=" text-xs tracking-[0.22em] text-muted ">
                   Checklist · {errors.length === 0 ? <span className="text-quant">ready</span> : <span className="text-gold">{errors.length} to fix</span>}
                 </p>
                 <ul className="mt-2 max-h-72 space-y-1 overflow-y-auto">
@@ -639,7 +639,7 @@ export function ArticleEditor({ article, viewer, aiEnabled, revisions, published
                   {!live && (
                     <div className="flex items-end gap-2">
                       <label className="flex-1">
-                        <span className="text-[11px] tracking-[0.22em] text-muted uppercase">Or schedule (your time)</span>
+                        <span className="text-xs tracking-[0.22em] text-muted ">Or schedule (your time)</span>
                         <input type="datetime-local" value={publishAt} onChange={(e) => setPublishAt(e.target.value)} className={`${FIELD} text-sm`} />
                       </label>
                       <button
@@ -716,7 +716,7 @@ export function ArticleEditor({ article, viewer, aiEnabled, revisions, published
 
               <section aria-label="AI review" className="space-y-3 rounded-xl border border-line p-4">
                 <div className="flex items-center justify-between gap-2">
-                  <p className="font-mono text-[11px] tracking-[0.22em] text-muted uppercase">AI editorial review</p>
+                  <p className=" text-xs tracking-[0.22em] text-muted ">AI editorial review</p>
                   <button
                     type="button"
                     disabled={!aiEnabled || busy !== null}
@@ -755,7 +755,7 @@ export function ArticleEditor({ article, viewer, aiEnabled, revisions, published
 
               <section aria-label="More actions" className="space-y-2 border-t border-line pt-4 text-sm">
                 {live && (
-                  <a href={`/journal/${article.published?.slug ?? doc.slug}`} target="_blank" rel="noreferrer" className="block text-quant hover:underline">
+                  <a href={`/journal/${article.published?.slug ?? doc.slug}`} target="_blank" rel="noreferrer" className="block text-quant underline decoration-ink/30 underline-offset-4 hover:decoration-current">
                     View live article ↗
                   </a>
                 )}

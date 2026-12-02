@@ -112,7 +112,7 @@ export function BankUploadForm() {
   return (
     <form action={action} className="grid gap-4">
       <p className="text-sm text-muted">
-        <a href="/templates/mock-questions-template.xlsx" download className="text-quant hover:underline">
+        <a href="/templates/mock-questions-template.xlsx" download className="text-quant underline decoration-ink/30 underline-offset-4 hover:decoration-current">
           Download the Excel template
         </a>{" "}
         (the columns, topic and answer dropdowns, and examples of a question set, a table and a term-structure chart). Add Chapter, Usage, Level (1 or 2) and Why_A, Why_B, Why_C (why that option tempts) columns if you want them; Number is optional.
@@ -616,7 +616,7 @@ export function MockQuestionForm({
         </div>
       </form>
       <section aria-label="Preview" className="content-start lg:sticky lg:top-6 lg:max-h-[calc(100vh-3rem)] lg:overflow-y-auto">
-        <p className="text-[11px] tracking-[0.22em] text-muted uppercase">Preview</p>
+        <p className="text-xs tracking-[0.22em] text-muted ">Preview</p>
         {exhibitProblems.length > 0 && (
           <ul role="alert" className="mt-2 list-disc pl-5 text-xs text-gold">
             {exhibitProblems.map((p) => (
@@ -696,7 +696,7 @@ export function MockAccessForm({ mock, students, granted }: { mock: MockExam; st
       </fieldset>
 
       <fieldset hidden={audience !== "course"}>
-        <legend className="text-[11px] tracking-[0.22em] text-muted uppercase">Courses</legend>
+        <legend className="text-xs tracking-[0.22em] text-muted ">Courses</legend>
         <div className="mt-2 flex flex-wrap gap-2">
           {courses.map((c) => (
             <label key={c} className={BOX}>
@@ -708,7 +708,7 @@ export function MockAccessForm({ mock, students, granted }: { mock: MockExam; st
       </fieldset>
 
       <fieldset hidden={audience !== "clients"}>
-        <legend className="text-[11px] tracking-[0.22em] text-muted uppercase">Clients</legend>
+        <legend className="text-xs tracking-[0.22em] text-muted ">Clients</legend>
         <p className="mb-2 text-sm text-muted">Students with a product grant on their client page can take it too, ticked or not.</p>
         <input type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Filter by name or email" className={FIELD} />
         <ul className="mt-2 grid max-h-72 gap-1 overflow-y-auto sm:grid-cols-2">

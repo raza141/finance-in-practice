@@ -68,13 +68,19 @@ describe("brand lock", () => {
 
   it("keeps the brand tokens at their values", () => {
     const css = readFileSync(join(SRC, "app/globals.css"), "utf8");
-    for (const [token, value] of Object.entries({ canvas: "#0b1120", surface: "#151e32", line: "#24304a", gold: "#d4af37", quant: "#22d3ee", ink: "#f8fafc", muted: "#aab6c8" })) {
+    for (const [token, value] of Object.entries({ canvas: "#0b1120", surface: "#151e32", line: "#24304a", gold: "#d4af37", quant: "#f8fafc", ink: "#f8fafc", muted: "#aab6c8" })) {
       expect(css).toContain(`--color-${token}: ${value};`);
     }
     // The portal's light theme (§0): its own values, and nowhere but the portal.
-    for (const [token, value] of Object.entries({ canvas: "#e8ecf2", ink: "#0b1120", gold: "#7a5d00", quant: "#0e7490" })) {
+    for (const [token, value] of Object.entries({ canvas: "#e8ecf2", ink: "#0b1120", gold: "#7a5d00", quant: "#0b1120" })) {
       expect(css).toMatch(new RegExp(`html\\[data-theme="light"\\] \\{[^}]*--color-${token}: ${value};`));
     }
-    for (const font of ["--font-inter", "--font-merriweather", "--font-jetbrains-mono"]) expect(css).toContain(font);
+    // Oxford (§3): the portal-only palette a student can pick.
+    for (const [token, value] of Object.entries({ canvas: "#0e1628", ink: "#f6f3ee", gold: "#c45a74" })) {
+      expect(css).toMatch(new RegExp(`html\\[data-palette="oxford"\\] \\{[^}]*--color-${token}: ${value};`));
+    }
+    // Two families (§4), no third.
+    for (const font of ["--font-source-sans", "--font-source-serif"]) expect(css).toContain(font);
+    expect(css).not.toMatch(/--font-(inter|merriweather|jetbrains-mono)\b/);
   });
 });

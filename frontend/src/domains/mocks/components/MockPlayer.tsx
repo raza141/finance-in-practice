@@ -432,7 +432,7 @@ export function MockPlayer({
       )}
       <header className="sticky top-0 z-30 border-b border-line bg-canvas/95 backdrop-blur-md">
         {preview && (
-          <p className="flex items-center justify-between gap-3 bg-gold px-4 py-1 font-mono text-[11px] tracking-wider text-canvas uppercase sm:px-6">
+          <p className="flex items-center justify-between gap-3 bg-gold px-4 py-1 text-xs text-canvas sm:px-6">
             <span>Try-out · nothing is saved, students don&rsquo;t see this</span>
             <a href={exitHref} className="underline">
               Exit
@@ -529,7 +529,7 @@ export function MockPlayer({
         {palette && (
           <nav id="mock-palette" aria-label="Questions" className="lg:sticky lg:top-24 lg:max-h-[calc(100vh-11rem)] lg:self-start lg:overflow-y-auto">
             <div className="mb-2 flex items-center justify-between">
-              <span className="font-mono text-[11px] tracking-[0.22em] text-muted uppercase">Questions</span>
+              <span className=" text-xs tracking-[0.22em] text-muted ">Questions</span>
               <button type="button" aria-expanded aria-controls="mock-palette" aria-label="Hide question numbers" title="Hide question numbers" onClick={() => setPalette(false)} className={ICON_BUTTON}>
                 <PanelIcon />
               </button>
@@ -595,7 +595,7 @@ export function MockPlayer({
             {q.vignette && (
               // Pinned beside the question: a Level II item set's four questions all read from it, and its scroll stays put between them.
               <section aria-label="Case" className="max-h-[70vh] overflow-y-auto overscroll-contain rounded-xl border border-line bg-surface/60 p-5 lg:sticky lg:top-20 lg:max-h-[calc(100vh-7rem)]">
-                <h2 className="font-mono text-[11px] tracking-[0.22em] text-muted uppercase">
+                <h2 className=" text-xs tracking-[0.22em] text-muted ">
                   Vignette{caseRange && `: questions ${caseRange}`}
                 </h2>
                 <div className="mt-3 text-ink/90">{q.vignette}</div>
@@ -609,7 +609,7 @@ export function MockPlayer({
                       <PanelIcon />
                     </button>
                   )}
-                  <h2 className="font-mono text-xs tracking-[0.16em] text-quant uppercase">
+                  <h2 className=" text-xs tracking-[0.16em] text-quant ">
                     Question {q.number} of {questions.length}
                   </h2>
                 </div>
@@ -686,7 +686,7 @@ export function MockPlayer({
           </div>
 
           <section aria-label="Notes" className="rounded-xl border border-line bg-surface/60 p-5">
-            <label htmlFor="mock-notes" className="font-mono text-[11px] tracking-[0.22em] text-muted uppercase">
+            <label htmlFor="mock-notes" className=" text-xs tracking-[0.22em] text-muted ">
               Scratchpad · your notes for this question, kept for revision
             </label>
             <textarea

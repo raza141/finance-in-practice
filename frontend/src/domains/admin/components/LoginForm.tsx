@@ -13,11 +13,11 @@ export function LoginForm({ initialMessage }: { initialMessage?: string }) {
   return (
     <form action={action} className="grid gap-4">
       <label className="block">
-        <span className="font-mono text-[11px] tracking-[0.22em] text-muted uppercase">Email</span>
+        <span className=" text-xs tracking-[0.22em] text-muted ">Email</span>
         <input name="email" type="email" defaultValue={state.email} required autoFocus autoComplete="username" maxLength={254} disabled={pending} className={FIELD} />
       </label>
       <label className="block">
-        <span className="font-mono text-[11px] tracking-[0.22em] text-muted uppercase">Password</span>
+        <span className=" text-xs tracking-[0.22em] text-muted ">Password</span>
         <input
           name="password"
           type="password"

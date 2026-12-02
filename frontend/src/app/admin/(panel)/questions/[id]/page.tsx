@@ -22,10 +22,10 @@ export default async function EditQuestionPage({ params, searchParams }: PagePro
   return (
     <div>
       <div className="flex flex-wrap items-center justify-between gap-4">
-        <Link href="/admin/questions" className="text-sm text-quant hover:underline">
+        <Link href="/admin/questions" className="text-sm text-quant underline decoration-ink/30 underline-offset-4 hover:decoration-current">
           ← CFA questions
         </Link>
-        <Link href={`/admin/questions/${q.id}/preview`} className="text-sm text-quant hover:underline">
+        <Link href={`/admin/questions/${q.id}/preview`} className="text-sm text-quant underline decoration-ink/30 underline-offset-4 hover:decoration-current">
           Preview as readers see it →
         </Link>
       </div>

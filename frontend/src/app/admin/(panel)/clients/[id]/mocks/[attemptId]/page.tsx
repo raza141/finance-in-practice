@@ -26,7 +26,7 @@ export default async function ClientMockAttemptPage({ params }: PageProps<"/admi
 
   return (
     <div className="max-w-5xl">
-      <Link href={`/admin/clients/${client.id}#mocks`} className="text-sm text-quant hover:underline">
+      <Link href={`/admin/clients/${client.id}#mocks`} className="text-sm text-quant underline decoration-ink/30 underline-offset-4 hover:decoration-current">
         ← {client.name}
       </Link>
       <PageHeader title={`${client.name}: ${mock.title}`} description={`${MockContract.TYPES[mock.mockType]}${mock.source ? ` · ${mock.source}` : ""}`} />

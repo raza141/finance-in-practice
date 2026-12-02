@@ -61,7 +61,7 @@ export default async function PricingPage({ searchParams }: PageProps<"/pricing"
               if (rows.length === 0) return null;
               return (
                 <div key={audience} className="overflow-hidden rounded-3xl border border-white/10 bg-canvas/70 backdrop-blur">
-                  <h3 className="border-b border-line px-6 py-4 font-mono text-[11px] tracking-[0.16em] text-quant uppercase">{PackageTable.AUDIENCE[audience]}</h3>
+                  <h3 className="border-b border-line px-6 py-4 text-xs tracking-[0.16em] text-quant ">{PackageTable.AUDIENCE[audience]}</h3>
                   <ul className="divide-y divide-line">
                     {rows.map((p) => (
                       <li key={p.id} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-6 gap-y-0.5 px-6 py-4 sm:grid-cols-[minmax(0,1fr)_10rem_10.5rem]">

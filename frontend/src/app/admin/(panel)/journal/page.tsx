@@ -102,7 +102,7 @@ export default async function AdminJournalPage({ searchParams }: PageProps<"/adm
                     {a.format} · {a.authorName} · edited {JournalDates.stamp(a.updatedAt)} · /journal/{a.slug}
                   </p>
                 </div>
-                <div className="flex w-56 flex-col items-end gap-0.5 text-[11px] tracking-wider uppercase">
+                <div className="flex w-56 flex-col items-end gap-0.5 text-xs ">
                   <span className={BADGE[s]}>
                     {s === "live" ? "● Live" : s === "scheduled" ? `◷ ${JournalDates.stamp(a.datePublished!)}` : s === "draft" ? "○ Draft" : "Archived"}
                   </span>
@@ -111,7 +111,7 @@ export default async function AdminJournalPage({ searchParams }: PageProps<"/adm
                   {a.hasUnpublishedChanges && s === "live" && <span className="text-muted">Unpublished edits</span>}
                 </div>
                 {s === "live" && (
-                  <Link href={`/journal/${a.slug}`} target="_blank" className="text-sm text-quant hover:underline">
+                  <Link href={`/journal/${a.slug}`} target="_blank" className="text-sm text-quant underline decoration-ink/30 underline-offset-4 hover:decoration-current">
                     View ↗
                   </Link>
                 )}

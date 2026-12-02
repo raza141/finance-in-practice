@@ -129,7 +129,7 @@ export default async function DocumentPage({ params, searchParams }: PageProps<"
       </Link>
       <div className="mt-3 flex flex-wrap items-center gap-4">
         <h1 className="text-3xl font-normal tracking-tight italic">{doc.number ?? `Draft ${label.toLowerCase()}`}</h1>
-        <span className="font-mono text-xs tracking-wider text-muted uppercase">{label}</span>
+        <span className=" text-xs text-muted ">{label}</span>
         <StatusBadge status={badgeFor(doc, today)} />
       </div>
       <p className="mt-2 text-sm text-muted">
@@ -145,7 +145,7 @@ export default async function DocumentPage({ params, searchParams }: PageProps<"
       {doc.supersedesId && (
         <p className="mt-1 text-sm text-muted">
           Revision of{" "}
-          <Link href={`/admin/invoices/${doc.supersedesId}`} className="font-mono text-quant hover:underline">
+          <Link href={`/admin/invoices/${doc.supersedesId}`} className="font-mono text-quant underline decoration-ink/30 underline-offset-4 hover:decoration-current">
             {doc.supersedesNumber ?? "an earlier quote"}
           </Link>
         </p>
@@ -153,7 +153,7 @@ export default async function DocumentPage({ params, searchParams }: PageProps<"
       {revisionId && (
         <p className="mt-1 text-sm text-muted">
           Revised:{" "}
-          <Link href={`/admin/invoices/${revisionId}`} className="text-quant hover:underline">
+          <Link href={`/admin/invoices/${revisionId}`} className="text-quant underline decoration-ink/30 underline-offset-4 hover:decoration-current">
             open the revision
           </Link>
         </p>
@@ -161,7 +161,7 @@ export default async function DocumentPage({ params, searchParams }: PageProps<"
       {doc.relatedId && doc.relatedNumber && (
         <p className="mt-1 text-sm text-muted">
           {doc.docType === "credit_note" ? "Credits invoice" : doc.docType === "receipt" ? "Receipt for invoice" : "From quote"}{" "}
-          <Link href={`/admin/invoices/${doc.relatedId}`} className="font-mono text-quant hover:underline">
+          <Link href={`/admin/invoices/${doc.relatedId}`} className="font-mono text-quant underline decoration-ink/30 underline-offset-4 hover:decoration-current">
             {doc.relatedNumber}
           </Link>
         </p>
@@ -255,12 +255,12 @@ export default async function DocumentPage({ params, searchParams }: PageProps<"
                       </span>
                       <span className="font-mono tabular-nums">{money(payment.amountMinor)}</span>
                       {payment.proofUrl && (
-                        <a href={`/admin/payment-proof/${payment.id}`} target="_blank" rel="noreferrer" className="text-xs text-quant hover:underline">
+                        <a href={`/admin/payment-proof/${payment.id}`} target="_blank" rel="noreferrer" className="text-xs text-quant underline decoration-ink/30 underline-offset-4 hover:decoration-current">
                           Proof
                         </a>
                       )}
                       {payment.receiptId && (
-                        <Link href={`/admin/invoices/${payment.receiptId}`} className="text-xs text-quant hover:underline">
+                        <Link href={`/admin/invoices/${payment.receiptId}`} className="text-xs text-quant underline decoration-ink/30 underline-offset-4 hover:decoration-current">
                           Receipt
                         </Link>
                       )}
@@ -333,7 +333,7 @@ export default async function DocumentPage({ params, searchParams }: PageProps<"
                       <dt className="text-muted">Evidence</dt>
                       <dd className="break-all">
                         {/* A pointer to the evidence, never fetched or previewed here. */}
-                        <a href={doc.acceptance.evidenceUrl} target="_blank" rel="noopener noreferrer nofollow" className="text-quant hover:underline">
+                        <a href={doc.acceptance.evidenceUrl} target="_blank" rel="noopener noreferrer nofollow" className="text-quant underline decoration-ink/30 underline-offset-4 hover:decoration-current">
                           {doc.acceptance.evidenceUrl}
                         </a>
                       </dd>
@@ -405,7 +405,7 @@ export default async function DocumentPage({ params, searchParams }: PageProps<"
               <ul className="mt-3 divide-y divide-line/60 text-sm">
                 {related.map((r) => (
                   <li key={r.id} className="flex flex-wrap items-center gap-4 py-2">
-                    <Link href={`/admin/invoices/${r.id}`} className="font-mono text-quant hover:underline">
+                    <Link href={`/admin/invoices/${r.id}`} className="font-mono text-quant underline decoration-ink/30 underline-offset-4 hover:decoration-current">
                       {r.number ?? "Draft"}
                     </Link>
                     <span className="text-muted">{SettingsContract.DOCUMENT_TYPES[r.docType]}</span>

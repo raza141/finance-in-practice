@@ -191,7 +191,7 @@ export async function MessageType({ type, settings, link, origin }: { type: Mess
                 {docs.map((d) => (
                   <li key={d.id} className="flex flex-wrap items-center gap-3 py-2.5">
                     <span className="flex-1">
-                      <Link href={`/admin/invoices/${d.id}`} className="font-semibold text-quant hover:underline">
+                      <Link href={`/admin/invoices/${d.id}`} className="font-semibold text-quant underline decoration-ink/30 underline-offset-4 hover:decoration-current">
                         {d.number}
                       </Link>
                       <span className="text-muted">
@@ -229,7 +229,7 @@ export async function MessageType({ type, settings, link, origin }: { type: Mess
                 {overdue.map((inv) => (
                   <li key={inv.id} className="flex flex-wrap items-center gap-3 py-2.5">
                     <span className="flex-1">
-                      <Link href={`/admin/invoices/${inv.id}`} className="font-semibold text-quant hover:underline">
+                      <Link href={`/admin/invoices/${inv.id}`} className="font-semibold text-quant underline decoration-ink/30 underline-offset-4 hover:decoration-current">
                         {inv.number}
                       </Link>
                       <span className="text-muted">

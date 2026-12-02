@@ -222,16 +222,16 @@ export function MockResults({
                 Share on LinkedIn
               </a>
             )}
-            <Link href={`/student/mocks/${attemptId}/notes`} className="text-quant hover:underline">
+            <Link href={`/student/mocks/${attemptId}/notes`} className="text-quant underline decoration-ink/30 underline-offset-4 hover:decoration-current">
               My notes, on one page to print
             </Link>
-            <Link href="/student/mocks/notebook" className="text-quant hover:underline">
+            <Link href="/student/mocks/notebook" className="text-quant underline decoration-ink/30 underline-offset-4 hover:decoration-current">
               Mistakes notebook
             </Link>
           </p>
         )}
         <table className="mt-6 w-full text-sm">
-          <caption className="mb-2 text-left font-mono text-[11px] tracking-[0.22em] text-muted uppercase">By topic</caption>
+          <caption className="mb-2 text-left text-xs tracking-[0.22em] text-muted ">By topic</caption>
           <thead className="text-left text-xs text-muted">
             <tr>
               <th className="py-2 font-normal">Topic</th>
@@ -335,7 +335,7 @@ export function MockResults({
         ) : (
           <article ref={card} key={q.id} aria-labelledby={`rq-${q.id}`} className="min-w-0 scroll-mt-20 self-start rounded-2xl border border-line bg-surface/60 p-5 sm:p-6">
             <header className="flex flex-wrap items-center justify-between gap-2">
-              <h2 id={`rq-${q.id}`} className="font-mono text-xs tracking-[0.16em] text-quant uppercase">
+              <h2 id={`rq-${q.id}`} className=" text-xs tracking-[0.16em] text-quant ">
                 Question {q.number} · {q.topic}
               </h2>
               <span className="flex flex-wrap gap-2 text-xs font-semibold">
@@ -374,20 +374,20 @@ export function MockResults({
             </ul>
             {q.explanation && (
               <section className="mt-4 border-l-2 border-emerald-400/60 pl-4">
-                <h3 className="font-mono text-[11px] tracking-[0.22em] text-muted uppercase">Explanation</h3>
+                <h3 className=" text-xs tracking-[0.22em] text-muted ">Explanation</h3>
                 <div className="mt-2 text-ink/90">{q.explanation}</div>
               </section>
             )}
             {readOnly ? (
               notes[q.id]?.trim() && (
                 <div className="mt-4">
-                  <h3 className="font-mono text-[11px] tracking-[0.22em] text-muted uppercase">Their notes</h3>
+                  <h3 className=" text-xs tracking-[0.22em] text-muted ">Their notes</h3>
                   <p className="mt-2 font-mono text-sm whitespace-pre-wrap text-ink/90">{notes[q.id]}</p>
                 </div>
               )
             ) : (
               <div className="mt-4">
-                <label htmlFor={`note-${q.id}`} className="font-mono text-[11px] tracking-[0.22em] text-muted uppercase">
+                <label htmlFor={`note-${q.id}`} className=" text-xs tracking-[0.22em] text-muted ">
                   My notes
                 </label>
                 <textarea

@@ -54,10 +54,10 @@ function Grid({ animate }: { animate: boolean }) {
   return (
     <group ref={group}>
       <lineSegments geometry={lines}>
-        <lineBasicMaterial color="#22d3ee" transparent opacity={0.16} depthWrite={false} />
+        <lineBasicMaterial color="#f8fafc" transparent opacity={0.16} depthWrite={false} />
       </lineSegments>
       <points geometry={nodes}>
-        <pointsMaterial color="#67e8f9" size={0.07} sizeAttenuation transparent opacity={0.55} depthWrite={false} blending={AdditiveBlending} />
+        <pointsMaterial color="#ffffff" size={0.07} sizeAttenuation transparent opacity={0.55} depthWrite={false} blending={AdditiveBlending} />
       </points>
     </group>
   );

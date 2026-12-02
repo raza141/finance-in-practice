@@ -14,17 +14,17 @@ export function PasswordForm({ hasPassword }: { hasPassword: boolean }) {
     <form action={action} className="grid max-w-sm gap-4">
       {hasPassword && (
         <label className="block">
-          <span className="font-mono text-[11px] tracking-[0.22em] text-muted uppercase">Current password</span>
+          <span className=" text-xs tracking-[0.22em] text-muted ">Current password</span>
           <input name="current" type="password" required autoComplete="current-password" disabled={pending} className={FIELD} />
         </label>
       )}
       <label className="block">
-        <span className="font-mono text-[11px] tracking-[0.22em] text-muted uppercase">New password</span>
+        <span className=" text-xs tracking-[0.22em] text-muted ">New password</span>
         <input name="next" type="password" required minLength={10} maxLength={200} autoComplete="new-password" disabled={pending} className={FIELD} />
         <span className="mt-1.5 block text-xs text-muted/80">At least 10 characters.</span>
       </label>
       <label className="block">
-        <span className="font-mono text-[11px] tracking-[0.22em] text-muted uppercase">Confirm new password</span>
+        <span className=" text-xs tracking-[0.22em] text-muted ">Confirm new password</span>
         <input name="confirm" type="password" required minLength={10} maxLength={200} autoComplete="new-password" disabled={pending} className={FIELD} />
       </label>
       {state.message && (

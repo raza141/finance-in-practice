@@ -34,7 +34,7 @@ const DISC_VERTEX = /* glsl */ `
     gl_PointSize = (2.0 + aSeed * 4.0 + uWarp * 2.0) * uPixelRatio * (9.0 / -mv.z);
 
     vec3 core = vec3(0.92, 0.97, 1.0);
-    vec3 cyan = vec3(0.13, 0.83, 0.93);
+    vec3 cyan = vec3(0.97, 0.98, 0.99); // brand white (cyan retired, docs/brand.md §3)
     vec3 deep = vec3(0.10, 0.22, 0.55);
     vColor = mix(core, cyan, smoothstep(0.6, 1.8, r));
     vColor = mix(vColor, deep, smoothstep(1.8, 5.0, r));

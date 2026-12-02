@@ -33,7 +33,7 @@ export function MockLobby({ mocks, history, readOnly }: { mocks: MockExam[] | nu
               <ClipboardCheck strokeWidth={1.75} className="size-5" />
             </span>
             <div className="min-w-0 flex-1">
-              <p className="font-mono text-[11px] tracking-[0.18em] text-quant uppercase">
+              <p className=" text-xs tracking-[0.18em] text-quant ">
                 {m.level === 2 ? `${MockContract.LEVELS[2]} · ` : ""}
                 {MockContract.TYPES[m.mockType]}
               </p>
@@ -86,7 +86,7 @@ export function MockLobby({ mocks, history, readOnly }: { mocks: MockExam[] | nu
           <p className="mt-1 text-sm text-muted">Short graded sets: submit, then see your score and every explanation.</p>
           {practice.map(([type, sets]) => (
             <div key={type} className="mt-5">
-              <h3 className="font-mono text-[11px] tracking-[0.22em] text-muted uppercase">{MockContract.TYPES[type]}</h3>
+              <h3 className=" text-xs tracking-[0.22em] text-muted ">{MockContract.TYPES[type]}</h3>
               {cards(sets)}
             </div>
           ))}
@@ -95,7 +95,7 @@ export function MockLobby({ mocks, history, readOnly }: { mocks: MockExam[] | nu
 
       {history.length > 0 && (
         <div className="mt-8">
-          <h3 className="font-mono text-[11px] tracking-[0.22em] text-muted uppercase">Past attempts</h3>
+          <h3 className=" text-xs tracking-[0.22em] text-muted ">Past attempts</h3>
           <ul className="mt-3 divide-y divide-line rounded-xl border border-line">
             {history.map((h) => (
               <li key={h.id} className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 text-sm">

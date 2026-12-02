@@ -5,6 +5,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import Link from "next/link";
 
 import { Logo } from "@/core/components/layout/Logo";
+import { PaletteToggle } from "@/core/components/layout/PortalTheme";
 import { LINKEDIN_GLYPH } from "@/core/components/ui/LinkedInFollow";
 import { siteConfig } from "@/core/config/site";
 
@@ -38,7 +39,7 @@ function Glyph({ id, active, count }: { id: Tab; active: boolean; count: number 
 }
 
 // Labels in the brand's label face (JetBrains Mono, small caps-style), short and quiet under the icon, Instagram-style.
-const ITEM = "relative flex flex-col items-center justify-center gap-1 font-mono text-[10px] leading-none tracking-[0.12em] uppercase transition-colors focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-quant";
+const ITEM = "relative flex flex-col items-center justify-center gap-1 text-xs leading-none tracking-[0.12em] transition-colors focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-quant";
 const tone = (active: boolean, phone: boolean) => (active ? `font-semibold ${phone ? "text-gold" : "text-ink after:bg-gold"}` : "text-muted hover:text-ink");
 const DESK = "h-16 min-w-18 px-2.5 after:absolute after:inset-x-3 after:bottom-0 after:h-0.5 after:rounded-full";
 const MENU_LINK = "block w-full rounded-lg px-3 py-2.5 text-left text-sm hover:bg-ink/5";
@@ -173,7 +174,7 @@ export function SubRows({ item, active, onGo }: { item: NavItem; active: Tab; on
   };
   return (
     <nav aria-label={`More in ${item.label}`} className="md:hidden">
-      <h2 className="font-mono text-[11px] tracking-[0.22em] text-muted uppercase">More in {item.label}</h2>
+      <h2 className=" text-xs tracking-[0.22em] text-muted ">More in {item.label}</h2>
       <ul className="mt-3 divide-y divide-line overflow-hidden rounded-2xl border border-line bg-canvas/70 backdrop-blur-md">
         {rest.map((sub) => (
           <li key={sub.label}>
@@ -228,7 +229,7 @@ export function PortalBar({
 }: Tabs & { me: { name: string; email: string }; readOnly: boolean; onAccount: () => void; onPackage: (() => void) | null; onAddCourse: (() => void) | null }) {
   return (
     <header className={`nav-line sticky z-30 bg-canvas bg-grid-lines bg-fixed ${readOnly ? "top-16" : "top-0"}`}>
-      {/* A faint cyan-to-gold wash over the grid, so the bar reads as a bar. */}
+      {/* A faint white-to-gold wash over the grid, so the bar reads as a bar. */}
       <div aria-hidden className="pointer-events-none absolute inset-0 bg-linear-to-r from-quant/5 via-transparent to-gold/5" />
       <div className="page-container relative flex h-16 items-center justify-between gap-6">
         <Link href="/" aria-label="Finance in Practice website" className="shrink-0">
@@ -270,6 +271,7 @@ export function PortalBar({
                 Add a course
               </button>
             )}
+            <PaletteToggle className={MENU_ITEM} />
             <a href={siteConfig.contact.linkedinUrl} target="_blank" rel="noreferrer" className={MENU_ITEM}>
               <svg aria-hidden viewBox="0 0 24 24" className="size-4 fill-linkedin">
                 <path d={LINKEDIN_GLYPH} />

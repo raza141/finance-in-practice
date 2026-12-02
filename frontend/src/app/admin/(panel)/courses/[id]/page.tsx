@@ -39,7 +39,7 @@ export default async function EditCoursePage({ params, searchParams }: PageProps
             Download PDF ↗
           </Link>
           {course.isActive && (
-            <Link href={`/courses/${course.slug}`} target="_blank" className="text-sm text-quant hover:underline">
+            <Link href={`/courses/${course.slug}`} target="_blank" className="text-sm text-quant underline decoration-ink/30 underline-offset-4 hover:decoration-current">
               View live page ↗
             </Link>
           )}
@@ -54,7 +54,7 @@ export default async function EditCoursePage({ params, searchParams }: PageProps
           {Batches.windows(course.testimonialTicker) ? (
             <p className="mt-1 text-sm text-muted">
               An exam course: one class per batch (sitting), not one for the course. Open batches and add their class links in{" "}
-              <Link href="/admin/classroom#batches" className="text-quant hover:underline">
+              <Link href="/admin/classroom#batches" className="text-quant underline decoration-ink/30 underline-offset-4 hover:decoration-current">
                 Admin → Classroom → Batches
               </Link>
               .

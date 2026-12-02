@@ -25,7 +25,7 @@ export default async function ViewAsStudentPage({ params }: PageProps<"/admin/vi
       <header className="sticky top-0 z-30 bg-gold text-canvas">
         <div className="page-container flex h-16 items-center justify-between gap-4 text-sm">
           <p>
-            <span className="font-mono text-[11px] tracking-wider uppercase">Viewing as</span> <span className="font-semibold">{student.name}</span>
+            <span className=" text-xs ">Viewing as</span> <span className="font-semibold">{student.name}</span>
             <span className="hidden sm:inline"> · read-only, nothing you click is sent</span>
           </p>
           <Link href={`/admin/clients/${student.id}`} className="rounded-md border border-canvas/40 px-3 py-1.5 font-medium hover:bg-canvas/10">

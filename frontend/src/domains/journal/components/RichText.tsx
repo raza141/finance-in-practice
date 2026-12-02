@@ -40,7 +40,7 @@ function Tokens({ tokens, cites }: { tokens: InlineToken[]; cites: CitationIndex
         const n = cites.get(t.id);
         return n ? (
           <sup key={i}>
-            <a href={`#source-${t.id}`} className="font-mono text-[0.7em] text-quant hover:underline" aria-label={`Source ${n}`}>
+            <a href={`#source-${t.id}`} className="font-mono text-[0.7em] text-quant underline decoration-ink/30 underline-offset-4 hover:decoration-current" aria-label={`Source ${n}`}>
               [{n}]
             </a>
           </sup>

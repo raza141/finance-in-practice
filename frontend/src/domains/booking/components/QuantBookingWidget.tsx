@@ -18,7 +18,7 @@ import { OrderBook } from "./OrderBook";
 import { TrackTabs } from "./TrackTabs";
 
 const PROJECTION_DAYS = 14;
-const STAGES = ["COURSE", "YOUR DETAILS", "DATE & TIME", "CONFIRM"] as const;
+const STAGES = ["Course", "Your details", "Date & time", "Confirm"] as const;
 
 type Load<T> =
   | { status: "idle" }
@@ -82,8 +82,8 @@ export function QuantBookingWidget({ provider, bookingClient, onSelection }: Qua
   const detailsDone = name.trim().length >= 2 && BookingContract.isEmail(email);
   const stage = !track ? 0 : !detailsDone ? 1 : !slot ? 2 : 3;
   const finalText = feedProvider.isSimulated
-    ? "[ SESSION STAGED ]"
-    : "[ SESSION BOOKED ]";
+    ? "Session held"
+    : "Session booked";
 
   // --- data --------------------------------------------------------------
 
@@ -272,7 +272,7 @@ export function QuantBookingWidget({ provider, bookingClient, onSelection }: Qua
         {/* title bar */}
         <div className="flex items-center justify-between gap-3 border-b border-line bg-canvas/60 px-4 py-2.5 text-xs tracking-wider">
           <span className="text-muted">
-            <span className="text-ink">FIP/BOOK</span> ▸ DIAGNOSTIC SESSION
+            <span className="text-ink">Free diagnostic session</span>
           </span>
         </div>
 
@@ -307,14 +307,14 @@ export function QuantBookingWidget({ provider, bookingClient, onSelection }: Qua
             <div className="mt-4">
                 <div className="grid gap-3 sm:grid-cols-2">
                   <TerminalInput
-                    label="NAME"
+                    label="Name"
                     value={name}
                     onChange={setName}
                     autoComplete="name"
                     disabled={busy}
                   />
                   <TerminalInput
-                    label="EMAIL"
+                    label="Email"
                     type="email"
                     value={email}
                     onChange={setEmail}
@@ -322,7 +322,7 @@ export function QuantBookingWidget({ provider, bookingClient, onSelection }: Qua
                     disabled={busy}
                   />
                   <TerminalInput
-                    label="PHONE"
+                    label="Phone"
                     type="tel"
                     value={phone}
                     onChange={setPhone}
@@ -351,23 +351,23 @@ export function QuantBookingWidget({ provider, bookingClient, onSelection }: Qua
           <div className="mt-4">
             {projection.status === "idle" && (
               <Placeholder>
-                PICK A COURSE ABOVE TO SEE OPEN DAYS (NEXT {PROJECTION_DAYS} DAYS)
+                Pick a course above to see open days (next {PROJECTION_DAYS} days)
               </Placeholder>
             )}
             {projection.status === "loading" && (
               <Placeholder tone="quant">
-                <span className="animate-pulse-soft">LOADING OPEN DAYS…</span>
+                <span className="animate-pulse-soft">Loading open days…</span>
               </Placeholder>
             )}
             {projection.status === "error" && (
               <Placeholder>
-                FEED ERROR · {projection.message.toUpperCase()} ·{" "}
+                Open days could not load: {projection.message} ·{" "}
                 <button
                   type="button"
-                  className="text-quant underline-offset-4 hover:underline"
+                  className="text-quant underline-offset-4 underline decoration-ink/30 hover:decoration-current"
                   onClick={() => track && loadProjection(track, timeZone)}
                 >
-                  RETRY
+                  Try again
                 </button>
               </Placeholder>
             )}
@@ -384,18 +384,18 @@ export function QuantBookingWidget({ provider, bookingClient, onSelection }: Qua
 
           {date && book.status === "loading" && (
             <p className="mt-5 text-center text-xs tracking-wider text-quant">
-              <span className="animate-pulse-soft">LOADING OPEN TIMES…</span>
+              <span className="animate-pulse-soft">Loading open times…</span>
             </p>
           )}
           {date && book.status === "error" && (
             <p className="mt-5 text-center text-xs tracking-wider text-muted">
-              TIMES UNAVAILABLE · {book.message.toUpperCase()} ·{" "}
+              Times could not load: {book.message} ·{" "}
               <button
                 type="button"
-                className="text-quant hover:underline"
+                className="text-quant underline decoration-ink/30 underline-offset-4 hover:decoration-current"
                 onClick={() => loadBook(date, timeZone)}
               >
-                RETRY
+                Try again
               </button>
             </p>
           )}
@@ -404,7 +404,7 @@ export function QuantBookingWidget({ provider, bookingClient, onSelection }: Qua
             <div ref={bookRef} className="overflow-hidden">
               {day.slots.length === 0 ? (
                 <p className="mt-5 rounded-lg border border-line px-4 py-6 text-center text-xs tracking-wider text-muted">
-                  NO TIMES LEFT ON {TerminalFormat.date(day.date)} · PICK ANOTHER DATE
+                  No times left on {TerminalFormat.date(day.date)}. Pick another date.
                 </p>
               ) : (
                 <OrderBook
@@ -425,7 +425,7 @@ export function QuantBookingWidget({ provider, bookingClient, onSelection }: Qua
               <form onSubmit={execute} noValidate className="mt-4 space-y-3">
                 {orderError && (
                   <p role="alert" className="text-xs tracking-wider text-gold">
-                    COULD NOT BOOK · {orderError}
+                    Could not book: {orderError}
                   </p>
                 )}
 
@@ -433,12 +433,12 @@ export function QuantBookingWidget({ provider, bookingClient, onSelection }: Qua
                   <p className="text-xs tracking-wider text-muted">
                     {ticket ? (
                       <>
-                        SESSION <span className="text-ink">{ticket.track.ticker}</span> ·{" "}
+                        Session <span className="text-ink">{ticket.track.ticker}</span> ·{" "}
                         {TerminalFormat.date(ticket.date)} · {ticket.slot.label} {zoneLabel} ·{" "}
                         {ticket.slot.durationMinutes}m
                       </>
                     ) : (
-                      "PICK A TIME ABOVE"
+                      "Pick a time above"
                     )}
                   </p>
                   <button
@@ -446,7 +446,7 @@ export function QuantBookingWidget({ provider, bookingClient, onSelection }: Qua
                     disabled={!slot || execution !== "idle"}
                     className="h-11 rounded-btn bg-gold px-5 text-sm font-bold tracking-widest text-canvas transition-colors hover:bg-gold-bright disabled:cursor-not-allowed disabled:bg-line disabled:text-muted"
                   >
-                    {execution === "submitting" ? "BOOKING…" : "CONFIRM FREE SESSION"}
+                    {execution === "submitting" ? "Booking…" : "Confirm free session"}
                   </button>
                 </div>
               </form>
@@ -466,10 +466,10 @@ export function QuantBookingWidget({ provider, bookingClient, onSelection }: Qua
                   <span className="sr-only">{finalText}</span>
                   <dl className="tabular-data grid grid-cols-2 gap-x-4 gap-y-2 sm:grid-cols-4">
                     {[
-                      ["TRACK", ticket.track.ticker],
-                      ["DATE", `${TerminalFormat.weekday(ticket.date)} ${TerminalFormat.date(ticket.date)}`],
-                      ["TIME", `${ticket.slot.label} ${zoneLabel}`],
-                      ["REF", booking?.uid.slice(0, 8).toUpperCase() ?? "—"],
+                      ["Course", ticket.track.ticker],
+                      ["Date", `${TerminalFormat.weekday(ticket.date)} ${TerminalFormat.date(ticket.date)}`],
+                      ["Time", `${ticket.slot.label} ${zoneLabel}`],
+                      ["Reference", booking?.uid.slice(0, 8).toUpperCase() ?? "—"],
                     ].map(([label, value]) => (
                       <div key={label}>
                         <dt className="text-xs tracking-widest text-muted">{label}</dt>
@@ -486,7 +486,7 @@ export function QuantBookingWidget({ provider, bookingClient, onSelection }: Qua
                     onClick={reset}
                     className="mt-4 text-xs tracking-widest text-muted hover:text-quant"
                   >
-                    ↺ BOOK ANOTHER
+                    Book another
                   </button>
                 </div>
               )}

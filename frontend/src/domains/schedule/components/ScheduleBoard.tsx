@@ -405,7 +405,7 @@ function MoveBooking({ uid, date, start, minutes, onResult }: { uid: string; dat
   const [when, setWhen] = useState({ date, time: start, minutes: minutes ?? 0 });
   if (!open)
     return (
-      <button type="button" onClick={() => setOpen(true)} className="justify-self-start text-xs text-quant hover:underline">
+      <button type="button" onClick={() => setOpen(true)} className="justify-self-start text-xs text-quant underline decoration-ink/30 underline-offset-4 hover:decoration-current">
         {minutes ? "Change time or length…" : "Change time…"}
       </button>
     );
@@ -552,12 +552,12 @@ function EventDetail({ event, owner, onClose }: { event: ScheduleEvent; owner: b
       {event.kind === "booking" && (
         <>
           {event.email && (
-            <a href={`mailto:${event.email}`} className="truncate text-quant hover:underline">
+            <a href={`mailto:${event.email}`} className="truncate text-quant underline decoration-ink/30 underline-offset-4 hover:decoration-current">
               {event.email}
             </a>
           )}
           {event.meetingUrl && !closed(event) && (
-            <a href={event.meetingUrl} target="_blank" rel="noreferrer" className="text-quant hover:underline">
+            <a href={event.meetingUrl} target="_blank" rel="noreferrer" className="text-quant underline decoration-ink/30 underline-offset-4 hover:decoration-current">
               Join meeting ↗
             </a>
           )}

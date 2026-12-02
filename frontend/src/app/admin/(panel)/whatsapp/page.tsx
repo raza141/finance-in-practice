@@ -77,7 +77,7 @@ export default async function AdminWhatsAppPage({ searchParams }: { searchParams
         <span className="text-muted">·</span>
         {link.live ? <span className="text-quant">Live</span> : <span className="text-gold">Test mode{link.testPhone ? "" : " (no test number: nothing is sent)"}</span>}
         {tab !== "connection" && (
-          <Link href="?tab=connection" className="text-xs text-quant hover:underline">
+          <Link href="?tab=connection" className="text-xs text-quant underline decoration-ink/30 underline-offset-4 hover:decoration-current">
             Manage
           </Link>
         )}

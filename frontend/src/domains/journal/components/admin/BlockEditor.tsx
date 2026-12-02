@@ -99,7 +99,7 @@ const TakeawayEditor: Editor<TakeawayBlock> = ({ block, onChange }) => (
       </div>
     ))}
     {block.points.length < 4 && (
-      <button type="button" onClick={() => onChange({ ...block, points: [...block.points, ""] })} className="text-xs text-quant hover:underline">
+      <button type="button" onClick={() => onChange({ ...block, points: [...block.points, ""] })} className="text-xs text-quant underline decoration-ink/30 underline-offset-4 hover:decoration-current">
         + Add point
       </button>
     )}
@@ -140,7 +140,7 @@ const FormulaEditor: Editor<FormulaBlock> = ({ block, onChange, ctx }) => (
       <div className="overflow-x-auto rounded-lg border border-line bg-canvas/60 px-4 py-3" aria-label="Formula preview" dangerouslySetInnerHTML={{ __html: texToHtml(block.tex, true) }} />
     )}
     <div>
-      <span className="text-[11px] tracking-[0.22em] text-muted uppercase">What each symbol means</span>
+      <span className="text-xs tracking-[0.22em] text-muted ">What each symbol means</span>
       <MarkupArea value={block.explanation} onChange={(explanation) => onChange({ ...block, explanation })} sources={ctx.sources} rows={3} placeholder="where $\mu$ is the expected return, …" />
     </div>
   </div>
@@ -246,7 +246,7 @@ const ChartEditor: Editor<ChartBlock> = ({ block, onChange }) => {
       </Field>
       {parsed.ok && (
         <div className="rounded-lg border border-dashed border-line px-4">
-          <p className="pt-3 font-mono text-[11px] tracking-[0.2em] text-muted uppercase">Live preview</p>
+          <p className="pt-3 text-xs tracking-[0.2em] text-muted ">Live preview</p>
           <ChartView block={block} />
         </div>
       )}
@@ -276,7 +276,7 @@ const CodeEditor: Editor<CodeBlock> = ({ block, onChange, ctx }) => {
         </Field>
       </div>
       <div>
-        <span className="text-[11px] tracking-[0.22em] text-muted uppercase">Explanation *</span>
+        <span className="text-xs tracking-[0.22em] text-muted ">Explanation *</span>
         <MarkupArea value={block.explanation} onChange={(v) => set("explanation", v)} sources={ctx.sources} rows={2} placeholder="What this code does and why." />
       </div>
       <Field label="Code">
@@ -353,7 +353,7 @@ const FaqEditor: Editor<FaqBlock> = ({ block, onChange, ctx }) => {
           <MarkupArea value={item.a} onChange={(a) => setItem(i, { a })} sources={ctx.sources} rows={2} placeholder="Answer" />
         </div>
       ))}
-      <button type="button" onClick={() => onChange({ ...block, items: [...block.items, { q: "", a: "" }] })} className="text-xs text-quant hover:underline">
+      <button type="button" onClick={() => onChange({ ...block, items: [...block.items, { q: "", a: "" }] })} className="text-xs text-quant underline decoration-ink/30 underline-offset-4 hover:decoration-current">
         + Add question
       </button>
     </div>

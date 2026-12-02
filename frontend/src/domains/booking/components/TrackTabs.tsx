@@ -14,7 +14,7 @@ export function TrackTabs({ tracks, locked, disabled = false, onLock }: TrackTab
   return (
     <fieldset disabled={disabled} className="disabled:opacity-60">
       <legend className="mb-2 text-xs tracking-widest text-muted">
-        {locked ? "SESSION TRACK" : "1 · PICK YOUR COURSE"}
+        {locked ? "Course" : "Pick your course"}
       </legend>
       <div role="radiogroup" aria-label="Session track" className="grid grid-cols-2 gap-2 sm:grid-cols-4">
         {tracks.map((track) => {
@@ -29,7 +29,7 @@ export function TrackTabs({ tracks, locked, disabled = false, onLock }: TrackTab
               onClick={() => onLock(track.id)}
               className={`group flex items-start gap-2.5 rounded-lg border px-3 py-2.5 text-left transition-colors disabled:cursor-not-allowed ${
                 active
-                  ? "border-quant bg-quant/10 shadow-[0_0_16px_-4px_rgb(34_211_238/0.6)]"
+                  ? "border-quant bg-quant/10 shadow-[0_0_16px_-4px_rgb(248_250_252/0.25)]"
                   : "border-line bg-canvas/40 hover:border-quant/60 hover:bg-white/5"
               }`}
             >

@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { Inter, JetBrains_Mono, Merriweather } from "next/font/google";
+import { Source_Sans_3, Source_Serif_4 } from "next/font/google";
 import Script from "next/script";
 
 import { Footer } from "@/core/components/layout/Footer";
@@ -15,24 +15,18 @@ import { StructuredData } from "@/core/seo/StructuredData";
 
 import "./globals.css";
 
-const inter = Inter({
+// Two families, one design (docs/brand.md §4): Source Serif 4 for titles, Source Sans 3 for everything else.
+const sourceSans = Source_Sans_3({
   subsets: ["latin"],
   display: "swap",
-  variable: "--font-inter",
+  variable: "--font-source-sans",
 });
 
-const jetbrainsMono = JetBrains_Mono({
+const sourceSerif = Source_Serif_4({
   subsets: ["latin"],
   display: "swap",
-  variable: "--font-jetbrains-mono",
-});
-
-const merriweather = Merriweather({
-  subsets: ["latin"],
-  display: "swap",
-  weight: ["400", "700", "900"],
   style: ["normal", "italic"],
-  variable: "--font-merriweather",
+  variable: "--font-source-serif",
 });
 
 export const metadata: Metadata = {
@@ -75,7 +69,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
       lang="en"
-      className={`${inter.variable} ${merriweather.variable} ${jetbrainsMono.variable}`}
+      className={`${sourceSans.variable} ${sourceSerif.variable}`}
       // Next 16 no longer neutralises CSS smooth scrolling on route changes;
       // this attribute restores instant scroll-to-top between pages.
       data-scroll-behavior="smooth"

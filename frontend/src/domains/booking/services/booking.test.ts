@@ -1,6 +1,5 @@
 import { describe, expect, it } from "vitest";
 
-import { TerminalAnimator } from "../animations/TerminalAnimator";
 import { MockAvailabilityProvider } from "./AvailabilityProvider";
 import { BookingCatalog } from "./BookingCatalog";
 import { LiquidityCurveGeometry, type ChartBox } from "./LiquidityCurveGeometry";
@@ -118,33 +117,15 @@ describe("LiquidityCurveGeometry", () => {
 
 describe("TerminalFormat", () => {
   it("formats dates without locale dependence", () => {
-    expect(TerminalFormat.date("2026-10-08")).toBe("OCT 08");
-    expect(TerminalFormat.weekday("2026-10-08")).toBe("THU");
-    expect(TerminalFormat.slots(1)).toBe("1 SLOT");
-    expect(TerminalFormat.slots(4)).toBe("4 SLOTS");
-  });
-});
-
-describe("TerminalAnimator.scrambled", () => {
-  const text = "[ DIVIDEND CAPTURED: DEMO SCHEDULED ]";
-
-  it("locks characters left to right and preserves spaces", () => {
-    const half = TerminalAnimator.scrambled(text, 0.5);
-    const locked = Math.floor(text.length * 0.5);
-    expect(half).toHaveLength(text.length);
-    expect(half.slice(0, locked)).toBe(text.slice(0, locked));
-    [...text].forEach((ch, i) => ch === " " && expect(half[i]).toBe(" "));
-    expect(TerminalAnimator.scrambled(text, 1)).toBe(text);
+    expect(TerminalFormat.date("2026-10-08")).toBe("8 Oct");
+    expect(TerminalFormat.weekday("2026-10-08")).toBe("Thu");
+    expect(TerminalFormat.slots(1)).toBe("1 time");
+    expect(TerminalFormat.slots(4)).toBe("4 times");
   });
 });
 
 describe("BookingCatalog", () => {
-  it("exposes the four terminal tracks", () => {
-    expect(new BookingCatalog().tracks().map((t) => t.ticker)).toEqual([
-      "CFA L1/L2",
-      "FRM P1",
-      "UNI FINANCE",
-      "SYSTEM BUILDING",
-    ]);
+  it("exposes the four tracks", () => {
+    expect(new BookingCatalog().tracks().map((t) => t.ticker)).toEqual(["CFA Level I & II", "FRM Part I", "University finance", "Python & automation"]);
   });
 });

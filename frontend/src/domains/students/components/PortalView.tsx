@@ -189,7 +189,7 @@ export async function Portal({ student, readOnly = false }: { student: Student; 
         <section role="status" className="flex flex-wrap items-center justify-between gap-4 rounded-3xl border border-gold/40 bg-surface-raised p-5 text-sm">
           <p className="text-ink">
             Please review our{" "}
-            <a href="/terms" target="_blank" rel="noreferrer" className="text-quant underline-offset-2 hover:underline">
+            <a href="/terms" target="_blank" rel="noreferrer" className="text-quant underline-offset-2 underline decoration-ink/30 hover:decoration-current">
               terms and conditions
             </a>{" "}
             and accept them to keep booking.

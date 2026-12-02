@@ -129,7 +129,7 @@ export function StudyPlanTimeline({
     >
       {details}
       <section aria-labelledby="programmes-heading" className="rounded-3xl border border-ink/10 bg-canvas/70 p-6 backdrop-blur-md">
-        <h2 id="programmes-heading" className="font-mono text-[11px] tracking-[0.22em] text-muted uppercase">
+        <h2 id="programmes-heading" className=" text-xs tracking-[0.22em] text-muted ">
           Your programmes
         </h2>
         <ul className="mt-3 grid gap-2">
@@ -141,7 +141,7 @@ export function StudyPlanTimeline({
         </ul>
       </section>
       <section aria-labelledby="materials-heading" className="rounded-3xl border border-ink/10 bg-canvas/70 p-6 backdrop-blur-md">
-        <h2 id="materials-heading" className="font-mono text-[11px] tracking-[0.22em] text-muted uppercase">
+        <h2 id="materials-heading" className=" text-xs tracking-[0.22em] text-muted ">
           Materials
         </h2>
         {materials.length === 0 ? (

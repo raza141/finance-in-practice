@@ -27,7 +27,7 @@ export function Panel({ title, href, linkLabel = "View all →", children, class
       <div className="mb-4 flex items-baseline justify-between gap-3">
         <h2 className={LABEL}>{title}</h2>
         {href && (
-          <Link href={href} className="text-xs text-quant hover:underline">
+          <Link href={href} className="text-xs text-quant underline decoration-ink/30 underline-offset-4 hover:decoration-current">
             {linkLabel}
           </Link>
         )}

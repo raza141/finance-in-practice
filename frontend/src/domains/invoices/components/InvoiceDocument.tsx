@@ -9,7 +9,7 @@ import { InvoiceMath } from "../services/InvoiceMath";
 import type { Invoice } from "../types";
 import { DocumentFrame, FromBlock, LABEL, ROW_LABEL, TermsBlock, TextBlock, ThankYou } from "./DocumentParts";
 
-const TH = "px-3 py-3 print:py-2 font-mono text-[11px] font-semibold tracking-[0.2em] text-slate-900 uppercase";
+const TH = "px-3 py-3 print:py-2 text-xs font-semibold tracking-[0.2em] text-slate-900 ";
 /** Bank rows whose values are codes, set in mono. */
 const CODE_ROWS = new Set(["Account number", "IBAN", "SWIFT / BIC"]);
 
@@ -187,7 +187,7 @@ export function InvoiceDocument({ invoice, settings }: { invoice: Invoice; setti
             </>
           )}
           <div className="col-span-2 mt-1 flex items-center justify-between gap-4 border-t border-slate-200 pt-4 print:pt-3">
-            <dt className="font-mono text-[11px] font-semibold tracking-[0.2em] whitespace-nowrap text-slate-900 uppercase">
+            <dt className=" text-xs font-semibold tracking-[0.2em] whitespace-nowrap text-slate-900 ">
               {isInvoice
                 ? remaining < 0
                   ? "Credit owed"

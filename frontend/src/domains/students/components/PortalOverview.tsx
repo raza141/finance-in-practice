@@ -68,7 +68,7 @@ export function PortalOverview({
     // minmax(0,1fr) all the way down: a truncated row must never widen the column on a phone.
     <div className="grid grid-cols-1 gap-6">
       <header>
-        <p className="font-mono text-xs tracking-[0.18em] text-muted uppercase">{TODAY.format(now)}</p>
+        <p className=" text-xs tracking-[0.18em] text-muted ">{TODAY.format(now)}</p>
         <h1 className="mt-1 text-3xl font-normal italic sm:text-4xl">
           {greeting(now)}, {name}
         </h1>
@@ -148,7 +148,7 @@ function NextSession({ next, more, failed }: { next: StudentSession | undefined;
       </h2>
       <div className="flex items-start gap-5">
         <div aria-hidden className="grid w-16 shrink-0 overflow-hidden rounded-2xl border border-line text-center">
-          <span className="bg-surface-raised py-1 font-mono text-[11px] font-semibold tracking-[0.18em] text-quant uppercase">{MON.format(start)}</span>
+          <span className="bg-surface-raised py-1 text-xs font-semibold tracking-[0.18em] text-quant ">{MON.format(start)}</span>
           <span className="py-1.5 text-3xl font-semibold tabular-nums">{DAYNUM.format(start)}</span>
         </div>
         <div className="min-w-0 flex-1">

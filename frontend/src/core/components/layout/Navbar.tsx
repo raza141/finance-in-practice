@@ -98,7 +98,7 @@ export function Navbar() {
                           // Initial scale lives in `transform` (not Tailwind's scale-x-0, which
                           // uses the separate CSS `scale` property and would cancel anime's scaleX).
                           style={{ transform: active ? "scaleX(1)" : "scaleX(0)" }}
-                          className="absolute inset-x-2 bottom-0.5 h-px xl:inset-x-3 origin-center bg-quant shadow-[0_0_8px_rgb(34_211_238/0.8)]"
+                          className="absolute inset-x-2 bottom-0.5 h-px xl:inset-x-3 origin-center bg-quant"
                         />
                       </Link>
 

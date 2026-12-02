@@ -35,7 +35,7 @@ export class OgImage {
           {/* eslint-disable-next-line @next/next/no-img-element -- ImageResponse renders plain <img> only */}
           <img src={logoSrc} width={477} height={80} alt="" />
           <div style={{ display: "flex", flexDirection: "column" }}>
-            <div style={{ fontSize: 28, letterSpacing: 6, color: "#22d3ee", textTransform: "uppercase" }}>{card.eyebrow}</div>
+            <div style={{ fontSize: 28, letterSpacing: 6, color: "#d4af37", textTransform: "uppercase" }}>{card.eyebrow}</div>
             <div style={{ fontSize: card.titleSize ?? 76, fontWeight: 800, lineHeight: 1.1, marginTop: 16 }}>{card.title}</div>
             <div style={{ fontSize: 34, color: "#94a3b8", marginTop: 20 }}>{card.subtitle}</div>
           </div>

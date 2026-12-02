@@ -20,7 +20,7 @@ export function Field({
 }) {
   return (
     <label className={`block ${className}`}>
-      <span className="text-[11px] tracking-[0.22em] text-muted uppercase">{label}</span>
+      <span className="text-xs tracking-[0.22em] text-muted ">{label}</span>
       {children}
       {error ? (
         <span role="alert" className="mt-1.5 block text-xs text-gold">

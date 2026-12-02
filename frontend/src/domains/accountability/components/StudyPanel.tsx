@@ -191,7 +191,7 @@ function StatusPanel({ progress, entries, planItems }: { progress: StudentProgre
 function SignalCard({ label, signal, children }: { label: string; signal: Signal | null; children: ReactNode }) {
   return (
     <div className="grid content-start gap-1 rounded-2xl border border-line p-4 text-sm">
-      <dt className="font-mono text-[11px] tracking-[0.22em] text-muted uppercase">{label}</dt>
+      <dt className=" text-xs tracking-[0.22em] text-muted ">{label}</dt>
       <dd className={`text-lg font-semibold ${signal ? SIGNAL[signal].tone : "text-muted"}`}>{signal ? SIGNAL[signal].label : "Not yet"}</dd>
       <dd className="grid gap-0.5">{children}</dd>
     </div>
@@ -205,7 +205,7 @@ function ModuleAccuracy({ rows, mockErrors }: { rows: ReturnType<typeof TopicAcc
     <div className="mt-6 grid gap-5 border-t border-line pt-5 empty:hidden">
       {weak.length > 0 && (
         <div>
-          <h3 className="font-mono text-[11px] tracking-[0.22em] text-muted uppercase">Weak topics</h3>
+          <h3 className=" text-xs tracking-[0.22em] text-muted ">Weak topics</h3>
           <ol className="mt-2 grid gap-1 text-sm">
             {weak.map((r) => (
               <li key={r.topic} className="flex items-baseline gap-3">
@@ -219,7 +219,7 @@ function ModuleAccuracy({ rows, mockErrors }: { rows: ReturnType<typeof TopicAcc
       )}
       {(rows.length > 0 || mockErrors.length > 0) && (
         <div>
-          <h3 className="font-mono text-[11px] tracking-[0.22em] text-muted uppercase">Accuracy by module</h3>
+          <h3 className=" text-xs tracking-[0.22em] text-muted ">Accuracy by module</h3>
           <ul className="mt-2 divide-y divide-line text-sm">
             {rows.map((r) => (
               <li key={r.topic}>
@@ -273,7 +273,7 @@ export function StudyDetails({ progress }: { progress: StudentProgress }) {
   const { goal, plan, streak, chapters } = progress;
   return (
     <section aria-labelledby="study-details-heading" className="rounded-3xl border border-ink/10 bg-canvas/70 p-6 backdrop-blur-md">
-      <h2 id="study-details-heading" className="font-mono text-[11px] tracking-[0.22em] text-muted uppercase">
+      <h2 id="study-details-heading" className=" text-xs tracking-[0.22em] text-muted ">
         Progress
       </h2>
       <dl className="mt-3 divide-y divide-line">

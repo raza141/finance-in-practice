@@ -72,7 +72,7 @@ export default async function AdminInvoicesPage({ searchParams }: PageProps<"/ad
           </>
         }
       >
-        <Link href="/admin/invoices/banks" className="mt-2 inline-block text-xs text-quant hover:underline">
+        <Link href="/admin/invoices/banks" className="mt-2 inline-block text-xs text-quant underline decoration-ink/30 underline-offset-4 hover:decoration-current">
           Bank accounts
         </Link>
       </PageHeader>
@@ -137,7 +137,7 @@ export default async function AdminInvoicesPage({ searchParams }: PageProps<"/ad
         <div className="mt-4 overflow-x-auto">
           <table className="w-full min-w-[760px] text-sm">
             <thead>
-              <tr className="border-b border-line text-left text-[11px] tracking-[0.18em] text-muted uppercase">
+              <tr className="border-b border-line text-left text-xs tracking-[0.18em] text-muted ">
                 <th className="py-2 pr-4 font-normal">Number</th>
                 <th className="py-2 pr-4 font-normal">Type</th>
                 <th className="py-2 pr-4 font-normal">Client</th>
@@ -152,7 +152,7 @@ export default async function AdminInvoicesPage({ searchParams }: PageProps<"/ad
               {documents.map((doc) => (
                 <tr key={doc.id} className="border-b border-line/60 hover:bg-surface/60">
                   <td className="py-2.5 pr-4 font-mono">
-                    <Link href={`/admin/invoices/${doc.id}`} className="text-quant hover:underline">
+                    <Link href={`/admin/invoices/${doc.id}`} className="text-quant underline decoration-ink/30 underline-offset-4 hover:decoration-current">
                       {doc.number ?? "Draft"}
                     </Link>
                   </td>

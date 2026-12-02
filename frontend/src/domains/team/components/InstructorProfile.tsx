@@ -101,7 +101,7 @@ export function InstructorProfile({ instructor, index, total }: InstructorProfil
                   </span>
                 </a>
               ) : (
-                <a key={link.href} href={link.href} target="_blank" rel="noreferrer" className="self-center text-sm text-quant hover:underline">
+                <a key={link.href} href={link.href} target="_blank" rel="noreferrer" className="self-center text-sm text-quant underline decoration-ink/30 underline-offset-4 hover:decoration-current">
                   {link.label} ↗
                 </a>
               ),

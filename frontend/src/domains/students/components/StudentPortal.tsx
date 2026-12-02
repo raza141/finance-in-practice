@@ -20,7 +20,7 @@ import { SlotGrid, type SlotSelection } from "./SlotGrid";
 const DAYS = 14;
 const FIELD =
   "w-full rounded-md border border-line bg-canvas/80 px-3 py-2.5 text-sm text-ink outline-none transition-colors placeholder:text-muted/50 focus:border-quant/70 disabled:opacity-60";
-const LABEL = "font-mono text-[11px] tracking-[0.22em] text-muted uppercase";
+const LABEL = " text-xs tracking-[0.22em] text-muted ";
 const CARD = "rounded-3xl border border-ink/10 bg-canvas/70 p-6 backdrop-blur-md";
 const chip = (active: boolean) =>
   `rounded-md border px-3 py-2 font-mono text-xs transition-colors ${active ? "border-quant bg-quant/15 text-quant" : "border-line text-ink/90 hover:border-quant/50"}`;

@@ -84,7 +84,7 @@ export default async function AdminCoursesPage() {
                   Edit
                 </Link>
                 {course.isActive && (
-                  <Link href={`/courses/${course.slug}`} target="_blank" className="h-9 rounded-md px-3 text-sm leading-9 text-quant hover:underline">
+                  <Link href={`/courses/${course.slug}`} target="_blank" className="h-9 rounded-md px-3 text-sm leading-9 text-quant underline decoration-ink/30 underline-offset-4 hover:decoration-current">
                     View ↗
                   </Link>
                 )}

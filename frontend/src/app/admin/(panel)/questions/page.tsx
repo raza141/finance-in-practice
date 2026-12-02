@@ -121,13 +121,13 @@ export default async function AdminQuestionsPage() {
                       )}
                     </td>
                     <td className="px-4 py-3 text-xs whitespace-nowrap">
-                      <Link href={`/admin/questions/${q.id}/preview`} className="text-quant hover:underline">
+                      <Link href={`/admin/questions/${q.id}/preview`} className="text-quant underline decoration-ink/30 underline-offset-4 hover:decoration-current">
                         Preview
                       </Link>
                       {live && switches.pagesOn && (
                         <>
                           {" · "}
-                          <a href={QuestionTaxonomy.path(q)} target="_blank" rel="noreferrer" className="text-quant hover:underline">
+                          <a href={QuestionTaxonomy.path(q)} target="_blank" rel="noreferrer" className="text-quant underline decoration-ink/30 underline-offset-4 hover:decoration-current">
                             Permanent link ↗
                           </a>
                         </>

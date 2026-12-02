@@ -44,7 +44,7 @@ export function SessionLogEditor({
       <h2 className="text-lg">Sessions &amp; hours</h2>
       <p className="mt-1 text-sm text-muted">
         To correct a session that ran longer or shorter than booked, open it on the{" "}
-        <a href="/admin/schedule" className="text-quant hover:underline">
+        <a href="/admin/schedule" className="text-quant underline decoration-ink/30 underline-offset-4 hover:decoration-current">
           Schedule
         </a>{" "}
         and set the hours studied. Sessions agreed outside Cal.com are logged below. Cal.com and the student are never notified.

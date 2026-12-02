@@ -12,7 +12,7 @@ export function SectionHeading({ eyebrow, title, lede, align = "left", id }: Sec
   return (
     // Only the lede is capped (readable line length); short titles stay on one line on desktop.
     <div className={centered ? "text-center" : ""}>
-      {eyebrow && <p className="mb-3 font-mono text-xs tracking-[0.2em] text-quant uppercase">{eyebrow}</p>}
+      {eyebrow && <p className="mb-3 text-xs tracking-[0.2em] text-quant ">{eyebrow}</p>}
       <h2 id={id} className="text-3xl leading-[1.1] font-bold tracking-tight text-balance sm:text-4xl lg:text-[2.75rem]">
         {title}
       </h2>

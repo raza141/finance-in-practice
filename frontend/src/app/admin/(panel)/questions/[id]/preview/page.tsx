@@ -20,7 +20,7 @@ export default async function PreviewQuestionPage({ params }: PageProps<"/admin/
   const related = await repo.related(q);
   return (
     <div>
-      <Link href={`/admin/questions/${q.id}`} className="text-sm text-quant hover:underline">
+      <Link href={`/admin/questions/${q.id}`} className="text-sm text-quant underline decoration-ink/30 underline-offset-4 hover:decoration-current">
         ← Back to editing
       </Link>
       <div className="mt-4 rounded-xl border border-dashed border-line">

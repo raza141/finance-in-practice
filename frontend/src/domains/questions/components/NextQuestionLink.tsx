@@ -24,7 +24,7 @@ export function NextQuestionLink({ candidates }: { candidates: { code: string; p
       Try another question
     </Link>
   ) : (
-    <Link href="/cfa/questions" className="inline-flex h-12 items-center px-2 text-[15px] text-quant hover:underline">
+    <Link href="/cfa/questions" className="inline-flex h-12 items-center px-2 text-[15px] text-quant underline decoration-ink/30 underline-offset-4 hover:decoration-current">
       You&rsquo;ve answered them all. Back to the Question Bank
     </Link>
   );

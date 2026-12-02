@@ -93,10 +93,10 @@ export function DiagnosticQuiz({ items, level }: { items: DiagnosticItem[]; leve
                     </span>
                   </span>
                   <span className="flex gap-4 text-sm">
-                    <Link href={q.path} className="text-quant underline-offset-4 hover:underline">
+                    <Link href={q.path} className="text-quant underline-offset-4 underline decoration-ink/30 hover:decoration-current">
                       See the answer
                     </Link>
-                    <Link href={`/cfa/questions?level=${level}&topic=${t.topic}`} className="text-quant underline-offset-4 hover:underline">
+                    <Link href={`/cfa/questions?level=${level}&topic=${t.topic}`} className="text-quant underline-offset-4 underline decoration-ink/30 hover:decoration-current">
                       Practise
                     </Link>
                   </span>

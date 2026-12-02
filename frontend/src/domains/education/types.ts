@@ -9,7 +9,7 @@ export interface Pillar {
   summary: string;
   audience: string;
   outcomes: readonly string[];
-  /** Short technical tags rendered in cyan. */
+  /** Short technical tags. */
   tags: readonly string[];
   status: PillarStatus;
   /** Shown under the audience, e.g. "AED 150 / hour · AED 3,000 / month". */

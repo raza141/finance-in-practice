@@ -9,7 +9,7 @@ import { logStudyTime, saveStudyGoal } from "../actions/study";
 import { StudyGoalContract } from "../services/StudyGoalContract";
 import type { FormResult, GoalOption, StudyKind } from "../types";
 
-const LABEL = "font-mono text-[11px] tracking-[0.22em] text-muted uppercase";
+const LABEL = " text-xs tracking-[0.22em] text-muted ";
 // Same height whatever the control, 44px for thumbs.
 const INPUT = "mt-1.5 block h-11 w-full min-w-0 rounded-lg border border-line bg-surface-raised px-3 text-base text-ink disabled:opacity-60 sm:text-sm";
 const WEEKDAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];

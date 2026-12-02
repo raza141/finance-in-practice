@@ -116,7 +116,7 @@ function Byline({ author, className = "" }: { author: Instructor; className?: st
 function Section({ title, children, tone = "border-line" }: { title: string; children: ReactNode; tone?: string }) {
   return (
     <section className={`border-l-2 pl-4 ${tone}`}>
-      <h3 className="font-mono text-[11px] tracking-[0.22em] text-muted uppercase">{title}</h3>
+      <h3 className=" text-xs tracking-[0.22em] text-muted ">{title}</h3>
       <div className="mt-2 text-ink/90">{children}</div>
     </section>
   );
@@ -277,7 +277,7 @@ export function QuestionView({
                 }))}
               />
             ) : (
-              <Link href="/cfa/questions" className="inline-flex h-12 items-center px-2 text-[15px] text-quant hover:underline">
+              <Link href="/cfa/questions" className="inline-flex h-12 items-center px-2 text-[15px] text-quant underline decoration-ink/30 underline-offset-4 hover:decoration-current">
                 Back to the Question Bank
               </Link>
             )
@@ -303,7 +303,7 @@ export function QuestionView({
 
       {related.length > 0 && (
         <nav aria-label="Related questions" className="mt-12">
-          <h2 className="font-mono text-[11px] tracking-[0.22em] text-muted uppercase">More questions</h2>
+          <h2 className=" text-xs tracking-[0.22em] text-muted ">More questions</h2>
           <ul className="mt-3 grid gap-3 sm:grid-cols-3">
             {related.slice(0, 3).map((r) => (
               <li key={r.slug}>

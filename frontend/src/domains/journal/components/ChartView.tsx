@@ -247,7 +247,7 @@ export function ChartView({ block }: { block: ChartBlock }) {
         <p className="font-mono">
           Source:{" "}
           {block.sourceUrl ? (
-            <a href={block.sourceUrl} target="_blank" rel="noopener noreferrer" className="text-quant hover:underline">
+            <a href={block.sourceUrl} target="_blank" rel="noopener noreferrer" className="text-quant underline decoration-ink/30 underline-offset-4 hover:decoration-current">
               {block.source}
             </a>
           ) : (
@@ -304,9 +304,9 @@ export function ChartView({ block }: { block: ChartBlock }) {
       <details className="mt-3 text-sm">
         <summary className="font-mono text-xs text-muted hover:text-ink">Methodology &amp; limitations</summary>
         <dl className="mt-2 space-y-2 border-l border-line pl-4 text-ink/80">
-          <dt className="font-mono text-[11px] tracking-wider text-muted uppercase">Methodology</dt>
+          <dt className=" text-xs text-muted ">Methodology</dt>
           <dd>{block.methodology}</dd>
-          <dt className="font-mono text-[11px] tracking-wider text-muted uppercase">Limitations</dt>
+          <dt className=" text-xs text-muted ">Limitations</dt>
           <dd>{block.limitations}</dd>
         </dl>
       </details>

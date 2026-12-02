@@ -194,7 +194,7 @@ export function QuestionForm({ question, nextSlot }: { question: Question | null
         </Field>
 
         <fieldset className="grid gap-4 rounded-lg border border-line p-4">
-          <legend className="px-1 text-[11px] tracking-[0.22em] text-muted uppercase">Options: tick the correct one</legend>
+          <legend className="px-1 text-xs tracking-[0.22em] text-muted ">Options: tick the correct one</legend>
           {[0, 1, 2, 3].map((i) => (
             <div key={i} className="grid gap-2">
               <div className="flex items-center gap-3">
@@ -234,7 +234,7 @@ export function QuestionForm({ question, nextSlot }: { question: Question | null
         </Field>
 
         <div className="grid gap-3 rounded-lg border border-line p-4">
-          <span className="text-[11px] tracking-[0.22em] text-muted uppercase">Handwritten / diagram solution (optional)</span>
+          <span className="text-xs tracking-[0.22em] text-muted ">Handwritten / diagram solution (optional)</span>
           <input type="hidden" name="imageUrl" value={d.imageUrl} />
           <div className="flex flex-wrap items-center gap-3">
             <label className="inline-flex h-10 cursor-pointer items-center rounded-md border border-line px-4 text-sm hover:border-quant">
@@ -266,7 +266,7 @@ export function QuestionForm({ question, nextSlot }: { question: Question | null
         </Field>
 
         <fieldset className="grid gap-3 rounded-lg border border-line p-4">
-          <legend className="px-1 text-[11px] tracking-[0.22em] text-muted uppercase">Publishing</legend>
+          <legend className="px-1 text-xs tracking-[0.22em] text-muted ">Publishing</legend>
           <label className="flex items-center gap-2 text-sm">
             <input type="radio" name="status" value="draft" checked={d.status === "draft"} onChange={() => set("status", "draft")} />
             Draft (not on the site)
@@ -297,9 +297,9 @@ export function QuestionForm({ question, nextSlot }: { question: Question | null
       </div>
 
       <aside aria-label="Preview" className="content-start xl:sticky xl:top-6 xl:max-h-[calc(100vh-3rem)] xl:overflow-y-auto">
-        <p className="text-[11px] tracking-[0.22em] text-muted uppercase">Preview</p>
+        <p className="text-xs tracking-[0.22em] text-muted ">Preview</p>
         <div className="mt-3 grid gap-5 rounded-xl border border-line bg-surface/60 p-5">
-          <ul className="flex flex-wrap gap-2 font-mono text-[11px] tracking-wider uppercase">
+          <ul className="flex flex-wrap gap-2 text-xs ">
             {[QuestionTaxonomy.levelLabel(Number(d.level)), QuestionTaxonomy.topic(d.topic)?.name ?? d.topic, d.subtopic.trim(), QuestionTaxonomy.difficultyLabel(d.difficulty as Difficulty)]
               .filter(Boolean)
               .map((badge, i) => (

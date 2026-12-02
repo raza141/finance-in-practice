@@ -10,7 +10,7 @@ import { AnswerStore } from "../services/AnswerStore";
 const LIMITS: readonly (number | null)[] = [null, 60, 90, 120];
 const LIMIT_KEY = "fip-cfa-timer";
 
-const CONFETTI = ["#d4af37", "#22d3ee", "#34d399", "#e6c65a", "#22d3ee", "#34d399", "#d4af37", "#f8fafc"];
+const CONFETTI = ["#d4af37", "#f8fafc", "#34d399", "#e6c65a", "#f8fafc", "#34d399", "#d4af37", "#f8fafc"];
 
 /**
  * The interactive part of a question page. Options and the solution arrive already
@@ -202,7 +202,7 @@ export function AnswerPicker({
             type="button"
             onClick={() => setShowHint((v) => !v)}
             aria-expanded={showHint}
-            className="text-sm text-quant underline-offset-4 hover:underline"
+            className="text-sm text-quant underline-offset-4 underline decoration-ink/30 hover:decoration-current"
           >
             {showHint ? "Hide the formula" : "Stuck? Show the formula"}
           </button>

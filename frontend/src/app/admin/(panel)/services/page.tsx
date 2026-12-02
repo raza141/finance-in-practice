@@ -70,7 +70,7 @@ export default async function AdminServicesPage({ searchParams }: PageProps<"/ad
         <div className="mt-6 overflow-x-auto">
           <table className="w-full min-w-[760px] text-sm">
             <thead>
-              <tr className="border-b border-line text-left text-[11px] tracking-[0.18em] text-muted uppercase">
+              <tr className="border-b border-line text-left text-xs tracking-[0.18em] text-muted ">
                 <th className="py-2 pr-4 font-normal">Code</th>
                 <th className="py-2 pr-4 font-normal">Service</th>
                 <th className="py-2 pr-4 font-normal">Category</th>
@@ -84,7 +84,7 @@ export default async function AdminServicesPage({ searchParams }: PageProps<"/ad
                 return (
                   <tr key={service.id} className="border-b border-line/60 align-top hover:bg-surface/60">
                     <td className="py-2.5 pr-4 font-mono">
-                      <Link href={`/admin/services/${service.id}`} className="text-quant hover:underline">
+                      <Link href={`/admin/services/${service.id}`} className="text-quant underline decoration-ink/30 underline-offset-4 hover:decoration-current">
                         {service.code}
                       </Link>
                     </td>

@@ -12,7 +12,7 @@ const KIND: Record<StatementSection["rows"][number]["kind"], string> = {
   credit_note: "Credit note",
   payment: "Payment received",
 };
-const TH = "px-3 py-3 font-mono text-[11px] font-semibold tracking-[0.2em] text-slate-900 uppercase";
+const TH = "px-3 py-3 text-xs font-semibold tracking-[0.2em] text-slate-900 ";
 
 /** A client's account for one month: opening balance, charges and credits, closing balance; per currency. */
 export function StatementDocument({ client, month, sections, settings }: { client: Client; month: string; sections: StatementSection[]; settings: BillingSettings }) {

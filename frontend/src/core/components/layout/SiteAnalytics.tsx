@@ -73,7 +73,7 @@ export function SiteAnalytics() {
         >
           <p className="min-w-0 flex-1 basis-56">
             We use Google Analytics cookies to see which pages help.{" "}
-            <Link href="/privacy" className="text-quant underline-offset-2 hover:underline">
+            <Link href="/privacy" className="text-quant underline-offset-2 underline decoration-ink/30 hover:decoration-current">
               Privacy
             </Link>
           </p>

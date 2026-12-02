@@ -299,10 +299,10 @@ export default async function QuestionBankPage({ searchParams }: PageProps<"/adm
                             Locked
                           </span>
                         )}
-                        <Link href={`${bank({ edit: q.id })}#editor`} className="text-quant hover:underline">
+                        <Link href={`${bank({ edit: q.id })}#editor`} className="text-quant underline decoration-ink/30 underline-offset-4 hover:decoration-current">
                           Edit
                         </Link>
-                        <Link href={`${bank({ copy: q.id })}#editor`} className="text-quant hover:underline">
+                        <Link href={`${bank({ copy: q.id })}#editor`} className="text-quant underline decoration-ink/30 underline-offset-4 hover:decoration-current">
                           Copy
                         </Link>
                       </span>

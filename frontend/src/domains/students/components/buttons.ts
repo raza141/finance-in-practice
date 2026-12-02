@@ -11,5 +11,5 @@ export const BUTTON = `${BASE} h-9 px-3.5 text-xs ${RAISED_PLAIN}`;
 export const BOOK_BUTTON = `${BASE} h-10 px-4 text-sm ${RAISED_GOLD}`;
 /** Google green: opens Google Classroom. */
 export const CLASSROOM_BUTTON = `${BASE} h-9 bg-google-green px-3.5 text-xs text-white hover:bg-google-green-dark`;
-/** Solid cyan: join a live session. */
+/** Solid white: join a live session. */
 export const JOIN_BUTTON = `${BASE} h-9 px-3.5 text-xs ${RAISED_QUANT}`;

@@ -46,7 +46,7 @@ export default async function AdminMockPage({ params, searchParams }: PageProps<
 
   return (
     <div className="max-w-5xl">
-      <Link href={noun === "set" ? "/admin/mocks/practice" : "/admin/mocks"} className="text-sm text-quant hover:underline">
+      <Link href={noun === "set" ? "/admin/mocks/practice" : "/admin/mocks"} className="text-sm text-quant underline decoration-ink/30 underline-offset-4 hover:decoration-current">
         ← {noun === "set" ? "Practice sets" : "Mock exams"}
       </Link>
       <PageHeader
@@ -129,7 +129,7 @@ export default async function AdminMockPage({ params, searchParams }: PageProps<
             ) : (
               <p className="text-sm text-muted">
                 No questions left to add. Only active questions marked for {noun === "set" ? "practice" : "mocks"}{avoid.length > 0 && " that the chosen students haven't seen"} appear here;{" "}
-                <Link href="/admin/mocks/bank" className="text-quant hover:underline">
+                <Link href="/admin/mocks/bank" className="text-quant underline decoration-ink/30 underline-offset-4 hover:decoration-current">
                   check the question bank
                 </Link>
                 .
@@ -137,7 +137,7 @@ export default async function AdminMockPage({ params, searchParams }: PageProps<
             )}
           </div>
         ) : (
-          <Link href={`/admin/mocks/${mock.id}?add=1#add`} className="mt-3 inline-block text-sm text-quant hover:underline">
+          <Link href={`/admin/mocks/${mock.id}?add=1#add`} className="mt-3 inline-block text-sm text-quant underline decoration-ink/30 underline-offset-4 hover:decoration-current">
             + Add from the question bank
           </Link>
         )}
@@ -157,12 +157,12 @@ export default async function AdminMockPage({ params, searchParams }: PageProps<
                           <input type="hidden" name="id" value={mock.id} />
                           <input type="hidden" name="questionId" value={q.id} />
                           <input type="hidden" name="direction" value={direction} />
-                          <button type="submit" aria-label={`Move question ${q.number} ${direction}`} className="text-quant hover:underline">
+                          <button type="submit" aria-label={`Move question ${q.number} ${direction}`} className="text-quant underline decoration-ink/30 underline-offset-4 hover:decoration-current">
                             {direction === "up" ? "↑" : "↓"}
                           </button>
                         </form>
                       ))}
-                      <Link href={`/admin/mocks/bank?edit=${q.id}#editor`} className="text-quant hover:underline">
+                      <Link href={`/admin/mocks/bank?edit=${q.id}#editor`} className="text-quant underline decoration-ink/30 underline-offset-4 hover:decoration-current">
                         Edit in bank
                       </Link>
                       <form action={removeMockQuestion}>

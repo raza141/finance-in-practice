@@ -150,7 +150,7 @@ export default async function AdminClassroomPage({
             <ul className="mt-1 flex flex-wrap gap-x-4 gap-y-1">
               {unplaced.map((u) => (
                 <li key={`${u.id}-${u.course}`}>
-                  <Link href={`/admin/clients/${u.id}#classroom`} className="text-quant hover:underline">
+                  <Link href={`/admin/clients/${u.id}#classroom`} className="text-quant underline decoration-ink/30 underline-offset-4 hover:decoration-current">
                     {u.name}
                   </Link>{" "}
                   <span className="text-muted">· {u.course}</span>
@@ -246,7 +246,7 @@ export default async function AdminClassroomPage({
                   {course.section && <span className="text-muted"> · {course.section}</span>}
                 </h2>
                 {course.alternateLink && (
-                  <a href={course.alternateLink} target="_blank" rel="noreferrer" className="text-sm text-quant hover:underline">
+                  <a href={course.alternateLink} target="_blank" rel="noreferrer" className="text-sm text-quant underline decoration-ink/30 underline-offset-4 hover:decoration-current">
                     Open in Classroom ↗
                   </a>
                 )}
@@ -264,7 +264,7 @@ export default async function AdminClassroomPage({
                   ) : (
                     <div className="mt-4 overflow-x-auto">
                       <table className="w-full min-w-[40rem] text-left text-sm">
-                        <thead className="font-mono text-[11px] tracking-wider text-muted uppercase">
+                        <thead className=" text-xs text-muted ">
                           <tr>
                             <th className="py-2 font-normal">Student</th>
                             <th className="py-2 font-normal">Mocks</th>

@@ -376,7 +376,7 @@ export function InvoiceForm({
             {errors.items}
           </p>
         )}
-        <button type="button" disabled={rows.length >= InvoiceContract.LIMITS.items} onClick={() => setRows((list) => [...list, toRow()])} className="mt-3 text-sm text-quant hover:underline disabled:opacity-40">
+        <button type="button" disabled={rows.length >= InvoiceContract.LIMITS.items} onClick={() => setRows((list) => [...list, toRow()])} className="mt-3 text-sm text-quant underline decoration-ink/30 underline-offset-4 hover:decoration-current disabled:opacity-40">
           + Add line
         </button>
       </fieldset>

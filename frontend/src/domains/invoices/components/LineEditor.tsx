@@ -69,7 +69,7 @@ export function toDraft({ description, detail, period, unit, quantity, unitPrice
   return { description, detail, period, unit, quantity, unitPrice, serviceId, pricingSource, agreementId, sourceLine };
 }
 
-const SMALL = "text-[10px] tracking-[0.14em] text-muted uppercase";
+const SMALL = "text-xs tracking-[0.14em] text-muted ";
 const BADGE: Record<PricingSource, string> = {
   agreement: "border-emerald-400/40 text-emerald-300",
   catalogue: "border-quant/40 text-quant",

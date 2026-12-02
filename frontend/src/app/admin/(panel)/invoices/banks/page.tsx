@@ -47,7 +47,7 @@ export default async function BankAccountsPage({ searchParams }: PageProps<"/adm
             <summary className="flex cursor-pointer flex-wrap items-center gap-3">
               <span className="text-ink">{account.bankName}</span>
               <span className="font-mono text-xs text-muted">{account.iban || account.accountNumber}</span>
-              {account.isDefault && <span className="rounded border border-gold/50 px-2 py-0.5 font-mono text-[10px] tracking-wider text-gold uppercase">Default</span>}
+              {account.isDefault && <span className="rounded border border-gold/50 px-2 py-0.5 text-xs text-gold ">Default</span>}
             </summary>
             <div className="mt-5">
               <BankForm account={account} />

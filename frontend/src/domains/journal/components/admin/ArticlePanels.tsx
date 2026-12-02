@@ -50,7 +50,7 @@ export function MetaPanel({ doc, onChange, slugLocked, onSlugEdited }: DocProps 
         <textarea value={doc.excerpt} rows={3} onChange={(e) => set("excerpt", e.target.value)} className={`${FIELD} field-sizing-content font-sans`} />
       </Field>
       {fromTakeaway && doc.excerpt !== fromTakeaway && (
-        <button type="button" onClick={() => set("excerpt", fromTakeaway)} className="-mt-2 text-xs text-quant hover:underline">
+        <button type="button" onClick={() => set("excerpt", fromTakeaway)} className="-mt-2 text-xs text-quant underline decoration-ink/30 underline-offset-4 hover:decoration-current">
           Use the executive takeaway
         </button>
       )}
@@ -78,7 +78,7 @@ export function MetaPanel({ doc, onChange, slugLocked, onSlugEdited }: DocProps 
         </select>
       </Field>
       <fieldset>
-        <legend className="text-[11px] tracking-[0.22em] text-muted uppercase">Audience</legend>
+        <legend className="text-xs tracking-[0.22em] text-muted ">Audience</legend>
         <div className="mt-2 grid grid-cols-2 gap-1.5">
           {JournalTaxonomy.AUDIENCES.map((a) => (
             <label key={a} className="flex items-center gap-2 text-xs text-ink/90">
@@ -110,7 +110,7 @@ export function MetaPanel({ doc, onChange, slugLocked, onSlugEdited }: DocProps 
       </div>
       <Field
         label={`Disclaimer${JournalFramework.DISCLAIMER_REQUIRED.includes(doc.format) ? " *" : ""}`}
-        hint={doc.disclaimer ? undefined : <button type="button" onClick={() => set("disclaimer", JournalFramework.DEFAULT_DISCLAIMER)} className="text-quant hover:underline">Insert the standard non-advice disclaimer</button>}
+        hint={doc.disclaimer ? undefined : <button type="button" onClick={() => set("disclaimer", JournalFramework.DEFAULT_DISCLAIMER)} className="text-quant underline decoration-ink/30 underline-offset-4 hover:decoration-current">Insert the standard non-advice disclaimer</button>}
       >
         <textarea value={doc.disclaimer} rows={3} onChange={(e) => set("disclaimer", e.target.value)} className={`${FIELD} field-sizing-content font-sans text-sm`} />
       </Field>
@@ -155,7 +155,7 @@ export function SeoPanel({ doc, onChange }: DocProps) {
         <textarea value={seo.description} rows={3} onChange={(e) => set("description", e.target.value)} className={`${FIELD} field-sizing-content font-sans text-sm`} />
       </Field>
       {!seo.description && doc.excerpt && (
-        <button type="button" onClick={() => set("description", doc.excerpt.slice(0, 160))} className="-mt-2 text-xs text-quant hover:underline">
+        <button type="button" onClick={() => set("description", doc.excerpt.slice(0, 160))} className="-mt-2 text-xs text-quant underline decoration-ink/30 underline-offset-4 hover:decoration-current">
           Start from the excerpt
         </button>
       )}
@@ -232,7 +232,7 @@ export function SocialPanel({ doc, onChange }: DocProps) {
       )}
 
       <div className="border-t border-line pt-4">
-        <p className="text-[11px] tracking-[0.22em] text-muted uppercase">Carousel outline</p>
+        <p className="text-xs tracking-[0.22em] text-muted ">Carousel outline</p>
         <ol className="mt-2 space-y-3">
           {social.carousel.map((slide, i) => (
             <li key={i} className="space-y-1.5 rounded-lg border border-line p-2">
@@ -260,7 +260,7 @@ export function SocialPanel({ doc, onChange }: DocProps) {
         </ol>
         <div className="mt-2 flex gap-2">
           {social.carousel.length < 12 && (
-            <button type="button" onClick={() => set("carousel", [...social.carousel, { title: "", points: [] }])} className="text-xs text-quant hover:underline">
+            <button type="button" onClick={() => set("carousel", [...social.carousel, { title: "", points: [] }])} className="text-xs text-quant underline decoration-ink/30 underline-offset-4 hover:decoration-current">
               + Add slide
             </button>
           )}
@@ -277,7 +277,7 @@ export function SourcesEditor({ doc, onChange }: DocProps) {
   const today = new Date().toISOString().slice(0, 10);
   return (
     <section id="sources" aria-labelledby="sources-heading" className="scroll-mt-24 rounded-xl border border-line bg-surface/40 p-4">
-      <h2 id="sources-heading" className="font-mono text-xs tracking-[0.22em] text-muted uppercase">
+      <h2 id="sources-heading" className=" text-xs tracking-[0.22em] text-muted ">
         Sources &amp; citations
       </h2>
       <p className="mt-1 text-xs text-muted/80">At least one is required. Cite in text with the buttons under each field, or type [^id].</p>
@@ -313,7 +313,7 @@ export function SourcesEditor({ doc, onChange }: DocProps) {
       <button
         type="button"
         onClick={() => set([...doc.sources, { id: `src${doc.sources.length + 1}`, title: "", publisher: "", url: "", accessedAt: today, citation: "" }])}
-        className="mt-4 text-sm text-quant hover:underline"
+        className="mt-4 text-sm text-quant underline decoration-ink/30 underline-offset-4 hover:decoration-current"
       >
         + Add source
       </button>

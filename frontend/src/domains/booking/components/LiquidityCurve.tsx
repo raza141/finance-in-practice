@@ -88,14 +88,14 @@ export function LiquidityCurve({ days, selectedDate, animator, onSelect }: Liqui
   // No hint line (brand: no helper text); the readout appears once a day is in focus.
   const readout =
     focusIndex === null ? null : (
-      `DATE: ${TerminalFormat.date(days[focusIndex].date)} | OPEN: ${TerminalFormat.slots(days[focusIndex].slots.length)}`
+      `${TerminalFormat.date(days[focusIndex].date)}: ${TerminalFormat.slots(days[focusIndex].slots.length)} open`
     );
 
   return (
     <div>
       <div className="tabular-data flex items-center justify-between gap-3 border-b border-line/70 px-1 pb-2 font-mono text-xs tracking-wider">
         <span className="text-muted">
-          OPEN DAYS <span className="text-muted/60">· NEXT 14 DAYS</span>
+          Open days <span className="text-muted/60">· next 14 days</span>
         </span>
         <span aria-live="polite" className={focusIndex === null ? "text-muted" : "text-quant"}>
           {readout}
@@ -173,7 +173,7 @@ export function LiquidityCurve({ days, selectedDate, animator, onSelect }: Liqui
             stroke="var(--color-quant)"
             strokeWidth={2}
             strokeLinecap="round"
-            style={{ filter: "drop-shadow(0 0 6px rgb(34 211 238 / 0.45))" }}
+            style={{ filter: "drop-shadow(0 0 6px rgb(248 250 252 / 0.25))" }}
           />
         </g>
 
@@ -219,7 +219,7 @@ export function LiquidityCurve({ days, selectedDate, animator, onSelect }: Liqui
               textAnchor="end"
               className="fill-gold font-mono text-xs font-semibold"
             >
-              LMT {TerminalFormat.date(days[selectedIndex].date)}
+              {TerminalFormat.date(days[selectedIndex].date)}
             </text>
           </g>
         )}

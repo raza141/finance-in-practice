@@ -57,7 +57,7 @@ export async function AboutTeaserSection() {
           <p className="mt-6 max-w-[65ch] text-lg leading-relaxed text-ink/90">{founder.bio}</p>
           {(founder.background || founder.highlights.length > 0) && (
             <div className="mt-6 max-w-[65ch] border-l-2 border-line pl-5">
-              <h3 className="font-mono text-[11px] tracking-[0.22em] text-muted uppercase">Background</h3>
+              <h3 className=" text-xs tracking-[0.22em] text-muted ">Background</h3>
               {founder.background && <p className="mt-1.5 leading-relaxed text-ink/80">{founder.background}</p>}
               {founder.highlights.length > 0 && (
                 <ul aria-label="Specialisms" className="mt-4 flex flex-wrap gap-2">

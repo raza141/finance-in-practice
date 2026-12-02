@@ -114,7 +114,7 @@ export function CourseView({
           <dl className="divide-y divide-line rounded-xl border border-line bg-surface px-6 py-2">
             {facts.map((fact) => (
               <div key={fact.label} className="flex items-baseline justify-between gap-6 py-3">
-                <dt className="font-mono text-xs tracking-[0.16em] text-muted uppercase">{fact.label}</dt>
+                <dt className=" text-xs tracking-[0.16em] text-muted ">{fact.label}</dt>
                 <dd className="tabular-data text-right font-semibold">
                   {fact.value}
                   {fact.note && <span className="block text-xs font-normal text-muted">{fact.note}</span>}
@@ -136,7 +136,7 @@ export function CourseView({
               {/* Journey rail from the first stage to the last (desktop row only). */}
               {course.method.length > 1 && (
                 <span aria-hidden className="absolute top-3 hidden h-0.5 rounded-full bg-line md:block" style={{ left: `${50 / course.method.length}%`, right: `${50 / course.method.length}%` }}>
-                  <span className="block h-full origin-left rounded-full bg-quant shadow-[0_0_10px_rgb(34_211_238/0.7)]" />
+                  <span className="block h-full origin-left rounded-full bg-quant" />
                 </span>
               )}
               {course.method.map((step, index) => (
@@ -182,7 +182,7 @@ export function CourseView({
                         {body && <p className="mt-5 flex-1 leading-relaxed text-muted">{body}</p>}
                         {bestFor && (
                           <div className="mt-6 rounded-xl border border-line bg-surface-raised px-4 py-3">
-                            <p className="font-mono text-[11px] tracking-[0.16em] text-muted uppercase">Best for</p>
+                            <p className=" text-xs tracking-[0.16em] text-muted ">Best for</p>
                             <p className="mt-1 text-sm leading-relaxed text-ink">{bestFor}</p>
                           </div>
                         )}
@@ -202,7 +202,7 @@ export function CourseView({
             <SectionHeading id="curriculum-heading" title="Your curriculum, made practical." />
             {/* Weight map: one tap-to-open row per module, the bar showing its share of the exam.
                 Closed rows keep their details in the HTML, so search engines still read every module. */}
-            <p className="mt-10 font-mono text-[11px] tracking-[0.16em] text-quant uppercase">{weights ? course.weightLabel : "Modules"}</p>
+            <p className="mt-10 text-xs tracking-[0.16em] text-quant ">{weights ? course.weightLabel : "Modules"}</p>
             <ol className="mt-3 divide-y divide-line border-y border-line">
               {course.modules.map((module, index) => {
                 const share = weights ? CourseFormat.weightMidpoint(module.weight) : null;
@@ -211,7 +211,7 @@ export function CourseView({
                     <details className="group" open={index === 0}>
                       <summary className="grid cursor-pointer list-none grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-2 py-4 md:grid-cols-[minmax(0,1fr)_14rem_auto] [&::-webkit-details-marker]:hidden">
                         <span className="flex min-w-0 items-center gap-3">
-                          <span className={`shrink-0 rounded-full border px-2.5 py-0.5 font-mono text-[10px] tracking-wider whitespace-nowrap uppercase ${PRIORITY_STYLE[module.priority]}`}>
+                          <span className={`shrink-0 rounded-full border px-2.5 py-0.5 text-xs whitespace-nowrap ${PRIORITY_STYLE[module.priority]}`}>
                             {CourseFormat.PRIORITIES[module.priority]}
                           </span>
                           <span className="truncate font-serif text-lg font-bold transition-colors group-hover:text-quant">
@@ -292,7 +292,7 @@ export function CourseView({
               ))}
             </ul>
             <p className="mt-6 text-sm">
-              <a href={`/pricing?course=${course.slug}`} className="text-quant underline-offset-2 hover:underline">
+              <a href={`/pricing?course=${course.slug}`} className="text-quant underline-offset-2 underline decoration-ink/30 hover:decoration-current">
                 Compare what each package includes
               </a>
             </p>
@@ -308,7 +308,7 @@ export function CourseView({
               {course.options.map((option, index) => (
                 <li
                   key={index}
-                  className="group relative flex flex-col rounded-2xl border border-line bg-surface p-6 transition duration-300 hover:-translate-y-1 hover:border-quant/40 hover:shadow-[0_12px_40px_-12px_rgb(34_211_238/0.2)]"
+                  className="group relative flex flex-col rounded-2xl border border-line bg-surface p-6 transition duration-300 hover:-translate-y-1 hover:border-quant/40"
                 >
                   {/* Same build as the method stages minus the number: options are alternatives, not steps. */}
                   <span aria-hidden className="absolute inset-x-0 top-0 h-1 rounded-t-2xl bg-quant opacity-40 transition-opacity group-hover:opacity-100" />

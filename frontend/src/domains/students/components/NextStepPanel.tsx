@@ -45,7 +45,7 @@ function RequestRow({ icon, title, detail, course, sittings, retake, readOnly }:
             <input type="hidden" name="retake" value={retake ? "1" : "0"} />
             {sittings ? (
               <fieldset className="grid gap-2">
-                <legend className="mb-2 font-mono text-[11px] tracking-[0.2em] text-muted uppercase">Your sitting</legend>
+                <legend className="mb-2 text-xs tracking-[0.2em] text-muted ">Your sitting</legend>
                 <div className="flex flex-wrap gap-2">
                   {sittings.map((s, i) => (
                     <label key={s} className="cursor-pointer">
@@ -77,7 +77,7 @@ function WaitingRow({ course, label }: { course: string; label: string }) {
     <li className={ROW}>
       <Icon icon={Clock} />
       <Text title={label ? `${course} · ${label}` : course} />
-      <span role="status" className="shrink-0 font-mono text-[11px] tracking-wide text-gold uppercase">
+      <span role="status" className="shrink-0 text-xs text-gold ">
         Awaiting approval
       </span>
     </li>
@@ -135,7 +135,7 @@ export function NextStepPanel({ student, steps, results, readOnly }: { student: 
           <li key={e.course} className={ROW}>
             <Icon icon={GraduationCap} />
             <Text title={`${e.course} · ${e.label}`} />
-            <span className="shrink-0 font-mono text-[11px] tracking-wide text-muted uppercase">Paused</span>
+            <span className="shrink-0 text-xs text-muted ">Paused</span>
           </li>
         ))}
         {steps.map((s) =>

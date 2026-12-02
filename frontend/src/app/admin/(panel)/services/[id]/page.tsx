@@ -50,7 +50,7 @@ export default async function ServicePage({ params, searchParams }: PageProps<"/
       <div className="mt-3 flex flex-wrap items-center gap-4">
         <h1 className="text-3xl font-normal tracking-tight italic">{service.name}</h1>
         <span className="font-mono text-sm text-muted">{service.code}</span>
-        {service.archivedAt && <span className="rounded border border-line px-2 py-0.5 font-mono text-[11px] tracking-wider text-muted uppercase">Archived</span>}
+        {service.archivedAt && <span className="rounded border border-line px-2 py-0.5 text-xs text-muted ">Archived</span>}
       </div>
       {notice && (
         <p role="status" className={`mt-4 text-sm ${notice.tone === "ok" ? "text-quant" : "text-gold"}`}>

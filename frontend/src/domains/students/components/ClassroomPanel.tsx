@@ -26,7 +26,7 @@ function OwnClassCard({ c }: { c: PrivateClassroom }) {
           <BoardIcon className="h-7 w-7 text-google-green-light" />
         </span>
         <div className="min-w-0">
-          <p className="font-mono text-[10px] tracking-[0.22em] text-muted uppercase">Google Classroom · just for you</p>
+          <p className=" text-xs tracking-[0.22em] text-muted ">Google Classroom · just for you</p>
           <p className="truncate text-lg font-semibold text-ink">{c.title}</p>
         </div>
       </div>
@@ -67,7 +67,7 @@ export function ClassroomPanel({ classes, own, email, readOnly = false }: { clas
                     <BoardIcon className={`h-7 w-7 ${c.url ? "text-google-green-light" : "text-muted"}`} />
                   </span>
                   <div className="min-w-0">
-                    <p className="font-mono text-[10px] tracking-[0.22em] text-muted uppercase">Google Classroom · course</p>
+                    <p className=" text-xs tracking-[0.22em] text-muted ">Google Classroom · course</p>
                     <p className="truncate text-lg font-semibold text-ink">
                       {c.title}
                       {c.batch && c.batch !== Batches.NOT_SURE && <span className="text-muted"> · {c.batch}</span>}

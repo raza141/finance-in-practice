@@ -11,7 +11,7 @@ import type { TestimonialRecord } from "../types";
 const { LIMITS } = TestimonialContract;
 const FIELD =
   "w-full rounded-md border border-line bg-canvas px-3 py-2 text-sm text-ink outline-none transition-colors focus:border-quant/70";
-const LABEL = "text-[11px] tracking-[0.18em] text-muted uppercase";
+const LABEL = "text-xs tracking-[0.18em] text-muted ";
 
 /** Inline correction of name, role, location and wording, opened from a moderation card. */
 export function TestimonialEditForm({ testimonial }: { testimonial: TestimonialRecord }) {

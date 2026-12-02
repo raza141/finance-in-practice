@@ -35,7 +35,7 @@ export default async function AdminLeadsPage() {
       ) : (
         <div className="mt-8 overflow-x-auto rounded-xl border border-line">
           <table className="w-full text-left text-sm">
-            <thead className="bg-surface font-mono text-xs tracking-wide text-muted uppercase">
+            <thead className="bg-surface text-xs text-muted ">
               <tr>
                 <th className="px-4 py-3">Email</th>
                 <th className="px-4 py-3">Resource</th>
@@ -49,7 +49,7 @@ export default async function AdminLeadsPage() {
               {leads.map((lead) => (
                 <tr key={lead.id}>
                   <td className="px-4 py-3">
-                    <a href={`mailto:${lead.email}`} className="text-quant hover:underline">
+                    <a href={`mailto:${lead.email}`} className="text-quant underline decoration-ink/30 underline-offset-4 hover:decoration-current">
                       {lead.email}
                     </a>
                   </td>

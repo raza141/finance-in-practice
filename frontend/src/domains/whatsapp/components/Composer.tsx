@@ -121,7 +121,7 @@ export function Composer({
               type="button"
               onClick={() => change(new Set([...selected, ...shown.map((s) => s.id)]))}
               disabled={shown.length === 0}
-              className="text-quant hover:underline disabled:opacity-50"
+              className="text-quant underline decoration-ink/30 underline-offset-4 hover:decoration-current disabled:opacity-50"
             >
               Select all shown ({shown.length})
             </button>

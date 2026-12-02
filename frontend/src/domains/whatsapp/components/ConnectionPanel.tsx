@@ -123,7 +123,7 @@ export async function ConnectionPanel({ link, optedOut }: { link: WhatsAppLink; 
             {optedOut.map((c, i) => (
               <span key={c.id}>
                 {i > 0 && ", "}
-                <Link href={`/admin/clients/${c.id}`} className="text-quant hover:underline">
+                <Link href={`/admin/clients/${c.id}`} className="text-quant underline decoration-ink/30 underline-offset-4 hover:decoration-current">
                   {c.name}
                 </Link>
               </span>

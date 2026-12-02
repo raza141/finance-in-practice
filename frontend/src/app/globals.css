@@ -4,7 +4,8 @@
  * Design tokens (Tailwind v4: utilities are generated from @theme)
  *   bg-canvas / bg-surface / text-ink / text-muted / text-gold / border-quant
  * Locked: docs/brand.md is the rule book, and brand.test.ts fails on colours or fonts outside it.
- * Gold is reserved for revenue actions (book, enrol). Cyan marks quant/technical.
+ * Three colours, 60/30/10: navy (canvas, surface, line), white (ink, muted), gold (money and commitment).
+ * `quant` keeps its job (go and do: links, Join, focus) and is white, so no fourth colour.
  * ------------------------------------------------------------------------- */
 @theme {
   --color-canvas: #0b1120;
@@ -13,9 +14,9 @@
   --color-line: #24304a;
   --color-gold: #d4af37;
   --color-gold-bright: #e6c65a;
-  --color-quant: #22d3ee;
-  --color-quant-bright: #67e8f9;
-  --color-quant-soft: #cffafe;
+  --color-quant: #f8fafc;
+  --color-quant-bright: #ffffff;
+  --color-quant-soft: #f8fafc;
   --color-ink: #f8fafc;
   --color-muted: #aab6c8;
   /* Always navy, in both themes: the chip the light logo sits on in the portal's light theme. */
@@ -32,14 +33,31 @@
   --color-code: #22272e;
   /* Raised buttons: top light, bottom edge, contact shadow, a glow in the button's own colour. */
   --shadow-bevel-gold: inset 0 1px 0 #ffffff2e, inset 0 -2px 0 #0000001f, 0 1px 2px #0006, 0 8px 30px -8px #d4af3780;
-  --shadow-bevel-quant: inset 0 1px 0 #ffffff59, inset 0 -2px 0 #0003, 0 1px 2px #0006, 0 8px 24px -6px #22d3ee80;
+  --shadow-bevel-quant: inset 0 1px 0 #ffffff59, inset 0 -2px 0 #0003, 0 1px 2px #0006, 0 8px 24px -8px #f8fafc40;
   --shadow-bevel-plain: inset 0 1px 0 #ffffff1f, inset 0 -2px 0 #0003, 0 1px 2px #0006;
   --shadow-bevel-pressed: inset 0 2px 4px #0004;
 
   --animate-pulse-soft: pulse-soft 3s ease-in-out infinite;
 }
 
-/* The portal's light theme (docs/brand.md §3): the same jobs, darker gold and teal so they read on white.
+/* Oxford (docs/brand.md §3): a palette a student can pick for the portal only (/student…), never the website, mocks' light theme wins over it.
+ * Navy 60 / ivory 30 / burgundy-rose 10; the accent is light enough for navy text on buttons and to read as text on navy (4.5:1). */
+html[data-palette="oxford"] {
+  --color-canvas: #0e1628;
+  --color-surface: #162138;
+  --color-surface-raised: #1e2b46;
+  --color-line: #2a3754;
+  --color-gold: #c45a74;
+  --color-gold-bright: #d06f88;
+  --color-quant: #f6f3ee;
+  --color-quant-bright: #ffffff;
+  --color-quant-soft: #f6f3ee;
+  --color-ink: #f6f3ee;
+  --color-muted: #b0b7c6;
+  --shadow-bevel-gold: inset 0 1px 0 #ffffff2e, inset 0 -2px 0 #0000001f, 0 1px 2px #0006, 0 8px 30px -8px #c45a7480;
+}
+
+/* The portal's light theme (docs/brand.md §3): the same jobs, darker gold, and navy where dark uses white.
  * Set on <html> by PortalTheme, only on mock and topic-test pages (/student/mocks/…); everything else stays dark. */
 @custom-variant light (&:where([data-theme="light"], [data-theme="light"] *));
 
@@ -51,9 +69,9 @@ html[data-theme="light"] {
   --color-line: #c3ccd9;
   --color-gold: #7a5d00;
   --color-gold-bright: #8f6d00;
-  --color-quant: #0e7490;
-  --color-quant-bright: #0891b2;
-  --color-quant-soft: #155e75;
+  --color-quant: #0b1120;
+  --color-quant-bright: #1c2740;
+  --color-quant-soft: #0b1120;
   --color-ink: #0b1120;
   --color-muted: #475569;
   /* State hues: components write the dark theme's light shade; on light it becomes the dark shade (docs/brand.md §3). */
@@ -72,9 +90,10 @@ html[data-theme="light"] {
 
 /* Font families come from next/font CSS variables set on <html>. */
 @theme inline {
-  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
-  --font-serif: var(--font-merriweather), ui-serif, Georgia, serif;
-  --font-mono: var(--font-jetbrains-mono), ui-monospace, SFMono-Regular, Menlo, monospace;
+  --font-sans: var(--font-source-sans), ui-sans-serif, system-ui, sans-serif;
+  --font-serif: var(--font-source-serif), ui-serif, Georgia, serif;
+  /* No third family: `font-mono` is the sans with aligned figures (tabular-data adds tnum). */
+  --font-mono: var(--font-source-sans), ui-sans-serif, system-ui, sans-serif;
 }
 
 /* Full-width page container: stretches edge to edge with fluid gutters,
@@ -86,8 +105,7 @@ html[data-theme="light"] {
   padding-inline: clamp(1rem, 4vw, 5rem);
 }
 
-/* Financial figures (metrics, fees, dates, order book): terminal mono with
- * tabular digits so columns align. Prose keeps proportional numerals. */
+/* Financial figures (metrics, fees, dates, timers): tabular digits so columns align. Prose keeps proportional numerals. */
 @utility tabular-data {
   font-family: var(--font-mono);
   font-variant-numeric: tabular-nums;
@@ -188,10 +206,8 @@ html[data-theme="light"] {
   body {
     @apply bg-canvas text-ink font-sans antialiased;
 
-    /* Mathematical grid: 8px minor / 40px major lines plus a soft cyan glow up top. */
-    background-image:
-      radial-gradient(ellipse 80% 50% at 70% -10%, rgb(34 211 238 / 0.10), transparent 60%),
-      var(--grid-lines);
+    /* Mathematical grid: 8px minor / 40px major lines, no glow. */
+    background-image: var(--grid-lines);
     background-attachment: fixed;
   }
 
@@ -200,8 +216,7 @@ html[data-theme="light"] {
     background-image: none;
   }
 
-  /* Type system: serif display headings (h1, h2), Inter for everything else,
-   * terminal mono only for figures (tabular-data) and small data labels. */
+  /* Type system: Source Serif 4 for titles (h1, h2), Source Sans 3 for everything else; figures use tabular digits. */
   h1,
   h2 {
     @apply font-serif text-ink;
@@ -222,7 +237,7 @@ html[data-theme="light"] {
   }
 
   ::selection {
-    background: rgb(34 211 238 / 0.3);
+    background: color-mix(in oklab, var(--color-gold) 40%, transparent);
   }
 }
 
@@ -302,7 +317,7 @@ html:not([data-admin-sidebar-hidden]) .admin-sidebar-show {
   background-image: var(--grid-lines);
 }
 
-/* The student portal's bar and tabs: a thin cyan-gold line sliding along the bottom edge, so they stand apart from the grid below.
+/* The student portal's bar and tabs: a thin white-gold line sliding along the bottom edge, so they stand apart from the grid below.
    One 1px strip repainted, nothing else; still for reduced motion. */
 @keyframes nav-line {
   to {

@@ -29,7 +29,7 @@ export default async function WeeklyEmailPage({ searchParams }: { searchParams: 
             </form>
           </>
         )}
-        <Link href="/student" className="mt-6 inline-block text-sm text-quant hover:underline">
+        <Link href="/student" className="mt-6 inline-block text-sm text-quant underline decoration-ink/30 underline-offset-4 hover:decoration-current">
           Go to the student portal
         </Link>
       </div>

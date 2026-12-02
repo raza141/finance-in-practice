@@ -17,7 +17,7 @@ import { StudentApiClient } from "../services/StudentApiClient";
 const FIELD =
   "h-11 w-full rounded-btn border border-ink/10 bg-canvas/60 px-3.5 text-base text-ink outline-none transition-colors duration-200 placeholder:text-muted/50 focus:border-quant/70 focus-visible:ring-2 focus-visible:ring-quant/40 disabled:opacity-60 sm:text-sm";
 const SUBMIT = "inline-flex h-12 w-full items-center justify-center rounded-btn px-6 text-[15px] font-semibold disabled:opacity-50";
-const LABEL = "font-mono text-[11px] tracking-[0.22em] text-muted uppercase";
+const LABEL = " text-xs tracking-[0.22em] text-muted ";
 const client = new StudentApiClient();
 const { OTHER, EXTRA, UPCOMING, LIMITS } = RegistrationContract;
 
@@ -244,7 +244,7 @@ export function JoinForm({
                   </label>
                 ))}
               </div>
-              <a href="/pricing" className="text-xs text-quant underline-offset-2 hover:underline">
+              <a href="/pricing" className="text-xs text-quant underline-offset-2 underline decoration-ink/30 hover:decoration-current">
                 Compare packages
               </a>
             </fieldset>
@@ -253,7 +253,7 @@ export function JoinForm({
             <input name="acceptTerms" type="checkbox" value="yes" required className="mt-0.5 h-4 w-4 shrink-0 accent-[var(--color-quant)]" />
             <span className="text-pretty">
               I agree to the{" "}
-              <a href="/terms" target="_blank" rel="noreferrer" className="text-quant underline-offset-2 hover:underline">
+              <a href="/terms" target="_blank" rel="noreferrer" className="text-quant underline-offset-2 underline decoration-ink/30 hover:decoration-current">
                 terms and conditions
               </a>
               {offered.some((p) => p.id === packageId) ? " and want to book this package." : "."}

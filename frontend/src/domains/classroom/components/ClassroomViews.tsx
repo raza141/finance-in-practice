@@ -12,7 +12,7 @@ import type { ClassItem, StudentFeed } from "../types";
 export type FeedResult = { status: "off" } | { status: "error" } | { status: "ok"; feed: StudentFeed };
 
 const CARD = "rounded-3xl border border-white/10 bg-canvas/70 p-6 backdrop-blur-md sm:p-8";
-const LABEL = "font-mono text-[11px] tracking-[0.22em] text-muted uppercase";
+const LABEL = " text-xs tracking-[0.22em] text-muted ";
 const TARGET = siteConfig.classroom.targetPct;
 const KIND: Record<ClassItem["kind"], string> = { quiz: "Quiz", assignment: "Assignment", question: "Question", material: "Material", announcement: "Announcement" };
 const KIND_TONE: Record<ClassItem["kind"], string> = {
@@ -52,7 +52,7 @@ function Item({ item, fresh }: { item: ClassItem; fresh: boolean }) {
   return (
     <li className="grid gap-2 py-4">
       <div className="flex flex-wrap items-center gap-2">
-        <span className={`rounded-md border px-2 py-0.5 font-mono text-[10px] tracking-[0.15em] uppercase ${KIND_TONE[item.kind]}`}>{KIND[item.kind]}</span>
+        <span className={`rounded-md border px-2 py-0.5 text-xs tracking-[0.15em] ${KIND_TONE[item.kind]}`}>{KIND[item.kind]}</span>
         {fresh && <span className="rounded-full bg-gold px-2 py-0.5 text-[10px] font-bold text-canvas uppercase">New</span>}
         <Status item={item} />
       </div>
@@ -182,10 +182,10 @@ function Chart({ scores, W, className }: { scores: Score[]; W: number; className
       <text x={W - pad.r} y={12} textAnchor="end" fontSize="11" fill="rgb(212 175 55)">
         Target {TARGET}%
       </text>
-      <path d={line} fill="none" stroke="rgb(34 211 238)" strokeWidth="2.5" strokeLinejoin="round" />
+      <path d={line} fill="none" stroke="rgb(248 250 252)" strokeWidth="2.5" strokeLinejoin="round" />
       {scores.map((m, i) => (
         <g key={m.id}>
-          <circle cx={x(i)} cy={y(m.pct)} r="5" fill={m.pct < TARGET ? "rgb(212 175 55)" : "rgb(34 211 238)"} />
+          <circle cx={x(i)} cy={y(m.pct)} r="5" fill={m.pct < TARGET ? "rgb(212 175 55)" : "rgb(248 250 252)"} />
           <text x={x(i)} y={y(m.pct) - 10} textAnchor="middle" fontSize="11" fill="rgb(226 232 240)">
             {m.pct}%
           </text>

@@ -12,7 +12,7 @@ export interface BookingTrack {
 /** What the visitor has picked so far, for the live summary beside the widget. */
 export interface BookingSelection {
   course: string | null;
-  /** e.g. "THU OCT 15" */
+  /** e.g. "Thu 15 Oct" */
   date: string | null;
   /** e.g. "14:00 GST" */
   time: string | null;

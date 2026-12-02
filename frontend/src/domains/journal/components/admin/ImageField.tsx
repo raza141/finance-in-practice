@@ -25,7 +25,7 @@ export function ImageField({ url, onChange, label = "Image" }: { url: string; on
 
   return (
     <div>
-      <span className="text-[11px] tracking-[0.22em] text-muted uppercase">{label}</span>
+      <span className="text-xs tracking-[0.22em] text-muted ">{label}</span>
       <div className="mt-2 flex items-start gap-3">
         {url && (
           // eslint-disable-next-line @next/next/no-img-element -- admin thumbnail
@@ -39,7 +39,7 @@ export function ImageField({ url, onChange, label = "Image" }: { url: string; on
             placeholder="https://… or upload"
             className={`${FIELD} mt-0 text-sm`}
           />
-          <label className="inline-flex cursor-pointer items-center gap-2 text-xs text-quant hover:underline">
+          <label className="inline-flex cursor-pointer items-center gap-2 text-xs text-quant underline decoration-ink/30 underline-offset-4 hover:decoration-current">
             <input
               type="file"
               accept="image/jpeg,image/png,image/webp,image/avif"

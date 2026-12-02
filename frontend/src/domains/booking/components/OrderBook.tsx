@@ -30,17 +30,16 @@ export function OrderBook({ day, selected, zoneLabel, onSelect }: OrderBookProps
     <div className="tabular-data mt-5 rounded-lg border border-line bg-canvas/70 font-mono text-sm">
         <div className="flex items-center justify-between border-b border-line px-4 py-2.5 text-xs tracking-wider">
           <span className="text-ink">
-            OPEN TIMES <span className="text-muted">· {TerminalFormat.weekday(day.date)}{" "}
+            Open times <span className="text-muted">· {TerminalFormat.weekday(day.date)}{" "}
             {TerminalFormat.date(day.date)}</span>
           </span>
           <span className="text-muted">{TerminalFormat.slots(day.slots.length)}</span>
         </div>
 
-        <div className="grid grid-cols-[3.5rem_1fr_4rem_5.5rem] gap-2 px-4 py-2 text-xs tracking-wider text-muted">
-          <span>SIDE</span>
-          <span>TIME ({zoneLabel})</span>
-          <span>SIZE</span>
-          <span className="text-right">STATUS</span>
+        <div className="grid grid-cols-[1fr_4rem_5.5rem] gap-2 px-4 py-2 text-xs tracking-wider text-muted">
+          <span>Time ({zoneLabel})</span>
+          <span>Length</span>
+          <span className="text-right">Status</span>
         </div>
 
         <div
@@ -60,19 +59,18 @@ export function OrderBook({ day, selected, zoneLabel, onSelect }: OrderBookProps
                 aria-checked={active}
                 data-book-row
                 onClick={() => onSelect(slot)}
-                className={`grid w-full grid-cols-[3.5rem_1fr_4rem_5.5rem] items-center gap-2 border-l-2 px-4 py-2 text-left transition-colors ${
+                className={`grid w-full grid-cols-[1fr_4rem_5.5rem] items-center gap-2 border-l-2 px-4 py-2 text-left transition-colors ${
                   active
                     ? "border-gold bg-surface-raised text-ink"
                     : "border-transparent text-ink/85 hover:bg-surface-raised"
                 }`}
               >
-                <span className={slot.side === "BID" ? "text-quant" : "text-muted"}>{slot.side}</span>
                 <span className="text-sm">
                   {slot.label} <span className="text-muted">{zoneLabel}</span>
                 </span>
                 <span className="text-muted">{slot.durationMinutes}m</span>
                 <span className={`text-right ${active ? "text-gold" : "text-muted"}`}>
-                  {active ? "● LOCKED" : "OPEN"}
+                  {active ? "Selected" : "Open"}
                 </span>
               </button>
             );

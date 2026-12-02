@@ -60,7 +60,7 @@ export function FaqSection() {
               <div className="max-w-[65ch] pb-5 leading-relaxed text-muted">
                 <p>{f.answer}</p>
                 {f.link && (
-                  <Link href={f.link.href} className="mt-2 inline-block text-quant underline-offset-4 hover:underline">
+                  <Link href={f.link.href} className="mt-2 inline-block text-quant underline-offset-4 underline decoration-ink/30 hover:decoration-current">
                     {f.link.label}
                   </Link>
                 )}

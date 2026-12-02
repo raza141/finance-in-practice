@@ -485,7 +485,7 @@ function Documents({ documents }: { documents: ClientDocument[] | null }) {
                   </span>
                 )}
                 {d.token && (
-                  <a href={`/invoice/${d.token}`} target="_blank" rel="noreferrer" className="text-quant hover:underline">
+                  <a href={`/invoice/${d.token}`} target="_blank" rel="noreferrer" className="text-quant underline decoration-ink/30 underline-offset-4 hover:decoration-current">
                     View
                   </a>
                 )}

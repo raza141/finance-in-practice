@@ -100,7 +100,7 @@ export default async function MockActivityPage({ searchParams }: PageProps<"/adm
                 <ul className="mt-3 divide-y divide-line text-sm">
                   {nobody.map((m) => (
                     <li key={m.id} className="flex items-center gap-3 py-2">
-                      <Link href={`/admin/mocks/${m.id}`} className="flex-1 text-quant hover:underline">
+                      <Link href={`/admin/mocks/${m.id}`} className="flex-1 text-quant underline decoration-ink/30 underline-offset-4 hover:decoration-current">
                         {m.title}
                       </Link>
                       <form action={setMockPublished}>
@@ -157,7 +157,7 @@ function Attempts({ rows, now, empty }: { rows: MockActivityRow[]; now: Date; em
             <Td mono>{a.score === null ? "–" : `${a.score}/${a.total} · ${Math.round((a.score / Math.max(a.total, 1)) * 100)}%`}</Td>
             <Td>
               <span className="flex items-center justify-end gap-3">
-                <Link href={`/admin/clients/${a.clientId}/mocks/${a.attemptId}`} className="text-xs text-quant hover:underline">
+                <Link href={`/admin/clients/${a.clientId}/mocks/${a.attemptId}`} className="text-xs text-quant underline decoration-ink/30 underline-offset-4 hover:decoration-current">
                   Review →
                 </Link>
                 {a.status === "in_progress" && (
@@ -247,7 +247,7 @@ function Td({ children, mono = false }: { children?: ReactNode; mono?: boolean }
 
 function ClientLink({ id, name }: { id: string; name: string }) {
   return (
-    <Link href={`/admin/clients/${id}#mocks`} className="text-quant hover:underline">
+    <Link href={`/admin/clients/${id}#mocks`} className="text-quant underline decoration-ink/30 underline-offset-4 hover:decoration-current">
       {name}
     </Link>
   );

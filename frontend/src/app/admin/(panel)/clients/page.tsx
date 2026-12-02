@@ -98,7 +98,7 @@ export default async function AdminClientsPage({ searchParams }: { searchParams:
       ) : shown.length === 0 ? (
         <p className="mt-8 text-sm text-muted">
           No client matches &ldquo;{search}&rdquo;.{" "}
-          <Link href="/admin/clients" className="text-quant hover:underline">
+          <Link href="/admin/clients" className="text-quant underline decoration-ink/30 underline-offset-4 hover:decoration-current">
             Show all
           </Link>
         </p>

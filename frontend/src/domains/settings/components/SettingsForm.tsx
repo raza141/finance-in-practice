@@ -100,7 +100,7 @@ export function SettingsForm({ settings }: { settings: BillingSettings }) {
         <fieldset className="grid gap-3 rounded-lg border border-line p-5">
           <legend className="px-1 text-sm text-quant">Billing units</legend>
           <p className="-mt-1 text-xs text-muted">The word printed after a quantity (“2 sessions”), the price prefilled when a line uses it, and its layout. Milestones are consultancy only.</p>
-          <div className="hidden grid-cols-[8rem_1fr_9rem_10rem] gap-3 text-[11px] tracking-[0.18em] text-muted uppercase sm:grid">
+          <div className="hidden grid-cols-[8rem_1fr_9rem_10rem] gap-3 text-xs tracking-[0.18em] text-muted sm:grid">
             <span>Basis</span>
             <span>Printed as</span>
             <span>Default rate</span>
@@ -154,7 +154,7 @@ export function SettingsForm({ settings }: { settings: BillingSettings }) {
 
         <p className="text-xs text-muted">
           WhatsApp wording (sessions, invoices, mocks, Classroom posts) is edited on the{" "}
-          <Link href="/admin/whatsapp" className="text-quant hover:underline">
+          <Link href="/admin/whatsapp" className="text-quant underline decoration-ink/30 underline-offset-4 hover:decoration-current">
             WhatsApp page
           </Link>
           .

@@ -467,7 +467,7 @@ export default async function ClientPage({ params, searchParams }: PageProps<"/a
         {services.length === 0 ? (
           <p className="mt-4 text-sm text-muted">
             Add services first under{" "}
-            <Link href="/admin/services" className="text-quant hover:underline">
+            <Link href="/admin/services" className="text-quant underline decoration-ink/30 underline-offset-4 hover:decoration-current">
               Services
             </Link>
             .
@@ -579,7 +579,7 @@ export default async function ClientPage({ params, searchParams }: PageProps<"/a
         <div className="overflow-x-auto">
           <table className="w-full min-w-[600px] text-sm">
             <thead>
-              <tr className="border-b border-line text-left text-[11px] tracking-[0.18em] text-muted uppercase">
+              <tr className="border-b border-line text-left text-xs tracking-[0.18em] text-muted ">
                 <th className="py-2 pr-4 font-normal">Date</th>
                 <th className="py-2 pr-4 font-normal">Item</th>
                 <th className="py-2 pr-4 text-right font-normal">Debit</th>
@@ -593,7 +593,7 @@ export default async function ClientPage({ params, searchParams }: PageProps<"/a
                   <td className="py-2 pr-4 text-muted">{InvoiceEmails.day(row.date)}</td>
                   <td className="py-2 pr-4">
                     {LEDGER_KIND[row.kind]}{" "}
-                    <Link href={`/admin/invoices/${row.documentId}`} className="font-mono text-quant hover:underline">
+                    <Link href={`/admin/invoices/${row.documentId}`} className="font-mono text-quant underline decoration-ink/30 underline-offset-4 hover:decoration-current">
                       {row.number}
                     </Link>
                   </td>
@@ -616,7 +616,7 @@ export default async function ClientPage({ params, searchParams }: PageProps<"/a
         <ul className="divide-y divide-line rounded-lg border border-line text-sm">
           {invoices.map((invoice) => (
             <li key={invoice.id} className="flex flex-wrap items-center gap-x-4 gap-y-1 px-4 py-2.5">
-              <Link href={`/admin/invoices/${invoice.id}`} className="font-mono text-quant hover:underline">
+              <Link href={`/admin/invoices/${invoice.id}`} className="font-mono text-quant underline decoration-ink/30 underline-offset-4 hover:decoration-current">
                 {invoice.number ?? "Draft"}
               </Link>
               <span className="text-muted">{SettingsContract.DOCUMENT_TYPES[invoice.docType]}</span>
@@ -652,7 +652,7 @@ export default async function ClientPage({ params, searchParams }: PageProps<"/a
                     <span className="font-mono tabular-nums">
                       {a.score}/{a.total} <span className="text-muted">({MockGrader.percent(a.score, a.total)}%)</span>
                     </span>
-                    <Link href={`/admin/clients/${client.id}/mocks/${a.id}`} className="text-quant hover:underline">
+                    <Link href={`/admin/clients/${client.id}/mocks/${a.id}`} className="text-quant underline decoration-ink/30 underline-offset-4 hover:decoration-current">
                       Review
                     </Link>
                   </>
@@ -715,7 +715,7 @@ export default async function ClientPage({ params, searchParams }: PageProps<"/a
         <form action={previewWeeklyEmail} className="mt-3 text-sm">
           <input type="hidden" name="clientId" value={client.id} />
           <span className="text-muted">Sunday &ldquo;week in class&rdquo; email: </span>
-          <PendingButton pendingLabel="Sending…" className="text-quant hover:underline">
+          <PendingButton pendingLabel="Sending…" className="text-quant underline decoration-ink/30 underline-offset-4 hover:decoration-current">
             Email me a preview
           </PendingButton>
         </form>
@@ -730,7 +730,7 @@ export default async function ClientPage({ params, searchParams }: PageProps<"/a
             {privateClasses.map((c) => (
               <li key={c.id} className="flex flex-wrap items-center gap-x-4 gap-y-1 py-2.5">
                 <span className="min-w-0 flex-1">
-                  <a href={c.url} target="_blank" rel="noreferrer" className="text-quant hover:underline">
+                  <a href={c.url} target="_blank" rel="noreferrer" className="text-quant underline decoration-ink/30 underline-offset-4 hover:decoration-current">
                     {c.title}
                   </a>
                   {c.note && <span className="block text-xs text-muted">{c.note}</span>}

@@ -12,8 +12,8 @@ The brand is enforced, not just written down. `frontend/src/core/brand.test.ts` 
 
 - a class uses a hex value (`bg-[#…]`) instead of a token;
 - a Tailwind hue is used that has no job here (only red, emerald, violet, indigo, slate; the admin schedule's per-course colours are the one exception);
-- a font is loaded or set anywhere but the root layout (Inter, Merriweather, JetBrains Mono);
-- a core token changes value: canvas #0b1120, surface #151e32, line #24304a, gold #d4af37, quant #22d3ee, ink #f8fafc, muted #aab6c8.
+- a font is loaded or set anywhere but the root layout (Source Serif 4, Source Sans 3), or a third family appears;
+- a core token changes value: canvas #0b1120, surface #151e32, line #24304a, gold #d4af37, quant #f8fafc, ink #f8fafc, muted #aab6c8; and the light and Oxford palettes' key values.
 
 Screens that copy another product's look on purpose (the Google review card, the WhatsApp chat preview, the Google result preview) are listed in the test as exceptions.
 
@@ -44,17 +44,21 @@ Screens that copy another product's look on purpose (the Google review card, the
 | `ink` | #f8fafc | Body text, headings | |
 | `muted` | #aab6c8 | Secondary text (still 4.5:1 on canvas) | Long paragraphs |
 | `gold` | #d4af37 | **Money and commitment**: Book, Enrol, Pay, Accept; the active tab and page switch; exam day; overdue (dashed); counts that need action; a "Building" module in the study log | Decoration, links |
-| `quant` (cyan) | #22d3ee | **Go and do**: links, Join session, focus rings, sessions in the calendar | Prices, warnings |
+| `quant` (white) | #f8fafc | **Go and do**: links (underlined), Join session, focus rings, sessions in the calendar. Same white as `ink`; the token keeps the job | Prices, warnings |
 | red-300 | | Cancel, sign out, errors; a weak module in the study log (with gold = building, emerald = strong) | Anything reversible |
-| `quant-bright` / `quant-soft` | #67e8f9 / #cffafe | Top of the cyan button; text on cyan chips | |
+| `quant-bright` / `quant-soft` | #ffffff / #f8fafc | Top of the white button; text on light chips | |
 | `google-green` (+ `-dark`, `-light`) | #1e8e3e | Opens Google Classroom (their brand, so students recognise it) | Anything else |
 | `linkedin` (+ `-dark`) | #0a66c2 | Follow us on LinkedIn, share | Anything else |
 | `whatsapp` (+ `-dark`) | #25d366 | WhatsApp chat and share | Anything else |
 | `code` | #22272e | Code blocks | Anything else |
 
+**Three colours, 60 / 30 / 10 (Dec 2026).** Navy is 60%: the page, cards and borders (`canvas`, `surface`, `surface-raised`, `line` are its shades). White is 30%: all text and the quiet and "go" buttons (`muted` is its grey shade). Gold is 10%: one primary button per screen, the active tab, exam day, counts that need action. Cyan is retired. Red and emerald are signals (error, correct), not brand colours; Google, LinkedIn and WhatsApp keep their own colours on their own buttons.
+
 **One gold.** Gold is always #d4af37 at full strength: buttons, the selected page switch, badges, overdue topics. No second gold (no amber or yellow), and no faded gold for states: a disabled gold button turns neutral grey (`globals.css` does this for every gold button). `gold-bright` exists only as the hover state.
 
-**Light theme values** (mocks only, same jobs): canvas #e8ecf2, surface #f4f6f9, surface-raised #dde3ec, line #c3ccd9, ink #0b1120, muted #475569, gold #7a5d00 (hover #8f6d00), quant teal #0e7490 (top #0891b2, chip text #155e75). A soft grey-blue, not pure white, so cards and borders still separate. Gold and cyan go darker so they read on it; it's still one gold per theme. The state hues swap to their dark shades in light (emerald-200/300/400 → 800/700/600, red 200/300/400 → 800/700/600, violet and indigo 100/400 → 900/600), set once in `globals.css`, so a picked answer, "Sure", right/wrong and calendar dots stay readable on light; components keep writing the dark-theme shade.
+**Light theme values** (mocks only, same jobs): canvas #e8ecf2, surface #f4f6f9, surface-raised #dde3ec, line #c3ccd9, ink #0b1120, muted #475569, gold #7a5d00 (hover #8f6d00), quant navy #0b1120 (top #1c2740). A soft grey-blue, not pure white, so cards and borders still separate. Gold goes darker and the go-and-do colour turns navy so they read on it; it's still one gold per theme. The state hues swap to their dark shades in light (emerald-200/300/400 → 800/700/600, red 200/300/400 → 800/700/600, violet and indigo 100/400 → 900/600), set once in `globals.css`, so a picked answer, "Sure", right/wrong and calendar dots stay readable on light; components keep writing the dark-theme shade.
+
+**Oxford palette (student portal only, the student's choice).** In the Me menu a student can switch the portal to Oxford: canvas #0e1628, surface #162138, surface-raised #1e2b46, line #2a3754, ink #f6f3ee, muted #b0b7c6, and burgundy-rose #c45a74 (hover #d06f88) in gold's place, light enough for navy text on buttons and 4.5:1 as text on navy. Same jobs, same 60/30/10. It applies under `/student` only (`html[data-palette="oxford"]`, `PortalTheme.tsx`), is saved on the device, and never reaches the website, emails or admin. The mocks' light theme wins over it.
 
 Colour never carries meaning alone: overdue is dashed **and** gold, done is ticked **and** dimmed.
 
@@ -62,16 +66,16 @@ Colour never carries meaning alone: overdue is dashed **and** gold, done is tick
 
 | Role | Font | Use |
 |---|---|---|
-| Headings | Merriweather italic, normal weight | Page and card titles ("Your study plan") |
-| Body and UI | Inter | Everything else, 16px base on phones |
-| Labels and data | JetBrains Mono, uppercase, wide tracking, 11px | Card labels ("NEXT SESSION"), figures, buttons in the portal; portal tab labels at 10px |
+| Headings | Source Serif 4, semibold (italic allowed for a page's one display title) | Page and card titles ("Your study plan") |
+| Body and UI | Source Sans 3 | Everything else, 16px base on phones |
+| Figures | Source Sans 3 with tabular digits (`tabular-data`, `tabular-nums`) | Timers, money, scores, question numbers |
 
 Scale: 12 / 14 / 16 / 20 / 24 / 30. Numbers that change (timers, money, scores) use tabular figures.
 
-**Three families, never a fourth.** Large product teams settle on one workhorse sans for reading plus at most one display face and one monospace (Apple: SF Pro, New York, SF Mono; GitHub: Mona Sans and a mono; Stripe: one sans and a mono). Two is the norm, three the ceiling. Ours are fixed: Merriweather, Inter, JetBrains Mono, loaded once in the root layout (`brand.test.ts` fails on any other).
+**Two families, one design (Dec 2026).** Source Serif 4 and Source Sans 3 were drawn as a pair, so titles and text always match. No monospace: the old mono labels were a big part of a generated, terminal look. `font-mono` still exists in class names but now maps to Source Sans 3; new code writes `font-sans` with `tabular-nums` for figures. Both load once in the root layout (`brand.test.ts` fails on any other, or on a third).
 
-- **Reading text is Inter, always**: mock questions, answer options, explanations, body copy. Monospace is never used for sentences a student has to read and parse; fixed-width letters slow reading of long text.
-- **Mono is for short, scannable things**: question numbers, the timer, labels ("SCRATCHPAD"), figures, the scratchpad itself (formulas line up), portal buttons.
+- **Reading text is Source Sans 3, always**: mock questions, answer options, explanations, body copy.
+- **Labels are sentence case**: "Next session", not "NEXT SESSION"; no wide-tracked capitals above headings.
 - **Serif only for titles**: one per card or page, never inside a question.
 - Weight carries hierarchy, not new fonts: 400 body, 600 labels/buttons, 700 only for numbers that matter (score, timer).
 
@@ -82,8 +86,8 @@ Shared classes: `frontend/src/core/components/ui/buttonStyles.ts` and `frontend/
 | Kind | Look | When |
 |---|---|---|
 | Primary | Raised gold (`RAISED_GOLD`, `BOOK_BUTTON`) | The one money or commitment action on the screen |
-| Do now | Raised solid cyan (`RAISED_QUANT`, `JOIN_BUTTON`) | Join a live session, start a mock |
-| Secondary | Dark with cyan outline (`RAISED_PLAIN`, `BUTTON`) | Open, view, change |
+| Do now | Raised solid white (`RAISED_QUANT`, `JOIN_BUTTON`) | Join a live session, start a mock |
+| Secondary | Dark with a light outline (`RAISED_PLAIN`, `BUTTON`) | Open, view, change |
 | Quiet | Text only, muted | Cancel, Not now, Keep it |
 | Destructive | Text, red on hover, behind a confirm | Cancel a session, sign out |
 
@@ -115,7 +119,7 @@ Keep the raised bevel, the glow and the tilt: they are part of the brand. No arr
 
 - **Bar**: one sticky bar, 64px. Logo left, main navigation centre on wide screens, account right ("Me" menu: name, account pages, sign out). No second bar under it.
 - **Phones and tablets (< 1024px)**: main navigation becomes a bottom tab bar, at most 5 items, icon over label, the active one gold. Content leaves room for it.
-- **Tab labels** (bar and bottom bar): one short word under a 22px icon (Home, Sessions, Plan, Mocks, Class), JetBrains Mono 10px uppercase with light tracking, so they sit quiet like Instagram's icons but a new student still knows what each one is.
+- **Tab labels** (bar and bottom bar): one short word under a 22px icon (Home, Sessions, Plan, Mocks, Class), Source Sans 3, 11px, so they sit quiet like Instagram's icons but a new student still knows what each one is.
 - **A tab with several pages** (Sessions: Book a session, My sessions; Mocks: Mock exams, Progress, Mistakes notebook, Topic drill) opens a small menu in the bar on wide screens. From tablets up (768px, md) the page also shows a pill switch at the top, every page visible at once.
 - **Phones (< 768px) never get a pill switch or any sideways-scrolling row of tabs.** The tab opens on its first page; under that page's content, a "More in …" list shows the tab's other pages as rows (Lucide icon, name, one-line hint, chevron), close to the thumb. Every other page starts with one "‹ Sessions" / "‹ Mocks" link back; tapping the tab in the bottom bar does the same. Pattern from Duolingo's Practice hub and Apple's guidance (no overflow tabs, no hidden pages).
 - **Nothing on a phone scrolls sideways.** Long labels wrap or get shorter ("Resume retake", not "Resume mistakes retake"); the portal's page column is clamped to the screen.
@@ -133,13 +137,13 @@ Keep the raised bevel, the glow and the tilt: they are part of the brand. No arr
 
 - 150–200ms for hover and press, 300ms for panels. Ease out on entry.
 - No decoration that carries no information: no glow blobs, pulsing or pinging dots, gradient washes, scrambling titles or animated backgrounds behind text pages. The home hero shows the real mock exam screen, not a 3D scene.
-- Three light touches, all CSS (no animation library): a cyan spotlight under the cursor on cards you pick or buy (`SpotlightCard`), one gold light circling the hero's Book button only (`.star-border`), and figures that count up once: scores on the mock results (`CountUp`, CSS) and the headline figures on Hours & payments (`CountUpText`, when the tab opens). Nothing moves inside a mock exam.
+- Three light touches, all CSS (no animation library): a faint white spotlight under the cursor on cards you pick or buy (`SpotlightCard`), one gold light circling the hero's Book button only (`.star-border`), and figures that count up once: scores on the mock results (`CountUp`, CSS) and the headline figures on Hours & payments (`CountUpText`, when the tab opens). Nothing moves inside a mock exam.
 - Everything respects `prefers-reduced-motion`.
 
 ## 9. Accessibility (non-negotiable)
 
 - Text contrast 4.5:1, icons and borders 3:1.
-- Visible cyan focus ring on every control; keyboard reaches everything; drag always has a button alternative.
+- Visible white focus ring on every control; keyboard reaches everything; drag always has a button alternative.
 - Touch targets 44px on phones (24px minimum on desktop).
 - Live changes (saved, booked, moved) are announced with `role="status"`.
 

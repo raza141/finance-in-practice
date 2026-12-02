@@ -29,7 +29,7 @@ export default async function AdminPanelLayout({ children }: { children: React.R
       >
         <div className="flex items-center justify-between p-5 md:block">
           <Link href="/admin" className="block">
-            <span className="block font-mono text-[11px] tracking-[0.3em] text-quant uppercase">FIP</span>
+            <span className="block text-xs tracking-[0.3em] text-quant ">FIP</span>
             <span className="block font-serif text-lg italic">Admin panel</span>
           </Link>
           <form action={logout} className="md:hidden">

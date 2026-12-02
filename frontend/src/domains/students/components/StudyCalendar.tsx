@@ -192,7 +192,7 @@ export function StudyCalendar({
         </div>
         <div className="grid grid-cols-7 gap-px overflow-hidden rounded-2xl border border-line bg-line/70 shadow-[0_20px_60px_-30px_rgb(0_0_0/0.8)]">
           {WEEKDAYS.map((w) => (
-            <div key={w} className="bg-surface px-2.5 py-2 text-[11px] font-medium tracking-wide text-muted uppercase">
+            <div key={w} className="bg-surface px-2.5 py-2 text-xs font-medium text-muted ">
               {w}
             </div>
           ))}
@@ -214,9 +214,9 @@ export function StudyCalendar({
                     const topic = days[from]?.find((x): x is StudyTopic => x.kind === "topic" && x.id === id);
                     if (topic) move(topic, day);
                   }}
-                  className={`grid min-h-28 content-start gap-1 p-1.5 ${opens ? "cursor-pointer hover:outline hover:outline-1 hover:outline-quant/40" : ""} ${day === today ? "bg-quant/[0.07] shadow-[inset_0_0_0_1px_rgb(34_211_238/0.45)]" : inMonth && day >= today ? "bg-canvas" : "bg-canvas/60"}`}
+                  className={`grid min-h-28 content-start gap-1 p-1.5 ${opens ? "cursor-pointer hover:outline hover:outline-1 hover:outline-quant/40" : ""} ${day === today ? "bg-quant/[0.07] shadow-[inset_0_0_0_1px_rgb(248_250_252/0.35)]" : inMonth && day >= today ? "bg-canvas" : "bg-canvas/60"}`}
                 >
-                  <span className={`grid h-6 min-w-6 place-items-center justify-self-start rounded-full px-1 text-xs tabular-nums ${day === today ? "bg-quant font-semibold text-canvas shadow-[0_0_12px_rgb(34_211_238/0.6)]" : inMonth && day >= today ? "text-ink/80" : "text-muted/40"}`}>
+                  <span className={`grid h-6 min-w-6 place-items-center justify-self-start rounded-full px-1 text-xs tabular-nums ${day === today ? "bg-quant font-semibold text-canvas" : inMonth && day >= today ? "text-ink/80" : "text-muted/40"}`}>
                     {Number(day.slice(8))}
                   </span>
                   {list.slice(0, SHOWN).map((item) => (

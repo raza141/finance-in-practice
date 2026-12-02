@@ -28,7 +28,7 @@ export function badgeFor(doc: { docType: DocumentType; status: InvoiceStatus; du
 /** "sent" reads as Issued; a sent quote reads as Sent (its own status list). */
 export function StatusBadge({ status }: { status: Badge }) {
   return (
-    <span className={`rounded border px-2 py-0.5 font-mono text-[10px] tracking-wider uppercase ${STATUS_STYLE[status]}`}>{status === "sent" ? "issued" : status === "quote sent" ? "sent" : status}</span>
+    <span className={`rounded border px-2 py-0.5 text-xs ${STATUS_STYLE[status]}`}>{status === "sent" ? "issued" : status === "quote sent" ? "sent" : status}</span>
   );
 }
 
@@ -55,7 +55,7 @@ export function EmailHistory({ entries }: { entries: readonly EmailLogEntry[] })
       {entries.map((entry) => (
         <li key={entry.id} className="flex flex-wrap items-baseline gap-x-4 gap-y-1 px-4 py-2.5">
           <span className="font-mono text-xs text-muted tabular-nums">{formatDubai(entry.sentAt)}</span>
-          <span className="font-mono text-[10px] tracking-wider text-quant uppercase">{entry.kind}</span>
+          <span className=" text-xs text-quant ">{entry.kind}</span>
           <span className="min-w-0 flex-1 truncate" title={entry.subject}>
             {entry.subject}
           </span>

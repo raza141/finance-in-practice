@@ -30,7 +30,7 @@ export function BookingDesk({ heading }: { heading: ReactNode }) {
           {heading}
           <div className="mt-8 rounded-2xl border border-line bg-surface p-5">
             <div className="flex items-center justify-between">
-              <p className="font-mono text-xs tracking-[0.16em] text-muted uppercase">Your session</p>
+              <p className=" text-xs tracking-[0.16em] text-muted ">Your session</p>
               {selection.booked && <p className="flex items-center gap-1 text-xs font-semibold text-gold">
                   Booked <Check aria-hidden className="size-3.5" />
                 </p>}

@@ -50,7 +50,7 @@ export function AcceptAgreementForm({ agreementId, readOnly }: { agreementId: st
         <input name="acceptTerms" type="checkbox" value="yes" required disabled={readOnly} className="mt-0.5 h-4 w-4 shrink-0 accent-[var(--color-quant)]" />
         <span>
           I agree to this arrangement and the{" "}
-          <a href="/terms" target="_blank" rel="noreferrer" className="text-quant underline-offset-2 hover:underline">
+          <a href="/terms" target="_blank" rel="noreferrer" className="text-quant underline-offset-2 underline decoration-ink/30 hover:decoration-current">
             terms and conditions
           </a>
           .

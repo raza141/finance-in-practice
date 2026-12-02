@@ -23,7 +23,7 @@ export default async function EditInstructorPage({ params }: PageProps<"/admin/i
       <div className="mt-3 flex flex-wrap items-baseline justify-between gap-4">
         <h1 className="text-3xl font-normal tracking-tight italic">{instructor.name}</h1>
         {instructor.isActive && (
-          <Link href="/about" target="_blank" className="text-sm text-quant hover:underline">
+          <Link href="/about" target="_blank" className="text-sm text-quant underline decoration-ink/30 underline-offset-4 hover:decoration-current">
             View on /about ↗
           </Link>
         )}

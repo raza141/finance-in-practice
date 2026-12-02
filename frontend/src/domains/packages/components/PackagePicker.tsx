@@ -264,7 +264,7 @@ export function PackagePicker({
           aria-labelledby="checkout-heading"
           className="grid scroll-mt-24 overflow-hidden rounded-3xl border border-white/10 bg-canvas/60 md:grid-cols-[minmax(0,22rem)_1fr]"
         >
-          <div className="grid content-start gap-6 border-b border-white/10 bg-[radial-gradient(circle_at_15%_15%,rgb(34_211_238/0.12),transparent_60%)] p-6 sm:p-8 md:border-r md:border-b-0">
+          <div className="grid content-start gap-6 border-b border-white/10 p-6 sm:p-8 md:border-r md:border-b-0">
             <h2 id="checkout-heading" className="text-2xl font-normal italic">
               Your choice
             </h2>

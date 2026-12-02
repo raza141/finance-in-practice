@@ -118,7 +118,7 @@ export default async function AdminDashboardPage() {
           <h2 id="today" className="text-xs font-medium text-muted">
             Today&rsquo;s sessions
           </h2>
-          <Link href="/admin/schedule" className="text-xs text-quant hover:underline">
+          <Link href="/admin/schedule" className="text-xs text-quant underline decoration-ink/30 underline-offset-4 hover:decoration-current">
             Schedule
           </Link>
         </div>
@@ -223,7 +223,7 @@ export default async function AdminDashboardPage() {
             )}
             {money.quotesAwaiting > 0 && (
               <li>
-                <Link href="/admin/invoices?type=quote" className="text-quant hover:underline">
+                <Link href="/admin/invoices?type=quote" className="text-quant underline decoration-ink/30 underline-offset-4 hover:decoration-current">
                   {money.quotesAwaiting} quote{money.quotesAwaiting === 1 ? "" : "s"} awaiting a reply
                 </Link>
               </li>
@@ -240,7 +240,7 @@ export default async function AdminDashboardPage() {
             <ul className="divide-y divide-line text-sm">
               {awaiting.map((invoice) => (
                 <li key={invoice.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 py-2.5">
-                  <Link href={`/admin/invoices/${invoice.id}`} className="font-mono text-quant hover:underline">
+                  <Link href={`/admin/invoices/${invoice.id}`} className="font-mono text-quant underline decoration-ink/30 underline-offset-4 hover:decoration-current">
                     {invoice.number}
                   </Link>
                   <span className="min-w-0 flex-1 truncate">{invoice.clientName}</span>
@@ -265,7 +265,7 @@ export default async function AdminDashboardPage() {
                   <span className="font-mono text-xs text-muted tabular-nums">{formatDubai(new Date(session.start))}</span>
                   <span className="min-w-0 flex-1 truncate">{session.attendees[0]?.name ?? session.title}</span>
                   {session.attendees[0] && (
-                    <Link href={`/admin/invoices/new?booking=${encodeURIComponent(session.uid)}`} className="text-xs text-quant hover:underline">
+                    <Link href={`/admin/invoices/new?booking=${encodeURIComponent(session.uid)}`} className="text-xs text-quant underline decoration-ink/30 underline-offset-4 hover:decoration-current">
                       Invoice →
                     </Link>
                   )}
@@ -282,7 +282,7 @@ export default async function AdminDashboardPage() {
             <ul className="divide-y divide-line text-sm">
               {recentClients.map((client) => (
                 <li key={client.id} className="flex flex-wrap items-baseline gap-x-3 gap-y-1 py-2.5">
-                  <Link href={`/admin/clients/${client.id}`} className="text-quant hover:underline">
+                  <Link href={`/admin/clients/${client.id}`} className="text-quant underline decoration-ink/30 underline-offset-4 hover:decoration-current">
                     {client.name}
                   </Link>
                   <span className="min-w-0 flex-1 truncate text-xs text-muted">{client.courses.join(", ")}</span>
