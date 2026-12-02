@@ -1,4 +1,4 @@
-import { CalendarDays, ChartLine, Check, ChevronRight, Flag, GraduationCap, type LucideIcon, Pause } from "lucide-react";
+import { CalendarDays, ChartLine, Check, ChevronRight, Flag, GraduationCap, type LucideIcon, Pause, X } from "lucide-react";
 
 /** Small drawings of the real screens, with sample numbers: decoration, so hidden from screen readers. */
 const SHOT = "min-h-52 overflow-hidden border-b border-line bg-canvas p-4 text-xs";
@@ -47,6 +47,11 @@ export function MockShot() {
         <span className="rounded-md border border-line px-2 py-1 text-muted line-through opacity-50">A. 5.1</span>
         <span className="rounded-md border border-quant bg-quant/10 px-2 py-1">B. 7.1</span>
         <span className="rounded-md border border-line px-2 py-1 text-muted">C. 8.9</span>
+      </div>
+      <div className="mt-3 rounded-lg border border-line bg-surface p-2.5">
+        <p className="text-[10px] text-muted">Scratchpad</p>
+        <p className="mt-1 tabular-nums text-ink/90">ΔP / P = 0.70 / 98.40 = 0.71%</p>
+        <p className="tabular-nums text-ink/90">0.71% ÷ 0.10% ≈ 7.1</p>
       </div>
       <div className="mt-4 flex items-center justify-between border-t border-line pt-3">
         <span className="inline-flex items-center gap-1 rounded-md border border-line px-2 py-1 text-muted">
@@ -217,6 +222,45 @@ export function BookingShot() {
       </div>
       <div className="mt-3 flex justify-end">
         <span className="rounded-md bg-gold px-3 py-1.5 font-semibold text-canvas">Request session</span>
+      </div>
+    </div>
+  );
+}
+
+/** The mistakes notebook: every question missed or flagged, ready to retake. */
+export function MistakesShot() {
+  const rows: [string, string, "Wrong" | "Flagged"][] = [
+    ["Fixed Income", "Modified duration from a price change", "Wrong"],
+    ["Ethics", "Standard III(B): fair dealing", "Flagged"],
+    ["FSA", "Inventory under FIFO vs LIFO", "Wrong"],
+    ["Derivatives", "Forward on a dividend-paying stock", "Wrong"],
+  ];
+  return (
+    <div aria-hidden className={SHOT}>
+      <div className="flex items-baseline justify-between">
+        <span className="font-serif text-base font-semibold">Mistakes notebook</span>
+        <span className="tabular-nums text-muted">14 questions</span>
+      </div>
+      <div className="mt-2 flex gap-1.5">
+        <span className="rounded-full border border-ink/60 bg-surface-raised px-2.5 py-0.5">All 14</span>
+        <span className="rounded-full border border-line px-2.5 py-0.5 text-muted">Wrong 9</span>
+        <span className="rounded-full border border-line px-2.5 py-0.5 text-muted">Flagged 5</span>
+      </div>
+      <div className="mt-3 grid divide-y divide-line rounded-xl border border-line bg-surface">
+        {rows.map(([topic, title, kind]) => (
+          <div key={title} className="flex items-center gap-2.5 px-2.5 py-2">
+            <span className={`grid size-5 shrink-0 place-items-center rounded-md ${kind === "Flagged" ? "text-gold" : "bg-surface-raised text-red-300"}`}>
+              {kind === "Flagged" ? <Flag className="size-3" /> : <X className="size-3" />}
+            </span>
+            <span className="min-w-0 flex-1">
+              <span className="block truncate">{title}</span>
+              <span className="block truncate text-[10px] text-muted">{topic}</span>
+            </span>
+          </div>
+        ))}
+      </div>
+      <div className="mt-3 flex justify-end">
+        <span className="rounded-md bg-quant px-3 py-1.5 font-semibold text-canvas">Retake 14 questions</span>
       </div>
     </div>
   );

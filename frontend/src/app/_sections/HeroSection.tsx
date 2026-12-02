@@ -2,7 +2,7 @@ import { BookSplitButton } from "@/core/components/ui/BookButton";
 import { ButtonLink } from "@/core/components/ui/ButtonLink";
 
 import { HeroShowcase } from "./HeroShowcase";
-import { BookingShot, MockShot, PlanShot, TopicShot } from "./PortalShots";
+import { BookingShot, MistakesShot, MockShot, PlanShot, TopicShot } from "./PortalShots";
 
 const HEADLINE: { text: string; accent?: boolean }[][] = [
   [{ text: "CFA®" }, { text: "&" }, { text: "FRM®" }, { text: "Tutoring" }],
@@ -60,13 +60,24 @@ export function HeroSection() {
           </div>
         </div>
 
-        {/* The real product, not decoration: four portal screens the visitor switches between. */}
+        {/* The real product, not decoration: five portal screens the visitor switches between. */}
         <div data-anim="hero-canvas" className="mx-auto w-full max-w-md lg:mr-0">
           <HeroShowcase
             screens={[
-              { id: "mock", label: "Mock exam", description: "A timed mock exam with a question map, flags and crossed-out answers.", node: <MockShot /> },
+              {
+                id: "mock",
+                label: "Mock exam",
+                description: "A timed mock exam with a question map, flags, crossed-out answers and a scratchpad.",
+                node: <MockShot />,
+              },
               { id: "plan", label: "Study plan", description: "This week's study plan with the days left to the exam.", node: <PlanShot /> },
               { id: "progress", label: "Progress", description: "A score for every topic after each mock.", node: <TopicShot /> },
+              {
+                id: "mistakes",
+                label: "Mistakes",
+                description: "The mistakes notebook: every question missed or flagged, ready to retake.",
+                node: <MistakesShot />,
+              },
               { id: "booking", label: "Booking", description: "Booking a session: pick a day, then a time.", node: <BookingShot /> },
             ]}
           />
