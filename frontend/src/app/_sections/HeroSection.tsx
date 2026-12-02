@@ -16,7 +16,7 @@ export function HeroSection() {
           <h1
             id="hero-heading"
             // Two lines at every width: each line is ~10.7em wide, so 9% of the column (cqw) always fits; capped at the old size.
-            className="text-[min(9cqw,4.1rem)] leading-[1.08] font-black tracking-tight"
+            className="text-[min(9cqw,4.1rem)] leading-[1.08] font-semibold tracking-tight"
           >
             {HEADLINE.map((line, i) => (
               <span key={i} className="block whitespace-nowrap">

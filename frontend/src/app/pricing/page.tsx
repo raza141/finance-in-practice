@@ -33,7 +33,7 @@ export default async function PricingPage({ searchParams }: PageProps<"/pricing"
   return (
     <div className="page-container pt-10 pb-16 lg:pt-12 lg:pb-24">
       <header className="max-w-3xl">
-        <h1 className="text-4xl leading-tight font-bold text-balance sm:text-5xl">Packages and pricing</h1>
+        <h1 className="text-4xl leading-tight font-semibold text-balance sm:text-5xl">Packages and pricing</h1>
       </header>
       <div className="mt-10">
         {packages.length === 0 ? (
@@ -52,7 +52,7 @@ export default async function PricingPage({ searchParams }: PageProps<"/pricing"
       {/* The picker shows prices only after a course is chosen; this list puts every price in the page itself. */}
       {packages.some((p) => !PackageTable.isCustom(p)) && (
         <section aria-labelledby="price-list" className="mt-16">
-          <h2 id="price-list" className="text-3xl font-bold">
+          <h2 id="price-list" className="text-3xl font-semibold">
             All prices
           </h2>
           <div className="mt-6 grid gap-6 lg:grid-cols-2">

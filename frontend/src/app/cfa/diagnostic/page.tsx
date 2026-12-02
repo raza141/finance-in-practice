@@ -25,7 +25,7 @@ export default async function DiagnosticPage() {
   if (questions.length < 3) notFound();
   return (
     <article className="page-container max-w-4xl pt-10 pb-16 lg:pt-12">
-      <h1 className="text-3xl leading-tight font-black sm:text-4xl">
+      <h1 className="text-3xl leading-tight font-semibold sm:text-4xl">
         Free CFA<sup className="text-[0.45em]">®</sup> Level I diagnostic
       </h1>
       <div className="mt-8">

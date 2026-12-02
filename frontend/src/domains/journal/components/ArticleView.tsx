@@ -224,7 +224,7 @@ export async function ArticleView({ doc, authorName, datePublished, dateModified
       case "faq":
         return (
           <section key={block.id} aria-label="Frequently asked questions" className="mt-10">
-            <h2 id="faq" className="scroll-mt-28 text-2xl font-bold">
+            <h2 id="faq" className="scroll-mt-28 text-2xl font-semibold">
               Frequently asked questions
             </h2>
             <div className="mt-4 divide-y divide-line border-y border-line">
@@ -275,7 +275,7 @@ export async function ArticleView({ doc, authorName, datePublished, dateModified
           <p className="mt-6 text-xs tracking-[0.16em] text-muted ">
             {[doc.category, doc.format, doc.difficulty].filter(Boolean).join(" · ")}
           </p>
-          <h1 className="mt-3 text-4xl leading-tight font-black text-balance sm:text-5xl">{keepHyphenated(doc.title || "Untitled draft")}</h1>
+          <h1 className="mt-3 text-4xl leading-tight font-semibold text-balance sm:text-5xl">{keepHyphenated(doc.title || "Untitled draft")}</h1>
           {doc.subtitle && <p className="mt-4 text-xl leading-relaxed text-muted">{doc.subtitle}</p>}
           <p className="mt-5 font-mono text-xs text-muted">
             {authorName}

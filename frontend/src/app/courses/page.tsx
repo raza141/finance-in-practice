@@ -31,7 +31,7 @@ export default async function CoursesPage() {
   return (
     <>
       <header className="page-container pt-10 lg:pt-12">
-        <h1 className="max-w-3xl text-4xl leading-tight font-bold sm:text-5xl">
+        <h1 className="max-w-3xl text-4xl leading-tight font-semibold sm:text-5xl">
           CFA<sup className="text-[0.4em]">®</sup>, FRM
           <sup className="text-[0.4em]">®</sup> &amp; university finance courses, 1-on-1
         </h1>
@@ -51,7 +51,7 @@ export default async function CoursesPage() {
                     className="group flex h-full flex-col rounded-3xl border border-line bg-surface p-6 transition-colors hover:border-quant/60"
                   >
                     <p className="text-sm text-muted">{course.category === PackageTable.UNIVERSITY_CATEGORY ? "University" : course.category}</p>
-                    <h2 className="mt-3 text-2xl font-bold group-hover:text-quant">{course.title}</h2>
+                    <h2 className="mt-3 text-2xl font-semibold group-hover:text-quant">{course.title}</h2>
                     <p className="mt-3 flex-1 leading-relaxed text-muted">{course.summary}</p>
                     <p className="mt-6 flex items-center justify-between gap-3 border-t border-line pt-4 text-sm">
                       <span className="font-semibold text-ink">{CourseFormat.hourly(course)}</span>

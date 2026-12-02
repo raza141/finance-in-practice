@@ -47,7 +47,7 @@ export default async function QuestionTopicPage({ params }: PageProps<"/cfa/ques
       <Link href="/cfa/questions" className=" text-xs tracking-[0.16em] text-quant hover:text-ink">
         ← Question Bank
       </Link>
-      <h1 className="mt-6 text-4xl leading-tight font-black sm:text-5xl">{topic.name} questions</h1>
+      <h1 className="mt-6 text-4xl leading-tight font-semibold sm:text-5xl">{topic.name} questions</h1>
       <p className="mt-4 max-w-2xl text-lg text-muted">{topic.exam.toUpperCase()} exam-style {topic.name} questions, each with a full worked solution.</p>
       {questions.length === 0 ? (
         <p className="mt-12 text-muted">No {topic.name} questions yet.</p>

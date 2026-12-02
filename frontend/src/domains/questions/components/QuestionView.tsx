@@ -42,7 +42,7 @@ async function CourseCallout({ level }: { level: number }) {
   const rate = course?.priceMinor ? CourseFormat.hourly(course) : null;
   return (
     <section aria-labelledby="course-callout" className="mt-12 rounded-3xl border border-ink/10 bg-canvas/70 p-6 backdrop-blur sm:p-8">
-      <h2 id="course-callout" className="max-w-2xl text-2xl leading-snug font-bold text-balance">
+      <h2 id="course-callout" className="max-w-2xl text-2xl leading-snug font-semibold text-balance">
         1-on-1 {exam} coaching in Abu Dhabi or online across the UAE
         {rate && (
           <>
@@ -222,7 +222,7 @@ export function QuestionView({
 
       {banner}
 
-      <h1 className="mt-6 text-3xl leading-tight font-bold text-balance sm:text-4xl lg:text-[2.625rem]">{q.title}</h1>
+      <h1 className="mt-6 text-3xl leading-tight font-semibold text-balance sm:text-4xl lg:text-[2.625rem]">{q.title}</h1>
 
       <ul
         aria-label="About this question"
@@ -315,7 +315,7 @@ export function QuestionView({
       )}
 
       <section aria-labelledby="qotd-subscribe" className="mt-12 rounded-3xl border border-ink/10 bg-canvas/70 p-6 backdrop-blur sm:p-8">
-        <h2 id="qotd-subscribe" className="text-xl font-bold">
+        <h2 id="qotd-subscribe" className="text-xl font-semibold">
           Get tomorrow&rsquo;s question
         </h2>
         <div className="mt-5">

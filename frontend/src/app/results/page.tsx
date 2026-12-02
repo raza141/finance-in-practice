@@ -27,7 +27,7 @@ export default async function ResultsPage() {
   const results = await load();
   return (
     <section aria-labelledby="results-heading" className="page-container pt-10 pb-16 lg:pt-12">
-      <h1 id="results-heading" className="text-3xl leading-tight font-black sm:text-4xl">
+      <h1 id="results-heading" className="text-3xl leading-tight font-semibold sm:text-4xl">
         Student results
       </h1>
       {results.length > 0 ? (

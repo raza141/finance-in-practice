@@ -74,7 +74,7 @@ export function CourseView({
     <>
       <section className="page-container grid gap-10 pt-10 pb-12 lg:grid-cols-12 lg:pt-12">
         <div className="lg:col-span-7">
-          <h1 className="text-4xl leading-tight font-black sm:text-5xl">
+          <h1 className="text-4xl leading-tight font-semibold sm:text-5xl">
             {course.title}
           </h1>
           <p className="mt-5 max-w-2xl text-lg leading-relaxed text-muted">{course.summary}</p>
@@ -390,7 +390,7 @@ export function CourseView({
         <section aria-labelledby="fit-heading" className="border-t border-line">
           <div className="page-container py-12 lg:py-14">
             <div className="rounded-2xl border border-line bg-surface p-8 sm:p-12">
-              <h2 id="fit-heading" className="text-3xl font-bold">
+              <h2 id="fit-heading" className="text-3xl font-semibold">
                 Is this for you?
               </h2>
               {course.audience && <p className="mt-4 max-w-3xl text-lg leading-relaxed">{course.audience}</p>}

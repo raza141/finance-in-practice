@@ -308,7 +308,7 @@ export function QuestionForm({ question, nextSlot }: { question: Question | null
                 </li>
               ))}
           </ul>
-          <h2 className="text-2xl font-black">{d.title || "Title"}</h2>
+          <h2 className="text-2xl font-semibold">{d.title || "Title"}</h2>
           <ExhibitText text={d.stem || "The question appears here."} className="text-ink" />
           <ol className="grid gap-2">
             {Array.from({ length: optionCount }, (_, i) => (

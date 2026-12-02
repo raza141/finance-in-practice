@@ -16,7 +16,7 @@ export default function ConsultingPage() {
   return (
     <>
       <section className="page-container pt-10 pb-8 lg:pt-12">
-        <h1 className="max-w-3xl text-4xl leading-tight font-black sm:text-5xl">
+        <h1 className="max-w-3xl text-4xl leading-tight font-semibold sm:text-5xl">
           Personal tuition, built around your exam date or deadline
         </h1>
 
@@ -26,7 +26,7 @@ export default function ConsultingPage() {
             <li key={track.id} className="grid gap-x-6 gap-y-1 p-5 sm:grid-cols-[3rem_1fr_auto] sm:items-baseline sm:p-6">
               <span className="font-mono text-sm text-quant">{track.index}</span>
               <div>
-                <h2 className="text-lg font-bold">{track.title}</h2>
+                <h2 className="text-lg font-semibold">{track.title}</h2>
                 <p className="mt-1 max-w-xl text-sm leading-relaxed text-muted">{track.audience}</p>
               </div>
               {track.fee && (

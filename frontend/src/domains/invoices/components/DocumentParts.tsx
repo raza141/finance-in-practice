@@ -51,7 +51,7 @@ export function DocumentFrame({
       <header className="flex flex-wrap items-center justify-between gap-6 border-b-4 border-gold bg-canvas bg-grid-lines px-8 py-7 sm:px-12 print:py-5">
         <Logo height={44} />
         <div className="text-right">
-          <h1 className="font-serif text-3xl font-bold tracking-[0.12em] text-white ">{title}</h1>
+          <h1 className="font-serif text-3xl font-semibold tracking-[0.12em] text-white ">{title}</h1>
           <div className="mt-1 flex items-center justify-end gap-3">
             {stamp && STAMP[stamp] && (
               <span className={`rounded border px-2 py-0.5 text-xs font-bold ${STAMP[stamp]}`}>{stamp}</span>
@@ -93,7 +93,7 @@ export function ThankYou({ firstName, message, settings }: { firstName: string; 
   return (
     <section className="mt-10 grid break-inside-avoid gap-8 border-t border-slate-200 pt-8 print:mt-5 print:pt-4 sm:grid-cols-[1fr_auto] print:grid-cols-[1fr_auto]">
       <div className="border-l-4 border-gold pl-5">
-        <h2 className="font-serif text-xl font-bold text-canvas">Thank you{firstName ? `, ${firstName}` : ""}.</h2>
+        <h2 className="font-serif text-xl font-semibold text-canvas">Thank you{firstName ? `, ${firstName}` : ""}.</h2>
         <p className="mt-2 max-w-md text-sm leading-relaxed text-slate-500">{message}</p>
       </div>
       <dl className="grid h-fit grid-cols-[1.25rem_auto_1fr] items-center gap-x-4 gap-y-3 text-sm">

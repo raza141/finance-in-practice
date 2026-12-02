@@ -52,7 +52,7 @@ export async function FeaturedCoursesSection() {
               key={course.id}
               className="group relative flex flex-col overflow-hidden rounded-3xl border border-line bg-surface p-6 transition-colors hover:border-quant/40 lg:p-7"
             >
-              <h3 className="relative text-2xl font-black sm:text-3xl">{course.title}</h3>
+              <h3 className="relative text-2xl font-semibold sm:text-3xl">{course.title}</h3>
               {university && (
                 <p className="relative mt-3 inline-flex w-fit items-center gap-2 rounded-full border border-quant/30 bg-quant/10 px-3 py-1 text-xs text-ink">
                   <span className="font-semibold text-quant">Any semester</span>

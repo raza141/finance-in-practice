@@ -10,7 +10,7 @@ export default async function UnsubscribePage({ searchParams }: PageProps<"/cfa/
   const { id, done } = await searchParams;
   return (
     <div className="page-container max-w-xl pt-16 pb-24">
-      <h1 className="text-3xl font-black">Daily CFA question</h1>
+      <h1 className="text-3xl font-semibold">Daily CFA question</h1>
       {done ? (
         <p role="status" className="mt-4 text-muted">
           You&rsquo;re unsubscribed. No more daily questions will be emailed to you.

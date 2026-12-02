@@ -224,7 +224,7 @@ export function QuestionBank({ questions, today, initial }: { questions: Questio
           ) : (
             groups.map((g) => (
               <div key={g.slug} className="mt-7">
-                <h2 className="flex items-center justify-between gap-4 text-xl font-bold">
+                <h2 className="flex items-center justify-between gap-4 text-xl font-semibold">
                   {filters.topic ? (
                     g.name
                   ) : (
@@ -323,7 +323,7 @@ function TodayCard({ q, result }: { q: QuestionSummary; result?: Result }) {
   return (
     <section aria-labelledby="today-title" className="relative mt-10 overflow-hidden rounded-3xl border border-ink/10 bg-canvas/70 p-6 backdrop-blur sm:p-8">
       <p className=" text-xs tracking-[0.22em] text-quant ">Today&rsquo;s question</p>
-      <h2 id="today-title" className="mt-2 max-w-3xl font-serif text-2xl leading-snug font-bold sm:text-3xl">
+      <h2 id="today-title" className="mt-2 max-w-3xl font-serif text-2xl leading-snug font-semibold sm:text-3xl">
         {q.title}
       </h2>
       <p className="mt-3 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-sm text-muted">

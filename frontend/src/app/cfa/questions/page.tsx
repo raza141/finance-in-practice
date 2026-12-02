@@ -43,7 +43,7 @@ export default async function QuestionLibraryPage({ searchParams }: PageProps<"/
   return (
     <div className="page-container pt-10 pb-16 lg:pt-12">
       <JsonLd data={StructuredData.graph([StructuredData.breadcrumbs([{ name: "Question Bank", path: "/cfa/questions" }])])} />
-      <h1 className="text-4xl leading-tight font-black sm:text-5xl">CFA &amp; FRM Question Bank</h1>
+      <h1 className="text-4xl leading-tight font-semibold sm:text-5xl">CFA &amp; FRM Question Bank</h1>
       <p className="mt-4 max-w-2xl text-lg text-muted">
         Original CFA and FRM exam-style questions. Pick an answer, then see the worked solution, why the other answers are wrong and the trap examiners set.
       </p>
@@ -64,7 +64,7 @@ export default async function QuestionLibraryPage({ searchParams }: PageProps<"/
       />
 
       <section aria-labelledby="library-subscribe" className="mt-16 max-w-2xl rounded-3xl border border-ink/10 bg-canvas/70 p-6 backdrop-blur sm:p-8">
-        <h2 id="library-subscribe" className="text-xl font-bold">
+        <h2 id="library-subscribe" className="text-xl font-semibold">
           Get tomorrow&rsquo;s question
         </h2>
         <div className="mt-5">
