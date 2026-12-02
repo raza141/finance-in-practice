@@ -1,7 +1,8 @@
 import { BookSplitButton } from "@/core/components/ui/BookButton";
 import { ButtonLink } from "@/core/components/ui/ButtonLink";
 
-import { MockShot } from "./StudyPortalSection";
+import { HeroShowcase } from "./HeroShowcase";
+import { BookingShot, MockShot, PlanShot, TopicShot } from "./PortalShots";
 
 const HEADLINE: { text: string; accent?: boolean }[][] = [
   [{ text: "CFA®" }, { text: "&" }, { text: "FRM®" }, { text: "Tutoring" }],
@@ -59,12 +60,17 @@ export function HeroSection() {
           </div>
         </div>
 
-        {/* The real product, not decoration: the mock exam screen students practise on. */}
-        <figure data-anim="hero-canvas" aria-label="The mock exam screen in the student portal" className="mx-auto w-full max-w-md lg:mr-0">
-          <div className="overflow-hidden rounded-2xl border border-line bg-surface shadow-[0_30px_80px_-40px_rgb(0_0_0/0.9)] *:border-b-0">
-            <MockShot />
-          </div>
-        </figure>
+        {/* The real product, not decoration: four portal screens the visitor switches between. */}
+        <div data-anim="hero-canvas" className="mx-auto w-full max-w-md lg:mr-0">
+          <HeroShowcase
+            screens={[
+              { id: "mock", label: "Mock exam", description: "A timed mock exam with a question map, flags and crossed-out answers.", node: <MockShot /> },
+              { id: "plan", label: "Study plan", description: "This week's study plan with the days left to the exam.", node: <PlanShot /> },
+              { id: "progress", label: "Progress", description: "A score for every topic after each mock.", node: <TopicShot /> },
+              { id: "booking", label: "Booking", description: "Booking a session: pick a day, then a time.", node: <BookingShot /> },
+            ]}
+          />
+        </div>
       </div>
     </section>
   );

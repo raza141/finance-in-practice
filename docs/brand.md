@@ -97,7 +97,7 @@ Keep the raised bevel, the glow and the tilt: they are part of the brand. No arr
 
 - **One set: Lucide** (24px, 1.5–2px round stroke, outline). It's what Notion, Linear, Vercel and shadcn use, so the shapes are already familiar.
 - No emoji as icons in UI (the brand test checks).
-- An icon always sits next to a label, except the avatar and close buttons, which carry an `aria-label`.
+- An icon always sits next to a label, except the avatar, close and slider arrow (‹ ›) buttons, which carry an `aria-label`.
 - Same meaning, same icon, everywhere:
 
 | Meaning | Icon |
@@ -137,6 +137,7 @@ Keep the raised bevel, the glow and the tilt: they are part of the brand. No arr
 
 - 150–200ms for hover and press, 300ms for panels. Ease out on entry.
 - No decoration that carries no information: no glow blobs, pulsing or pinging dots, gradient washes, scrambling titles or animated backgrounds behind text pages. The home hero shows the real mock exam screen, not a 3D scene.
+- The home hero is a slider of four portal screens (Mock exam, Study plan, Progress, Booking): ‹ › arrows, dots, swipe on phones, never on a timer (`HeroShowcase`).
 - Three light touches, all CSS (no animation library): a faint white spotlight under the cursor on cards you pick or buy (`SpotlightCard`), one gold light circling the hero's Book button only (`.star-border`), and figures that count up once: scores on the mock results (`CountUp`, CSS) and the headline figures on Hours & payments (`CountUpText`, when the tab opens). Nothing moves inside a mock exam.
 - Everything respects `prefers-reduced-motion`.
 
