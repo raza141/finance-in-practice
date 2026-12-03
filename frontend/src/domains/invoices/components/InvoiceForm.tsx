@@ -75,7 +75,11 @@ export function InvoiceForm({
   const [isAgreement, setIsAgreement] = useState(initial.agreement !== null);
   const [state, action, saving] = useActionState<InvoiceFormState, FormData>(saveInvoice, {});
   // Disabled until hydrated, or text typed before hydration is overwritten by the initial state.
-  const hydrated = useSyncExternalStore(noSubscribe, () => true, () => false);
+  const hydrated = useSyncExternalStore(
+    noSubscribe,
+    () => true,
+    () => false,
+  );
   const pending = saving || !hydrated;
   const [rows, setRows] = useState<Row[]>(() => (initial.items.length > 0 ? initial.items.map((item) => toRow(item)) : [toRow()]));
   const [client, setClient] = useState({
@@ -124,10 +128,22 @@ export function InvoiceForm({
     const service = serviceOf(r);
     if (service) {
       const price = LinePricing.cataloguePrice(service, unit, cur, lineDate(r));
-      return { unit, ...fixed, unitPrice: price ? InvoiceMath.majorInput(price.rateMinor) : "", pricingSource: price ? "catalogue" : "manual", agreementId: "" };
+      return {
+        unit,
+        ...fixed,
+        unitPrice: price ? InvoiceMath.majorInput(price.rateMinor) : "",
+        pricingSource: price ? "catalogue" : "manual",
+        agreementId: "",
+      };
     }
     const rate = settings.units[unit].rateMinor;
-    return { unit, ...fixed, unitPrice: rate !== null && cur === settings.currency ? InvoiceMath.majorInput(rate) : "", pricingSource: "manual", agreementId: "" };
+    return {
+      unit,
+      ...fixed,
+      unitPrice: rate !== null && cur === settings.currency ? InvoiceMath.majorInput(rate) : "",
+      pricingSource: "manual",
+      agreementId: "",
+    };
   };
 
   /** Milestones print in the consultancy layout. */
@@ -155,7 +171,13 @@ export function InvoiceForm({
     const course = courses.find((c) => c.title === text);
     // A course fee is a whole-course price, so billed as a fixed fee; only in the document's currency and into an empty price.
     if (course?.priceMinor && course.currency === currency && !r.unitPrice && !r.serviceId) {
-      return update(r.key, { description: text, unit: "fee", quantity: "1", unitPrice: InvoiceMath.majorInput(course.priceMinor), periodKind: periodKind(r.period, "fee") });
+      return update(r.key, {
+        description: text,
+        unit: "fee",
+        quantity: "1",
+        unitPrice: InvoiceMath.majorInput(course.priceMinor),
+        periodKind: periodKind(r.period, "fee"),
+      });
     }
     update(r.key, { description: text });
   };
@@ -209,7 +231,8 @@ export function InvoiceForm({
       // Another client's agreement never carries over.
       setRows((list) => list.map((r) => (r.pricingSource === "agreement" ? { ...r, ...priced(r, r.unit as ItemUnit, currency) } : r)));
     }
-    if (!termsTouched && (isInvoice || isQuote)) setTerms(InvoiceContract.resolveTerms(null, saved ?? null, { terms: settings.terms.default, days: settings.terms.days }));
+    if (!termsTouched && (isInvoice || isQuote))
+      setTerms(InvoiceContract.resolveTerms(null, saved ?? null, { terms: settings.terms.default, days: settings.terms.days }));
     setClient(
       saved
         ? { clientId, clientName: saved.name, clientEmail: saved.email, clientPhone: saved.phone, clientAddress: saved.address }
@@ -231,7 +254,11 @@ export function InvoiceForm({
       ...input,
       trn: vatOn ? settings.vat.trn : "",
       taxRateBp: vatOn ? input.taxRateBp : 0,
-      ...InvoiceMath.totals(input.items.map((item) => item.amountMinor), input.discountMinor, input.taxRateBp),
+      ...InvoiceMath.totals(
+        input.items.map((item) => item.amountMinor),
+        input.discountMinor,
+        input.taxRateBp,
+      ),
       id: id ?? "",
       number: null,
       relatedNumber: null,
@@ -280,12 +307,24 @@ export function InvoiceForm({
         name="intent"
         value="send"
         disabled={pending || !emailEnabled || !client.clientEmail.trim()}
-        title={!emailEnabled ? "Email is not configured" : client.clientEmail.trim() ? undefined : "Add the client's email to send it, or issue and share on WhatsApp"}
+        title={
+          !emailEnabled
+            ? "Email is not configured"
+            : client.clientEmail.trim()
+              ? undefined
+              : "Add the client's email to send it, or issue and share on WhatsApp"
+        }
         className="h-10 rounded-btn bg-gold px-4 text-sm font-medium text-canvas transition-colors hover:bg-gold-bright disabled:opacity-50"
       >
         Issue &amp; email {label}
       </button>
-      <button type="submit" name="intent" value="issue" disabled={pending} className="h-10 rounded-btn border border-line px-4 text-sm text-muted transition-colors hover:text-ink disabled:opacity-60">
+      <button
+        type="submit"
+        name="intent"
+        value="issue"
+        disabled={pending}
+        className="h-10 rounded-btn border border-line px-4 text-sm text-muted transition-colors hover:text-ink disabled:opacity-60"
+      >
         Issue without emailing
       </button>
     </>
@@ -301,7 +340,16 @@ export function InvoiceForm({
 
       <fieldset disabled={pending} className="grid gap-5 sm:grid-cols-2">
         <legend className="mb-4 text-sm text-quant">Bill to</legend>
-        <Field label="Saved client" error={errors.clientId} hint={<Link href="/admin/clients" className="hover:text-ink">Manage clients →</Link>} className="sm:col-span-2">
+        <Field
+          label="Saved client"
+          error={errors.clientId}
+          hint={
+            <Link href="/admin/clients" className="hover:text-ink">
+              Manage clients →
+            </Link>
+          }
+          className="sm:col-span-2"
+        >
           <select name="clientId" value={client.clientId} onChange={(e) => pickClient(e.target.value)} className={FIELD}>
             <option value="">New client (type the details below)</option>
             {clients.map((c) => (
@@ -312,16 +360,46 @@ export function InvoiceForm({
           </select>
         </Field>
         <Field label="Client name" error={errors.clientName}>
-          <input name="clientName" required maxLength={120} value={client.clientName} onChange={(e) => setClient({ ...client, clientName: e.target.value })} aria-invalid={errors.clientName ? true : undefined} className={FIELD} />
+          <input
+            name="clientName"
+            required
+            maxLength={120}
+            value={client.clientName}
+            onChange={(e) => setClient({ ...client, clientName: e.target.value })}
+            aria-invalid={errors.clientName ? true : undefined}
+            className={FIELD}
+          />
         </Field>
         <Field label="Client email (optional)" error={errors.clientEmail}>
-          <input name="clientEmail" type="email" maxLength={254} value={client.clientEmail} onChange={(e) => setClient({ ...client, clientEmail: e.target.value })} aria-invalid={errors.clientEmail ? true : undefined} className={FIELD} />
+          <input
+            name="clientEmail"
+            type="email"
+            maxLength={254}
+            value={client.clientEmail}
+            onChange={(e) => setClient({ ...client, clientEmail: e.target.value })}
+            aria-invalid={errors.clientEmail ? true : undefined}
+            className={FIELD}
+          />
         </Field>
         <Field label="Phone" error={errors.clientPhone}>
-          <input name="clientPhone" type="tel" maxLength={40} value={client.clientPhone} onChange={(e) => setClient({ ...client, clientPhone: e.target.value })} className={FIELD} />
+          <input
+            name="clientPhone"
+            type="tel"
+            maxLength={40}
+            value={client.clientPhone}
+            onChange={(e) => setClient({ ...client, clientPhone: e.target.value })}
+            className={FIELD}
+          />
         </Field>
         <Field label="Address" error={errors.clientAddress}>
-          <textarea name="clientAddress" rows={2} maxLength={500} value={client.clientAddress} onChange={(e) => setClient({ ...client, clientAddress: e.target.value })} className={`${FIELD} resize-y`} />
+          <textarea
+            name="clientAddress"
+            rows={2}
+            maxLength={500}
+            value={client.clientAddress}
+            onChange={(e) => setClient({ ...client, clientAddress: e.target.value })}
+            className={`${FIELD} resize-y`}
+          />
         </Field>
         {!client.clientId && (
           <label className="flex items-center gap-2 text-sm text-muted sm:col-span-2">
@@ -336,7 +414,11 @@ export function InvoiceForm({
           {layout === "consultancy" ? "Fees" : "Line items"}
           <label className="flex items-center gap-2 text-xs text-muted">
             Layout
-            <select value={layout} onChange={(e) => setLayout(e.target.value as DocumentLayout)} className="rounded-md border border-line bg-canvas/70 px-2 py-1 text-ink">
+            <select
+              value={layout}
+              onChange={(e) => setLayout(e.target.value as DocumentLayout)}
+              className="rounded-md border border-line bg-canvas/70 px-2 py-1 text-ink"
+            >
               {Object.entries(InvoiceContract.LAYOUTS).map(([value, name]) => (
                 <option key={value} value={value}>
                   {name}
@@ -376,7 +458,12 @@ export function InvoiceForm({
             {errors.items}
           </p>
         )}
-        <button type="button" disabled={rows.length >= InvoiceContract.LIMITS.items} onClick={() => setRows((list) => [...list, toRow()])} className="mt-3 text-sm text-quant underline decoration-ink/30 underline-offset-4 hover:decoration-current disabled:opacity-40">
+        <button
+          type="button"
+          disabled={rows.length >= InvoiceContract.LIMITS.items}
+          onClick={() => setRows((list) => [...list, toRow()])}
+          className="mt-3 text-sm text-quant underline decoration-ink/30 underline-offset-4 hover:decoration-current disabled:opacity-40"
+        >
           + Add line
         </button>
       </fieldset>
@@ -401,7 +488,13 @@ export function InvoiceForm({
         <fieldset disabled={pending} className="grid gap-4 rounded-lg border border-line p-4 sm:grid-cols-3">
           <legend className="px-1 text-sm text-quant">Agreement</legend>
           <label className="flex items-start gap-2.5 text-sm sm:col-span-3">
-            <input type="checkbox" name="isAgreement" checked={isAgreement} onChange={(e) => setIsAgreement(e.target.checked)} className="mt-0.5 accent-quant" />
+            <input
+              type="checkbox"
+              name="isAgreement"
+              checked={isAgreement}
+              onChange={(e) => setIsAgreement(e.target.checked)}
+              className="mt-0.5 accent-quant"
+            />
             <span>
               This quote is an agreement
               <span className="block text-xs text-muted">
@@ -419,7 +512,13 @@ export function InvoiceForm({
                 <input name="agreementEndsOn" type="date" defaultValue={initial.agreement?.endsOn ?? ""} className={FIELD} />
               </Field>
               <Field label="Hours included a month (optional)" hint="Monthly lines; unused hours don't carry over">
-                <input name="agreementHours" inputMode="decimal" placeholder="e.g. 30" defaultValue={initial.agreement?.hoursPerMonth ?? ""} className={FIELD} />
+                <input
+                  name="agreementHours"
+                  inputMode="decimal"
+                  placeholder="e.g. 30"
+                  defaultValue={initial.agreement?.hoursPerMonth ?? ""}
+                  className={FIELD}
+                />
               </Field>
             </>
           )}
@@ -441,7 +540,11 @@ export function InvoiceForm({
           </select>
         </Field>
         {isInvoice || isQuote ? (
-          <Field label={isQuote ? "Proposed payment terms" : "Payment terms"} error={errors.paymentTerms} hint={isQuote ? "Copied to the invoice" : "Counted from the issue date"}>
+          <Field
+            label={isQuote ? "Proposed payment terms" : "Payment terms"}
+            error={errors.paymentTerms}
+            hint={isQuote ? "Copied to the invoice" : "Counted from the issue date"}
+          >
             <div className="mt-1 flex gap-2">
               <select
                 name="paymentTerms"
@@ -488,7 +591,16 @@ export function InvoiceForm({
           </Field>
         ) : (
           <Field label={isQuote ? "Valid until" : isCredit ? "Credit date" : "Due date"} error={errors.dueDate}>
-            <input name="dueDate" type="date" required min={isCredit ? undefined : today} value={dueDate} onChange={(e) => setDueDate(e.target.value)} aria-invalid={errors.dueDate ? true : undefined} className={FIELD} />
+            <input
+              name="dueDate"
+              type="date"
+              required
+              min={isCredit ? undefined : today}
+              value={dueDate}
+              onChange={(e) => setDueDate(e.target.value)}
+              aria-invalid={errors.dueDate ? true : undefined}
+              className={FIELD}
+            />
           </Field>
         )}
         <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 self-end rounded-md border border-line p-3 font-mono text-sm tabular-nums sm:col-start-3">
@@ -512,39 +624,60 @@ export function InvoiceForm({
       </fieldset>
 
       {/* Infrequent fields: closed by default, still submitted. */}
-      <details className="rounded-lg border border-line p-5" open={Boolean(errors.discountMinor || errors.taxRateBp || errors.bankAccountId || errors.paymentLink || errors.notes || errors.paymentInstructions)}>
-        <summary className="cursor-pointer text-sm text-quant">More options: discount{vatOn ? ", VAT" : ""}{isInvoice ? ", bank, payment link, recurring" : isQuote ? ", bank" : ""}, notes</summary>
+      <details
+        className="rounded-lg border border-line p-5"
+        open={Boolean(errors.discountMinor || errors.taxRateBp || errors.bankAccountId || errors.paymentLink || errors.notes || errors.paymentInstructions)}
+      >
+        <summary className="cursor-pointer text-sm text-quant">
+          More options: discount{vatOn ? ", VAT" : ""}
+          {isInvoice ? ", bank, payment link, recurring" : isQuote ? ", bank" : ""}, notes
+        </summary>
         <fieldset disabled={pending} className="mt-5 grid gap-5 sm:grid-cols-2">
           <Field label="Discount (amount)" error={errors.discountMinor} hint="Optional, taken off before VAT">
-            <input name="discount" inputMode="decimal" placeholder="0" value={discount} onChange={(e) => setDiscount(e.target.value)} aria-invalid={errors.discountMinor ? true : undefined} className={FIELD} />
+            <input
+              name="discount"
+              inputMode="decimal"
+              placeholder="0"
+              value={discount}
+              onChange={(e) => setDiscount(e.target.value)}
+              aria-invalid={errors.discountMinor ? true : undefined}
+              className={FIELD}
+            />
           </Field>
           {vatOn ? (
             <Field label="VAT %" error={errors.taxRateBp} hint={`TRN ${settings.vat.trn} is printed from Settings`}>
-              <input name="taxRate" inputMode="decimal" value={taxRate} onChange={(e) => setTaxRate(e.target.value)} aria-invalid={errors.taxRateBp ? true : undefined} className={FIELD} />
+              <input
+                name="taxRate"
+                inputMode="decimal"
+                value={taxRate}
+                onChange={(e) => setTaxRate(e.target.value)}
+                aria-invalid={errors.taxRateBp ? true : undefined}
+                className={FIELD}
+              />
             </Field>
           ) : (
             <input type="hidden" name="taxRate" value="" />
           )}
           {(isInvoice || isQuote) && (
-              <Field
-                label="Bank account"
-                error={errors.bankAccountId}
-                hint={
-                  <Link href="/admin/invoices/banks" className="hover:text-ink">
-                    {banks.length === 0 ? "Add your bank details →" : "Manage bank accounts →"}
-                  </Link>
-                }
-              >
-                <select name="bankAccountId" value={bankAccountId} onChange={(e) => setBankAccountId(e.target.value)} className={FIELD}>
-                  <option value="">No bank details</option>
-                  {banks.map((b) => (
-                    <option key={b.id} value={b.id}>
-                      {b.bankName} {b.iban ? `· ${b.iban}` : b.accountNumber && `· ${b.accountNumber}`}
-                      {b.isDefault ? " (default)" : ""}
-                    </option>
-                  ))}
-                </select>
-              </Field>
+            <Field
+              label="Bank account"
+              error={errors.bankAccountId}
+              hint={
+                <Link href="/admin/invoices/banks" className="hover:text-ink">
+                  {banks.length === 0 ? "Add your bank details" : "Manage bank accounts"}
+                </Link>
+              }
+            >
+              <select name="bankAccountId" value={bankAccountId} onChange={(e) => setBankAccountId(e.target.value)} className={FIELD}>
+                <option value="">No bank details</option>
+                {banks.map((b) => (
+                  <option key={b.id} value={b.id}>
+                    {b.bankName} {b.iban ? `· ${b.iban}` : b.accountNumber && `· ${b.accountNumber}`}
+                    {b.isDefault ? " (default)" : ""}
+                  </option>
+                ))}
+              </select>
+            </Field>
           )}
           {isInvoice && (
             <>
@@ -555,7 +688,12 @@ export function InvoiceForm({
               ) : (
                 <input type="hidden" name="paymentLink" value={initial.paymentLink} />
               )}
-              <Field label="Other payment instructions" error={errors.paymentInstructions} hint="Optional. Printed under the bank details." className="sm:col-span-2">
+              <Field
+                label="Other payment instructions"
+                error={errors.paymentInstructions}
+                hint="Optional. Printed under the bank details."
+                className="sm:col-span-2"
+              >
                 <textarea name="paymentInstructions" rows={2} maxLength={2000} defaultValue={initial.paymentInstructions} className={`${FIELD} resize-y`} />
               </Field>
               <label className="flex items-center gap-2 text-sm text-muted sm:col-span-2">
@@ -607,15 +745,32 @@ export function InvoiceForm({
       )}
 
       <div className="flex flex-wrap items-center gap-3 border-t border-line pt-6">
-        <button type="button" onClick={openPreview} disabled={pending} className="h-10 rounded-btn border border-quant/50 px-4 text-sm font-medium text-quant transition-colors hover:bg-quant/10 disabled:opacity-60">
+        <button
+          type="button"
+          onClick={openPreview}
+          disabled={pending}
+          className="h-10 rounded-btn border border-quant/50 px-4 text-sm font-medium text-quant transition-colors hover:bg-quant/10 disabled:opacity-60"
+        >
           Preview {label}
         </button>
-        <button type="submit" name="intent" value="save" disabled={pending} className="h-10 rounded-btn bg-quant/15 px-4 text-sm font-medium text-quant transition-colors hover:bg-quant/25 disabled:opacity-60">
+        <button
+          type="submit"
+          name="intent"
+          value="save"
+          disabled={pending}
+          className="h-10 rounded-btn bg-quant/15 px-4 text-sm font-medium text-quant transition-colors hover:bg-quant/25 disabled:opacity-60"
+        >
           {saving ? "Saving…" : "Save draft"}
         </button>
         {issueButtons}
         {isInvoice && (
-          <button type="button" onClick={() => setPaying(!paying)} disabled={pending} aria-expanded={paying} className="h-10 rounded-md border border-emerald-400/40 px-4 text-sm text-emerald-300 transition-colors hover:bg-emerald-400/10 disabled:opacity-60">
+          <button
+            type="button"
+            onClick={() => setPaying(!paying)}
+            disabled={pending}
+            aria-expanded={paying}
+            className="h-10 rounded-md border border-emerald-400/40 px-4 text-sm text-emerald-300 transition-colors hover:bg-emerald-400/10 disabled:opacity-60"
+          >
             Issue &amp; record payment…
           </button>
         )}
@@ -631,7 +786,14 @@ export function InvoiceForm({
           <input type="hidden" name="submissionKey" value={submissionKey} />
           <label className="text-xs text-muted">
             Amount ({currency})
-            <input name="amount" inputMode="decimal" required defaultValue={InvoiceMath.majorInput(totals.totalMinor)} key={totals.totalMinor} className={`${FIELD} mt-1`} />
+            <input
+              name="amount"
+              inputMode="decimal"
+              required
+              defaultValue={InvoiceMath.majorInput(totals.totalMinor)}
+              key={totals.totalMinor}
+              className={`${FIELD} mt-1`}
+            />
           </label>
           <label className="text-xs text-muted">
             Received on
@@ -651,17 +813,31 @@ export function InvoiceForm({
             Reference (optional)
             <input name="reference" maxLength={80} className={`${FIELD} mt-1`} />
           </label>
-          <button type="submit" name="intent" value="issue-paid" className="h-10 rounded-btn bg-emerald-400/15 px-4 text-sm font-medium text-emerald-300 hover:bg-emerald-400/25 sm:col-span-4 sm:justify-self-start">
+          <button
+            type="submit"
+            name="intent"
+            value="issue-paid"
+            className="h-10 rounded-btn bg-emerald-400/15 px-4 text-sm font-medium text-emerald-300 hover:bg-emerald-400/25 sm:col-span-4 sm:justify-self-start"
+          >
             Issue and record payment
           </button>
           <p className="text-xs text-muted sm:col-span-4">The invoice shows as paid only once this payment covers it. A receipt is issued for the payment.</p>
         </fieldset>
       )}
 
-      <dialog ref={dialogRef} onClose={() => setPreview(null)} aria-label="Preview" className="m-auto max-h-[94vh] w-[96vw] max-w-[52rem] rounded-lg bg-slate-200 p-0 backdrop:bg-black/70">
+      <dialog
+        ref={dialogRef}
+        onClose={() => setPreview(null)}
+        aria-label="Preview"
+        className="m-auto max-h-[94vh] w-[96vw] max-w-[52rem] rounded-lg bg-slate-200 p-0 backdrop:bg-black/70"
+      >
         <div className="sticky top-0 z-10 flex flex-wrap items-center gap-3 border-b border-line bg-canvas px-4 py-3">
           <p className="mr-auto text-sm text-muted">Preview: this is how the client will see it.</p>
-          <button type="button" onClick={() => dialogRef.current?.close()} className="h-10 rounded-md border border-line px-4 text-sm text-ink hover:border-quant">
+          <button
+            type="button"
+            onClick={() => dialogRef.current?.close()}
+            className="h-10 rounded-md border border-line px-4 text-sm text-ink hover:border-quant"
+          >
             Back to editing
           </button>
           {issueButtons}

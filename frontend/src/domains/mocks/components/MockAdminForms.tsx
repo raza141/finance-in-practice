@@ -5,13 +5,22 @@ import { startTransition, useActionState, useState, type FormEvent, type ReactNo
 import { FIELD, Field } from "@/domains/admin/components/FormField";
 import { PendingButton } from "@/domains/admin/components/PendingButton";
 
-import { addAccessGrant, addMockQuestions, designMock, saveBankQuestion, saveMock, setMockAccess, uploadBankQuestions, type MockActionState } from "../actions/mocks";
+import {
+  addAccessGrant,
+  addMockQuestions,
+  designMock,
+  saveBankQuestion,
+  saveMock,
+  setMockAccess,
+  uploadBankQuestions,
+  type MockActionState,
+} from "../actions/mocks";
 import { MockContract } from "../services/MockContract";
 import { MockExhibits } from "../services/MockExhibits";
 import type { BankFilter, CfaLevel, MockAudience, MockExam, MockQuestion, MockStudent, MockType, QuestionTags, QuestionUsage } from "../types";
 import { QuestionPreview } from "./QuestionPreview";
 
-const SAVE = "h-10 rounded-md bg-gold px-5 text-sm font-semibold text-canvas hover:bg-gold-bright";
+const SAVE = "h-10 rounded-md px-5 text-sm font-semibold bg-quant/15 text-quant hover:bg-quant/25";
 
 /** CFA level: which half of the bank a question or an assessment belongs to. */
 function LevelSelect({ value, className = FIELD }: { value: CfaLevel; className?: string }) {
@@ -67,9 +76,24 @@ export function MockExamForm({ mock, practice = mock ? MockContract.isPractice(m
     <form action={action} className="grid gap-4 sm:grid-cols-2">
       {mock && <input type="hidden" name="id" value={mock.id} />}
       <Field label="Title" className="sm:col-span-2">
-        <input name="title" required minLength={3} maxLength={120} defaultValue={mock?.title} placeholder={practice ? "Inventories: end of chapter" : "Book 3 · Financial Statement Analysis"} className={FIELD} />
+        <input
+          name="title"
+          required
+          minLength={3}
+          maxLength={120}
+          defaultValue={mock?.title}
+          placeholder={practice ? "Inventories: end of chapter" : "Book 3 · Financial Statement Analysis"}
+          className={FIELD}
+        />
       </Field>
-      <Field label="Level" hint={mock?.questionCount ? "Questions already in it stay; new ones come from this level's bank." : "Level II draws whole item sets (a vignette and its questions)."}>
+      <Field
+        label="Level"
+        hint={
+          mock?.questionCount
+            ? "Questions already in it stay; new ones come from this level's bank."
+            : "Level II draws whole item sets (a vignette and its questions)."
+        }
+      >
         <LevelSelect value={mock?.level ?? 1} />
       </Field>
       <Field label="Type">
@@ -112,10 +136,15 @@ export function BankUploadForm() {
   return (
     <form action={action} className="grid gap-4">
       <p className="text-sm text-muted">
-        <a href="/templates/mock-questions-template.xlsx" download className="text-quant underline decoration-ink/30 underline-offset-4 hover:decoration-current">
+        <a
+          href="/templates/mock-questions-template.xlsx"
+          download
+          className="text-quant underline decoration-ink/30 underline-offset-4 hover:decoration-current"
+        >
           Download the Excel template
         </a>{" "}
-        (the columns, topic and answer dropdowns, and examples of a question set, a table and a term-structure chart). Add Chapter, Usage, Level (1 or 2) and Why_A, Why_B, Why_C (why that option tempts) columns if you want them; Number is optional.
+        (the columns, topic and answer dropdowns, and examples of a question set, a table and a term-structure chart). Add Chapter, Usage, Level (1 or 2) and
+        Why_A, Why_B, Why_C (why that option tempts) columns if you want them; Number is optional.
       </p>
       <Field label="Use these questions in" hint="For rows with no Usage. Mock-only questions never appear in practice sets, so students can't see them early.">
         <select name="usage" defaultValue="mock" className={FIELD}>
@@ -126,20 +155,31 @@ export function BankUploadForm() {
           ))}
         </select>
       </Field>
-      <Field label="Level" hint="For rows with no Level column. Level II: repeat the case text exactly in the Vignette cell of each of its questions, so they stay one item set.">
+      <Field
+        label="Level"
+        hint="For rows with no Level column. Level II: repeat the case text exactly in the Vignette cell of each of its questions, so they stay one item set."
+      >
         <LevelSelect value={1} />
       </Field>
-      <Field label="CSV file" hint="In Excel: File → Save As → CSV UTF-8. Maths as $…$ or $$…$$; amounts like $40m stay text, but write \$ for a dollar sign that could pair up.">
+      <Field
+        label="CSV file"
+        hint="In Excel: File → Save As → CSV UTF-8. Maths as $…$ or $$…$$; amounts like $40m stay text, but write \$ for a dollar sign that could pair up."
+      >
         <input name="file" type="file" accept=".csv,.tsv,.txt,text/csv" className={`${FIELD} text-sm`} />
       </Field>
       <Field label="…or paste the rows from Excel" hint="Select the whole table including the header row, copy, paste here.">
-        <textarea name="paste" rows={6} className={`${FIELD} font-mono text-xs`} placeholder={"Topic\tChapter\tUsage\tVignette (Optional)\tQuestion\tOption_A\tOption_B\tOption_C\tCorrect_Option\tExplanation (Optional)"} />
+        <textarea
+          name="paste"
+          rows={6}
+          className={`${FIELD} font-mono text-xs`}
+          placeholder={"Topic\tChapter\tUsage\tVignette (Optional)\tQuestion\tOption_A\tOption_B\tOption_C\tCorrect_Option\tExplanation (Optional)"}
+        />
       </Field>
       <details className="rounded-lg border border-line p-3 text-sm">
         <summary className="cursor-pointer font-medium">Tables and charts (FSA statements, term structures)</summary>
         <p className="mt-2 text-muted">
-          In the Vignette, Question or Explanation cell, one row per line (Alt+Enter in Excel). The first row is the header. A title line just above is optional:
-          &ldquo;Exhibit 1: …&rdquo; or &ldquo;Table: …&rdquo; for a table, &ldquo;Chart: …&rdquo; to draw the rows as a line chart.
+          In the Vignette, Question or Explanation cell, one row per line (Alt+Enter in Excel). The first row is the header. A title line just above is
+          optional: &ldquo;Exhibit 1: …&rdquo; or &ldquo;Table: …&rdquo; for a table, &ldquo;Chart: …&rdquo; to draw the rows as a line chart.
         </p>
         <div className="mt-3 grid gap-3 sm:grid-cols-2">
           <pre className="overflow-x-auto rounded-md bg-canvas/80 p-3 font-mono text-xs">
@@ -149,7 +189,10 @@ export function BankUploadForm() {
             {"Chart: Spot rate curve\n| Maturity (years) | Spot rate (%) |\n| 1 | 3.20 |\n| 2 | 3.65 |\n| 3 | 3.90 |\n| 5 | 4.10 |"}
           </pre>
         </div>
-        <p className="mt-2 text-muted">Up to 40 rows, 8 columns and 3 lines per chart. Cells take maths ($…$) and bold (**…**). A broken table is reported by row number and nothing is saved.</p>
+        <p className="mt-2 text-muted">
+          Up to 40 rows, 8 columns and 3 lines per chart. Cells take maths ($…$) and bold (**…**). A broken table is reported by row number and nothing is
+          saved.
+        </p>
       </details>
       <div className="flex flex-wrap items-start gap-4">
         <PendingButton pendingLabel="Checking…" className={SAVE}>
@@ -605,7 +648,15 @@ export function MockQuestionForm({
         </div>
         {TEXT_FIELDS.map(([name, label, rows]) => (
           <Field key={name} label={label}>
-            <textarea name={name} rows={rows} required={name === "question" || name.length === 1} readOnly={locked && !ALWAYS_EDITABLE.includes(name)} value={f[name]} onChange={set(name)} className={`${FIELD} font-mono text-xs`} />
+            <textarea
+              name={name}
+              rows={rows}
+              required={name === "question" || name.length === 1}
+              readOnly={locked && !ALWAYS_EDITABLE.includes(name)}
+              value={f[name]}
+              onChange={set(name)}
+              className={`${FIELD} font-mono text-xs`}
+            />
           </Field>
         ))}
         <div className="flex flex-wrap items-start gap-4">

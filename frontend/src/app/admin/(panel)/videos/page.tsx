@@ -28,12 +28,6 @@ export default async function AdminVideosPage() {
     <div className="max-w-4xl">
       <PageHeader
         title="Videos"
-        description={
-          <>
-            Upload to YouTube, then paste the link here: it shows on the Resources page straight away. For students only, post it in Google Classroom
-            instead: &ldquo;Unlisted&rdquo; videos can still be watched by anyone with the link.
-          </>
-        }
         actions={
           <Link href="/resources" target="_blank" className={SECONDARY_ACTION}>
             Open the Resources page

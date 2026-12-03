@@ -41,20 +41,18 @@ export default async function AdminInvoicesPage({ searchParams }: PageProps<"/ad
   const type = InvoiceContract.DOC_TYPES.find((t) => t === query.type) ?? null;
   const search = typeof query.q === "string" ? query.q : "";
   const before = typeof query.before === "string" ? query.before : undefined;
-  const [documents, emails, recurring] = await Promise.all([
-    repo.list({ docType: type ?? undefined, search, before }),
-    repo.emails(),
-    repo.recurringDue(),
-  ]);
+  const [documents, emails, recurring] = await Promise.all([repo.list({ docType: type ?? undefined, search, before }), repo.emails(), repo.recurringDue()]);
   const last = documents.at(-1);
-  const older = documents.length === InvoiceRepository.PAGE && last ? `?${new URLSearchParams({ ...(type && { type }), ...(search && { q: search }), before: InvoiceRepository.cursor(last) })}` : null;
+  const older =
+    documents.length === InvoiceRepository.PAGE && last
+      ? `?${new URLSearchParams({ ...(type && { type }), ...(search && { q: search }), before: InvoiceRepository.cursor(last) })}`
+      : null;
   const today = new ZonedCalendar(InvoiceContract.DEFAULT_TIME_ZONE).today();
 
   return (
     <div className="max-w-5xl">
       <PageHeader
         title="Billing & quotes"
-        description="Drafts stay private. Issuing assigns the next number and freezes the document; corrections are a void and a new draft, or a credit note."
         actions={
           <>
             <Link href="/admin/invoices/confirm" className={SECONDARY_ACTION}>
@@ -72,7 +70,10 @@ export default async function AdminInvoicesPage({ searchParams }: PageProps<"/ad
           </>
         }
       >
-        <Link href="/admin/invoices/banks" className="mt-2 inline-block text-xs text-quant underline decoration-ink/30 underline-offset-4 hover:decoration-current">
+        <Link
+          href="/admin/invoices/banks"
+          className="mt-2 inline-block text-xs text-quant underline decoration-ink/30 underline-offset-4 hover:decoration-current"
+        >
           Bank accounts
         </Link>
       </PageHeader>
@@ -84,7 +85,10 @@ export default async function AdminInvoicesPage({ searchParams }: PageProps<"/ad
         </p>
       )}
       {recurring.length > 0 && (
-        <form action={createRecurringDrafts} className="mt-4 flex flex-wrap items-center gap-3 rounded-md border border-gold/40 bg-surface-raised px-4 py-3 text-sm">
+        <form
+          action={createRecurringDrafts}
+          className="mt-4 flex flex-wrap items-center gap-3 rounded-md border border-gold/40 bg-surface-raised px-4 py-3 text-sm"
+        >
           <span className="text-gold">
             {recurring.length} recurring invoice{recurring.length === 1 ? "" : "s"} due for this month: {recurring.map((r) => r.clientName).join(", ")}.
           </span>
@@ -171,7 +175,7 @@ export default async function AdminInvoicesPage({ searchParams }: PageProps<"/ad
           </table>
           {older && (
             <Link href={`/admin/invoices${older}`} className={`${LINK} mt-4 inline-block`}>
-              Older →
+              Older
             </Link>
           )}
         </div>

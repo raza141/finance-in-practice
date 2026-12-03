@@ -1,3 +1,4 @@
+import { ChevronLeft, ChevronRight } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 
@@ -62,9 +63,9 @@ export default async function AdminSchedulePage({ searchParams }: PageProps<"/ad
   // The owner's "studied" corrections on this week's sessions (hours only the owner sees and edits).
   const owner = admin.role === "owner";
   const studied = owner
-    ? await (SessionLogRepository.fromEnv()?.byBookingUids(merged.filter((e) => e.kind === "booking").map((e) => e.id)) ?? Promise.resolve(new Map<string, number>())).catch(
-        (error) => (console.error("[schedule] session log failed", error), new Map<string, number>()),
-      )
+    ? await (
+        SessionLogRepository.fromEnv()?.byBookingUids(merged.filter((e) => e.kind === "booking").map((e) => e.id)) ?? Promise.resolve(new Map<string, number>())
+      ).catch((error) => (console.error("[schedule] session log failed", error), new Map<string, number>()))
     : new Map<string, number>();
   const events = Schedule.markEnded(merged.map((e) => (studied.has(e.id) ? { ...e, studiedMinutes: studied.get(e.id) } : e)));
 
@@ -81,22 +82,21 @@ export default async function AdminSchedulePage({ searchParams }: PageProps<"/ad
     <div className="max-w-7xl">
       <PageHeader
         title="Schedule"
-        description="The website only offers times that are free here: your Cal.com working hours, minus bookings, your Google or Apple calendar, and time blocked on this page. Click a past session to set the hours studied."
         actions={
-        <nav aria-label="Week" className="flex items-center gap-2 text-sm">
-          <Link href={week(-7)} className="rounded-md border border-line px-3 py-1.5 hover:border-quant" aria-label="Previous week">
-            ←
-          </Link>
-          <Link href="/admin/schedule" className="rounded-md border border-line px-3 py-1.5 hover:border-quant">
-            Today
-          </Link>
-          <Link href={week(7)} className="rounded-md border border-line px-3 py-1.5 hover:border-quant" aria-label="Next week">
-            →
-          </Link>
-          <span className="ml-2 tabular-nums text-muted">
-            {label(weekStart)} – {label(weekEnd)}
-          </span>
-        </nav>
+          <nav aria-label="Week" className="flex items-center gap-2 text-sm">
+            <Link href={week(-7)} className="rounded-md border border-line px-3 py-1.5 hover:border-quant" aria-label="Previous week">
+              <ChevronLeft aria-hidden className="size-4" />
+            </Link>
+            <Link href="/admin/schedule" className="rounded-md border border-line px-3 py-1.5 hover:border-quant">
+              Today
+            </Link>
+            <Link href={week(7)} className="rounded-md border border-line px-3 py-1.5 hover:border-quant" aria-label="Next week">
+              <ChevronRight aria-hidden className="size-4" />
+            </Link>
+            <span className="ml-2 tabular-nums text-muted">
+              {label(weekStart)} – {label(weekEnd)}
+            </span>
+          </nav>
         }
       />
       {warnings.map((w) => (

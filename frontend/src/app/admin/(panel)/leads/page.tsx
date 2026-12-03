@@ -25,10 +25,7 @@ export default async function AdminLeadsPage() {
 
   return (
     <div className="max-w-5xl">
-      <PageHeader
-        title="Leads"
-        description={`${leads.length} download${leads.length === 1 ? "" : "s"} · ${optedIn} agreed to exam tips. Only email people who opted in about anything beyond the resource they asked for.`}
-      />
+      <PageHeader title="Leads" description={`${leads.length} download${leads.length === 1 ? "" : "s"} · ${optedIn} agreed to exam tips`} />
 
       {leads.length === 0 ? (
         <p className="mt-10 rounded-lg border border-dashed border-line px-6 py-10 text-center text-muted">No leads yet.</p>
@@ -53,7 +50,9 @@ export default async function AdminLeadsPage() {
                       {lead.email}
                     </a>
                   </td>
-                  <td className="px-4 py-3">{lead.resourceId === "cfa-qotd" ? "Daily CFA question" : (ResourceCatalog.free(lead.resourceId)?.title ?? lead.resourceId)}</td>
+                  <td className="px-4 py-3">
+                    {lead.resourceId === "cfa-qotd" ? "Daily CFA question" : (ResourceCatalog.free(lead.resourceId)?.title ?? lead.resourceId)}
+                  </td>
                   <td className="px-4 py-3 text-muted">{lead.source || "—"}</td>
                   <td className="px-4 py-3">{lead.marketingOptIn ? "Yes" : "—"}</td>
                   <td className="px-4 py-3 whitespace-nowrap text-muted">{DATE.format(lead.createdAt)}</td>

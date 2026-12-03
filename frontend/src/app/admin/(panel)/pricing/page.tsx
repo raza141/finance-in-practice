@@ -26,10 +26,7 @@ export default async function AdminPricingPage({ searchParams }: PageProps<"/adm
 
   return (
     <div className="max-w-5xl">
-      <PageHeader
-        title="Pricing"
-        description="The packages students choose on /pricing and when they register. The one they pick becomes their agreement; changing a package here never changes agreements already made."
-      />
+      <PageHeader title="Pricing" />
       {typeof notice === "string" && NOTICES[notice] && (
         <p role="status" className="mt-6 rounded-lg border border-quant/40 bg-quant/5 p-3 text-sm text-quant">
           {NOTICES[notice]}
@@ -59,7 +56,7 @@ export default async function AdminPricingPage({ searchParams }: PageProps<"/adm
         ))}
       </ul>
       <details className="mt-6 rounded-lg border border-dashed border-line p-5" open={packages.length === 0}>
-        <summary className="cursor-pointer text-sm text-quant">+ New package</summary>
+        <summary className="cursor-pointer text-sm text-quant">New package</summary>
         <div className="mt-5">
           <PackageForm />
         </div>

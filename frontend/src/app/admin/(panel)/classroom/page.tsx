@@ -52,7 +52,12 @@ export default async function AdminClassroomPage({
   const batchNotice = BATCH_NOTICES[String(query.batch)];
   const repo = ClassroomRepository.fromEnv();
   const [batchCourses, batches, unplaced] = await Promise.all([repo?.batchCourses() ?? [], repo?.batches() ?? [], repo?.unplaced() ?? []]);
-  const missing = query.notice === "missing-scopes" ? String(query.missing ?? "").split(",").filter((m) => /^classroom\.[a-z.]+$/.test(m)) : [];
+  const missing =
+    query.notice === "missing-scopes"
+      ? String(query.missing ?? "")
+          .split(",")
+          .filter((m) => /^classroom\.[a-z.]+$/.test(m))
+      : [];
   const configured = ClassroomSync.isConfigured();
   const connection = configured ? await ClassroomConnection.fromEnv()?.current() : null;
 
@@ -72,21 +77,18 @@ export default async function AdminClassroomPage({
 
   return (
     <div className="max-w-5xl">
-      <PageHeader
-        title="Google Classroom"
-        description={
-          <>
-            Read only: each student&rsquo;s portal shows what you post in Classroom, their to-do and the marks you return. Mocks are the work under a topic
-            named &ldquo;Mock exams&rdquo;. Updates appear within 5 minutes.
-          </>
-        }
-      />
+      <PageHeader title="Google Classroom" />
       {notice && (
         <p role="status" className={`mt-4 text-sm ${notice.tone === "ok" ? "text-quant" : "text-gold"}`}>
           {notice.text}
           {missing.length > 0 && (
             <span className="mt-1 block">
-              Google didn&rsquo;t grant: {missing.map((m) => <code key={m} className="mr-2 text-ink">{m}</code>)}
+              Google didn&rsquo;t grant:{" "}
+              {missing.map((m) => (
+                <code key={m} className="mr-2 text-ink">
+                  {m}
+                </code>
+              ))}
             </span>
           )}
         </p>
@@ -115,8 +117,8 @@ export default async function AdminClassroomPage({
         ) : (
           <div className="flex flex-wrap items-center gap-4">
             <p className="flex-1 text-sm text-muted">
-              Sign in with the Google account that owns your classes. Google warns that the app isn&rsquo;t verified: it&rsquo;s yours, so choose
-              Advanced → Go to {siteConfig.name}, then tick every box.
+              Sign in with the Google account that owns your classes. Google warns that the app isn&rsquo;t verified: it&rsquo;s yours, so choose Advanced → Go
+              to {siteConfig.name}, then tick every box.
             </p>
             {/* A plain link: the route redirects to Google. */}
             <a href="/api/admin/classroom/connect" className={`${BUTTON} bg-quant text-canvas hover:bg-quant/90`}>
@@ -134,9 +136,9 @@ export default async function AdminClassroomPage({
       <section id="batches" className="mt-8 rounded-lg border border-line p-5">
         <h2 className="text-lg">Batches</h2>
         <p className="mt-1 text-sm text-muted">
-          One Google class per exam course and sitting, e.g. CFA Level I · Feb 2027. Students pick their sitting when they register (open batches plus the
-          next sittings, three at most); each sees the class of their batch and asks to join it. Create the class in Google Classroom, then open the batch
-          here with its invite link.
+          One Google class per exam course and sitting, e.g. CFA Level I · Feb 2027. Students pick their sitting when they register (open batches plus the next
+          sittings, three at most); each sees the class of their batch and asks to join it. Create the class in Google Classroom, then open the batch here with
+          its invite link.
         </p>
         {batchNotice && (
           <p role="status" className={`mt-3 text-sm ${batchNotice.tone === "ok" ? "text-quant" : "text-gold"}`}>
@@ -150,7 +152,10 @@ export default async function AdminClassroomPage({
             <ul className="mt-1 flex flex-wrap gap-x-4 gap-y-1">
               {unplaced.map((u) => (
                 <li key={`${u.id}-${u.course}`}>
-                  <Link href={`/admin/clients/${u.id}#classroom`} className="text-quant underline decoration-ink/30 underline-offset-4 hover:decoration-current">
+                  <Link
+                    href={`/admin/clients/${u.id}#classroom`}
+                    className="text-quant underline decoration-ink/30 underline-offset-4 hover:decoration-current"
+                  >
                     {u.name}
                   </Link>{" "}
                   <span className="text-muted">· {u.course}</span>
@@ -194,7 +199,13 @@ export default async function AdminClassroomPage({
                         <input type="hidden" name="id" value={b.id} />
                         <label className="flex items-center gap-2">
                           Portal access {b.accessEnds < today ? "ended" : "until"}
-                          <input name="ends" type="date" defaultValue={b.accessEnds} aria-label={`${course.title} ${b.label} portal access until`} className={`${FIELD} w-40`} />
+                          <input
+                            name="ends"
+                            type="date"
+                            defaultValue={b.accessEnds}
+                            aria-label={`${course.title} ${b.label} portal access until`}
+                            className={`${FIELD} w-40`}
+                          />
                         </label>
                         <PendingButton pendingLabel="Saving…" className="h-9 shrink-0 rounded-md border border-line px-3 text-xs hover:bg-white/5">
                           Save
@@ -203,7 +214,10 @@ export default async function AdminClassroomPage({
                       {b.students === 0 && (
                         <form action={deleteBatch}>
                           <input type="hidden" name="id" value={b.id} />
-                          <PendingButton pendingLabel="Deleting…" className="h-9 rounded-md border border-red-400/50 px-3 text-xs text-red-300 hover:bg-red-400/10">
+                          <PendingButton
+                            pendingLabel="Deleting…"
+                            className="h-9 rounded-md border border-red-400/50 px-3 text-xs text-red-300 hover:bg-red-400/10"
+                          >
                             Delete
                           </PendingButton>
                         </form>
@@ -215,7 +229,13 @@ export default async function AdminClassroomPage({
               {openable.length > 0 && (
                 <form action={openBatch} className="mt-2 flex flex-wrap items-center gap-2">
                   <input type="hidden" name="course" value={course.title} />
-                  <select name="label" required defaultValue="" aria-label={`${course.title} sitting`} className="h-9 rounded-md border border-line bg-canvas px-2 text-sm">
+                  <select
+                    name="label"
+                    required
+                    defaultValue=""
+                    aria-label={`${course.title} sitting`}
+                    className="h-9 rounded-md border border-line bg-canvas px-2 text-sm"
+                  >
                     <option value="" disabled>
                       Sitting
                     </option>
@@ -246,7 +266,12 @@ export default async function AdminClassroomPage({
                   {course.section && <span className="text-muted"> · {course.section}</span>}
                 </h2>
                 {course.alternateLink && (
-                  <a href={course.alternateLink} target="_blank" rel="noreferrer" className="text-sm text-quant underline decoration-ink/30 underline-offset-4 hover:decoration-current">
+                  <a
+                    href={course.alternateLink}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="text-sm text-quant underline decoration-ink/30 underline-offset-4 hover:decoration-current"
+                  >
                     Open in Classroom ↗
                   </a>
                 )}

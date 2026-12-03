@@ -28,7 +28,6 @@ export default async function AdminTestimonialsPage({ searchParams }: PageProps<
     <div className="max-w-4xl">
       <PageHeader
         title="Testimonials"
-        description="Only approved testimonials appear on the home page. Changes go live immediately."
         actions={
           <Link href="/testimonials/submit" target="_blank" className={SECONDARY_ACTION}>
             Open the public form

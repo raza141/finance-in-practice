@@ -30,7 +30,8 @@ export class DashboardMetrics {
     const currency = [...totals].sort((a, b) => b[1] - a[1])[0]?.[0] ?? "AED";
     const bars = DashboardMetrics.lastMonths(today).map((month) => ({
       month,
-      label: new Date(`${month}-01T00:00:00Z`).toLocaleDateString("en-GB", { timeZone: "UTC", month: "short" }),
+      // Three letters always: en-GB writes September as "Sept", which broke the row.
+      label: new Date(`${month}-01T00:00:00Z`).toLocaleDateString("en-GB", { timeZone: "UTC", month: "short" }).slice(0, 3),
       totalMinor: paidByMonth.find((row) => row.month === month && row.currency === currency)?.totalMinor ?? 0,
     }));
     return { currency, bars };

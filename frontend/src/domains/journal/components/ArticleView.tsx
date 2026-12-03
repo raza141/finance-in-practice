@@ -94,17 +94,11 @@ export async function ArticleView({ doc, authorName, datePublished, dateModified
         return <RichText key={block.id} text={block.text} cites={cites} className="mt-5 text-[1.05rem] text-ink/90 xl:text-lg" />;
       case "takeaway":
         return (
-          <aside key={block.id} aria-label="Executive takeaway" className="mt-8 rounded-xl border border-quant/40 bg-quant/5 p-6">
-            <p className=" text-xs text-quant ">Executive takeaway</p>
-            <ul className="mt-3 space-y-2">
+          <aside key={block.id} aria-label="In short" className="mt-8 border-l-2 border-ink/40 pl-5">
+            <ul className="space-y-2">
               {block.points.filter(Boolean).map((p, i) => (
-                <li key={i} className="flex gap-3 leading-relaxed text-ink">
-                  <span aria-hidden className="text-quant">
-                    →
-                  </span>
-                  <span>
-                    <Inline text={p} cites={cites} />
-                  </span>
+                <li key={i} className="text-lg leading-relaxed text-ink">
+                  <Inline text={p} cites={cites} />
                 </li>
               ))}
             </ul>
@@ -272,9 +266,7 @@ export async function ArticleView({ doc, authorName, datePublished, dateModified
           <Link href="/journal" className=" text-xs text-quant hover:text-ink">
             ← Blog
           </Link>
-          <p className="mt-6 text-xs text-muted ">
-            {[doc.category, doc.format, doc.difficulty].filter(Boolean).join(" · ")}
-          </p>
+          <p className="mt-6 text-xs text-muted ">{[doc.category, doc.format, doc.difficulty].filter(Boolean).join(" · ")}</p>
           <h1 className="mt-3 text-4xl leading-tight font-semibold text-balance sm:text-5xl">{keepHyphenated(doc.title || "Untitled draft")}</h1>
           {doc.subtitle && <p className="mt-4 text-xl leading-relaxed text-muted">{doc.subtitle}</p>}
           <p className="mt-5 font-mono text-xs text-muted">

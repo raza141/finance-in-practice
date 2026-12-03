@@ -40,16 +40,28 @@ export default async function HoursPage({ searchParams }: { searchParams: Promis
     InvoiceRepository.fromEnv()?.monthByClient(month) ?? [],
     AgreementRepository.fromEnv()?.active() ?? [],
   ]);
-  const log = (await SessionLogRepository.fromEnv()?.forBookingsAndMonth((bookings ?? []).map((b) => b.uid), month)) ?? [];
-  const rows = Capacity.rows({ clients, bookings: bookings ?? [], log, money: moneyRows, agreements, month, freeSlug: process.env.NEXT_PUBLIC_CAL_LINK?.split("/")[1]?.trim() });
+  const log =
+    (await SessionLogRepository.fromEnv()?.forBookingsAndMonth(
+      (bookings ?? []).map((b) => b.uid),
+      month,
+    )) ?? [];
+  const rows = Capacity.rows({
+    clients,
+    bookings: bookings ?? [],
+    log,
+    money: moneyRows,
+    agreements,
+    month,
+    freeSlug: process.env.NEXT_PUBLIC_CAL_LINK?.split("/")[1]?.trim(),
+  });
   const taught = rows.reduce((sum, r) => sum + r.minutesTaught, 0);
   const booked = rows.reduce((sum, r) => sum + r.minutesBooked, 0);
 
+  const studentCount = rows.filter((r) => r.minutesTaught + r.minutesBooked > 0).length;
   return (
     <div className="max-w-5xl">
       <PageHeader
         title="Hours & pay"
-        description={`1-on-1 hours you taught each client in ${MONTH.format(new Date(`${month}-01T00:00:00Z`))}, with your corrections, against what they pay. Group classes and the free diagnostic are left out.`}
         actions={
           <form className="flex items-end gap-2">
             <label className="text-xs text-muted">
@@ -64,7 +76,7 @@ export default async function HoursPage({ searchParams }: { searchParams: Promis
       />
 
       <p className="mt-6 text-lg text-ink">
-        {hours(taught)} taught{booked > 0 && `, ${hours(booked)} still booked`}, across {rows.filter((r) => r.minutesTaught + r.minutesBooked > 0).length} students
+        {hours(taught)} taught{booked > 0 && `, ${hours(booked)} still booked`}, across {studentCount} {studentCount === 1 ? "student" : "students"}
       </p>
       {bookings === null && <p className="mt-2 text-sm text-gold">Couldn&rsquo;t load Cal.com: only hand-logged hours are counted.</p>}
 
@@ -91,7 +103,10 @@ export default async function HoursPage({ searchParams }: { searchParams: Promis
                 return (
                   <tr key={r.clientId}>
                     <td className="py-2.5 pr-4">
-                      <Link href={`/admin/clients/${r.clientId}#sessions`} className="text-quant underline decoration-ink/30 underline-offset-4 hover:decoration-current">
+                      <Link
+                        href={`/admin/clients/${r.clientId}#sessions`}
+                        className="text-quant underline decoration-ink/30 underline-offset-4 hover:decoration-current"
+                      >
                         {r.name}
                       </Link>
                     </td>
@@ -99,7 +114,9 @@ export default async function HoursPage({ searchParams }: { searchParams: Promis
                       {hours(r.minutesTaught)} <span className="text-xs text-muted">({r.sessions})</span>
                     </td>
                     <td className="py-2.5 pr-4 text-right text-muted">{r.minutesBooked ? hours(r.minutesBooked) : "–"}</td>
-                    <td className={`py-2.5 pr-4 text-right ${over ? "text-gold" : "text-muted"}`}>{r.includedMinutes !== null ? hours(r.includedMinutes) : "–"}</td>
+                    <td className={`py-2.5 pr-4 text-right ${over ? "text-gold" : "text-muted"}`}>
+                      {r.includedMinutes !== null ? hours(r.includedMinutes) : "–"}
+                    </td>
                     <td className="py-2.5 pr-4 text-right text-muted">{money(r.agreed)}</td>
                     <td className="py-2.5 pr-4 text-right text-ink">{money(r.invoiced)}</td>
                     <td className="py-2.5 pr-4 text-right text-ink">{money(r.paid)}</td>
@@ -121,7 +138,8 @@ export default async function HoursPage({ searchParams }: { searchParams: Promis
         </div>
       )}
       <p className="mt-3 text-xs text-muted">
-        Per hour = this month&rsquo;s invoices (or the agreed monthly fee before you invoice) ÷ hours taught. Included turns gold when taught + booked passes it.
+        Per hour = this month&rsquo;s invoices (or the agreed monthly fee before you invoice) ÷ hours taught. Included turns gold when taught + booked passes
+        it.
       </p>
     </div>
   );

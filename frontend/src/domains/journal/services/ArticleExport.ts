@@ -50,7 +50,11 @@ export class ArticleExport {
 
   static filename(block: CodeBlock, index: number): string {
     if (block.filename) return block.filename;
-    const stem = block.title.toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_|_$/g, "") || `snippet_${index + 1}`;
+    const stem =
+      block.title
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, "_")
+        .replace(/^_|_$/g, "") || `snippet_${index + 1}`;
     return `${stem}.${ArticleExport.EXTENSIONS[block.language]}`;
   }
 
@@ -71,7 +75,14 @@ export class ArticleExport {
           cells.push(md(b.text));
           break;
         case "takeaway":
-          cells.push(md(`**Key takeaways**\n\n${b.points.filter(Boolean).map((p) => `- ${p}`).join("\n")}`));
+          cells.push(
+            md(
+              `**In short**\n\n${b.points
+                .filter(Boolean)
+                .map((p) => `- ${p}`)
+                .join("\n")}`,
+            ),
+          );
           break;
         case "callout":
           cells.push(md(`> **${b.title || "Note"}**\n>\n> ${b.text.replace(/\n/g, "\n> ")}`));
@@ -121,7 +132,7 @@ export class ArticleExport {
           out.push(b.text + role);
           break;
         case "takeaway":
-          out.push(`**Executive takeaway**${role}\n${b.points.map((p) => `- ${p}`).join("\n")}`);
+          out.push(`**In short**${role}\n${b.points.map((p) => `- ${p}`).join("\n")}`);
           break;
         case "callout":
           out.push(`> **${b.tone}: ${b.title}**${role}\n> ${b.text}`);
@@ -176,8 +187,7 @@ export class ArticleExport {
     for (const [i, b] of doc.blocks.entries()) {
       if (b.type !== "heading" || b.level !== 2) continue;
       const next = doc.blocks.slice(i + 1).find((n) => n.type === "text" || n.type === "callout" || n.type === "formula");
-      const first =
-        next?.type === "formula" ? next.explanation : next && "text" in next ? InlineText.plain(next.text).split(/(?<=[.!?])\s/)[0] : "";
+      const first = next?.type === "formula" ? next.explanation : next && "text" in next ? InlineText.plain(next.text).split(/(?<=[.!?])\s/)[0] : "";
       carousel.push({ title: b.text, points: first ? [first] : [] });
     }
     carousel.push({ title: "Read the full note", points: [url] });
@@ -198,9 +208,7 @@ export class ArticleExport {
 
   /** Copy-ready carousel outline, one slide per block. */
   static carouselText(social: SocialDraft): string {
-    return social.carousel
-      .map((s, i) => [`Slide ${i + 1}: ${s.title}`, ...s.points.map((p) => `  • ${p}`)].join("\n"))
-      .join("\n\n");
+    return social.carousel.map((s, i) => [`Slide ${i + 1}: ${s.title}`, ...s.points.map((p) => `  • ${p}`)].join("\n")).join("\n\n");
   }
 
   /** The takeaway as a plain excerpt. */

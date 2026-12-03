@@ -37,7 +37,10 @@ const NOTICES: Record<string, { text: string; tone: "ok" | "warn" }> = {
   reset: { text: "Back to the default wording.", tone: "ok" },
   "bad-text": { text: "Not saved: the wording can't be empty or longer than 1,000 characters.", tone: "warn" },
   "switched-on": { text: "Switched on: the gateway reconnects at the next check (09:00 or 20:00).", tone: "ok" },
-  "switched-off": { text: "Switched off: the gateway disconnects at the next check (09:00 or 20:00) and nothing is sent. The number stays linked.", tone: "ok" },
+  "switched-off": {
+    text: "Switched off: the gateway disconnects at the next check (09:00 or 20:00) and nothing is sent. The number stays linked.",
+    tone: "ok",
+  },
 };
 
 type Tab = "messages" | "outbox" | "connection";
@@ -47,8 +50,7 @@ const TABS: readonly [Tab, string][] = [
   ["connection", "Connection"],
 ];
 
-const pill = (active: boolean) =>
-  `rounded-md px-3 py-1.5 text-sm ${active ? "bg-quant/15 text-quant" : "text-muted hover:bg-white/5 hover:text-ink"}`;
+const pill = (active: boolean) => `rounded-md px-3 py-1.5 text-sm ${active ? "bg-quant/15 text-quant" : "text-muted hover:bg-white/5 hover:text-ink"}`;
 
 /** Owner: one tab per message type (wording + send by hand), the outbox, and the connection to the gateway. */
 export default async function AdminWhatsAppPage({ searchParams }: { searchParams: Promise<{ tab?: string; type?: string; notice?: string; n?: string }> }) {
@@ -66,16 +68,17 @@ export default async function AdminWhatsAppPage({ searchParams }: { searchParams
 
   return (
     <div className="max-w-5xl">
-      <PageHeader
-        title="WhatsApp"
-        description="Each message type has its wording and a way to send it by hand. Automatic: session confirmed, a reminder an hour before, invoices and receipts with the PDF, a mock given, one overdue reminder 5 days after the due date, and private-class posts. Quiet 22:00–08:00 (Dubai) except the hour-before reminder and what you send by hand."
-      />
+      <PageHeader title="WhatsApp" />
 
       <p className="mt-4 flex flex-wrap items-center gap-2 text-sm">
         <span className={`h-2.5 w-2.5 rounded-full ${healthy ? "bg-quant" : "bg-gold"}`} aria-hidden />
         <span>{status}</span>
         <span className="text-muted">·</span>
-        {link.live ? <span className="text-quant">Live</span> : <span className="text-gold">Test mode{link.testPhone ? "" : " (no test number: nothing is sent)"}</span>}
+        {link.live ? (
+          <span className="text-quant">Live</span>
+        ) : (
+          <span className="text-gold">Test mode{link.testPhone ? "" : " (no test number: nothing is sent)"}</span>
+        )}
         {tab !== "connection" && (
           <Link href="?tab=connection" className="text-xs text-quant underline decoration-ink/30 underline-offset-4 hover:decoration-current">
             Manage

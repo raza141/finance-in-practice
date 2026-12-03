@@ -9,7 +9,19 @@ import type { ChartBar } from "../services/DashboardMetrics";
 const LABEL = "block text-xs font-medium text-muted";
 
 /** One headline figure; the whole card links to where it is managed. */
-export function StatCard({ label, value, sub, href, tone = "ink" }: { label: string; value: ReactNode; sub?: ReactNode; href: string; tone?: "ink" | "gold" | "quant" }) {
+export function StatCard({
+  label,
+  value,
+  sub,
+  href,
+  tone = "ink",
+}: {
+  label: string;
+  value: ReactNode;
+  sub?: ReactNode;
+  href: string;
+  tone?: "ink" | "gold" | "quant";
+}) {
   const color = { ink: "text-ink", gold: "text-gold", quant: "text-quant" }[tone];
   return (
     <Link href={href} className="block h-full rounded-xl border border-line bg-surface p-5 transition-colors hover:border-quant/50">
@@ -21,7 +33,19 @@ export function StatCard({ label, value, sub, href, tone = "ink" }: { label: str
 }
 
 /** A titled block with an optional "view all" link. */
-export function Panel({ title, href, linkLabel = "View all →", children, className = "" }: { title: string; href?: string; linkLabel?: string; children: ReactNode; className?: string }) {
+export function Panel({
+  title,
+  href,
+  linkLabel = "View all",
+  children,
+  className = "",
+}: {
+  title: string;
+  href?: string;
+  linkLabel?: string;
+  children: ReactNode;
+  className?: string;
+}) {
   return (
     <section className={`rounded-xl border border-line bg-surface p-5 ${className}`}>
       <div className="mb-4 flex items-baseline justify-between gap-3">
@@ -54,7 +78,7 @@ export function IncomeChart({ currency, bars }: { currency: Currency; bars: read
       </div>
       <div className="mt-2 flex gap-3">
         {bars.map((bar) => (
-          <span key={bar.month} className="flex-1 text-center font-mono text-[10px] text-muted uppercase">
+          <span key={bar.month} className="flex-1 text-center text-xs text-muted">
             {bar.label}
           </span>
         ))}

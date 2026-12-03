@@ -48,10 +48,7 @@ export default async function AdminJournalPage({ searchParams }: PageProps<"/adm
 
   return (
     <div className="max-w-6xl">
-      <PageHeader
-        title="Blog"
-        description={admin.role === "owner" ? "You publish directly; editors' articles wait for your review." : "Submit finished drafts for an owner to review."}
-      />
+      <PageHeader title="Blog" />
 
       <form action={createArticle} className="mt-6 rounded-xl border border-line bg-surface/50 p-5">
         <p className="text-sm font-medium text-ink">New article: choose its format</p>
@@ -68,8 +65,11 @@ export default async function AdminJournalPage({ searchParams }: PageProps<"/adm
             </label>
           ))}
         </div>
-        <PendingButton pendingLabel="Creating…" className="mt-4 h-10 rounded-md bg-gold px-4 text-sm font-semibold text-canvas transition-colors hover:bg-gold-bright">
-          + Start draft
+        <PendingButton
+          pendingLabel="Creating…"
+          className="mt-4 h-10 rounded-md px-4 text-sm font-semibold transition-colors bg-quant/15 text-quant hover:bg-quant/25"
+        >
+          Start draft
         </PendingButton>
       </form>
 
@@ -111,7 +111,11 @@ export default async function AdminJournalPage({ searchParams }: PageProps<"/adm
                   {a.hasUnpublishedChanges && s === "live" && <span className="text-muted">Unpublished edits</span>}
                 </div>
                 {s === "live" && (
-                  <Link href={`/journal/${a.slug}`} target="_blank" className="text-sm text-quant underline decoration-ink/30 underline-offset-4 hover:decoration-current">
+                  <Link
+                    href={`/journal/${a.slug}`}
+                    target="_blank"
+                    className="text-sm text-quant underline decoration-ink/30 underline-offset-4 hover:decoration-current"
+                  >
                     View ↗
                   </Link>
                 )}

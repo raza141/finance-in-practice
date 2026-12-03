@@ -25,7 +25,6 @@ export default async function AdminInstructorsPage() {
     <div className="max-w-5xl">
       <PageHeader
         title="Instructors"
-        description="Published instructors appear on /about in this order. Changes appear immediately."
         actions={
           <Link href="/admin/instructors/new" className={PRIMARY_ACTION}>
             New instructor
@@ -46,10 +45,8 @@ export default async function AdminInstructorsPage() {
                 </Link>
                 <p className="mt-1 text-xs text-muted">{instructor.role}</p>
               </div>
-              <span
-                className={`w-24 text-center text-[11px] tracking-wider uppercase ${instructor.isActive ? "text-quant" : "text-muted/70"}`}
-              >
-                {instructor.isActive ? "● Published" : "○ Draft"}
+              <span className={`w-24 text-center text-xs ${instructor.isActive ? "text-quant" : "text-muted/70"}`}>
+                {instructor.isActive ? "Published" : "Draft"}
               </span>
               <div className="flex w-48 items-center justify-end gap-1">
                 <form action={setInstructorActive}>

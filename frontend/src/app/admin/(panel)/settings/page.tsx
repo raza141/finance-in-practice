@@ -15,7 +15,6 @@ export default async function SettingsPage() {
     <div className="max-w-4xl">
       <PageHeader
         title="Settings"
-        description="Business details, VAT, numbering and the client-facing text on invoices, receipts, quotes and credit notes."
         actions={
           <Link href="/admin/settings/terms" className={SECONDARY_ACTION}>
             Terms and conditions

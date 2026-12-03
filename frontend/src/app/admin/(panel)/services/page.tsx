@@ -32,18 +32,21 @@ export default async function AdminServicesPage({ searchParams }: PageProps<"/ad
   const today = new ZonedCalendar(InvoiceContract.DEFAULT_TIME_ZONE).today();
   const services = (await repo.all({ archived })).filter((s) => CatalogueContract.matches(s, q));
   const tab = (view: string, label: string) => (
-    <Link href={`/admin/services${view ? `?view=${view}` : ""}`} className={`${TAB} ${archived === (view === "archived") ? "bg-surface-raised text-ink" : "text-muted hover:text-ink"}`}>
+    <Link
+      href={`/admin/services${view ? `?view=${view}` : ""}`}
+      className={`${TAB} ${archived === (view === "archived") ? "bg-surface-raised text-ink" : "text-muted hover:text-ink"}`}
+    >
       {label}
     </Link>
   );
 
   return (
     <div className="max-w-5xl">
-      <PageHeader title="Services & prices" description="What you sell, with a code, and the prices for each way it is billed. Documents copy them when a line is added." />
+      <PageHeader title="Services & prices" />
 
       {!archived && (
         <details className="mt-8 rounded-lg border border-line p-5" open={services.length === 0 && !q}>
-          <summary className="cursor-pointer text-sm text-quant">+ New service</summary>
+          <summary className="cursor-pointer text-sm text-quant">New service</summary>
           <div className="mt-5">
             <ServiceForm />
           </div>
@@ -65,7 +68,9 @@ export default async function AdminServicesPage({ searchParams }: PageProps<"/ad
       </div>
 
       {services.length === 0 ? (
-        <p className="mt-10 text-muted">{q ? `No ${archived ? "archived " : ""}service matches “${q}”.` : archived ? "No archived services." : "No services yet."}</p>
+        <p className="mt-10 text-muted">
+          {q ? `No ${archived ? "archived " : ""}service matches “${q}”.` : archived ? "No archived services." : "No services yet."}
+        </p>
       ) : (
         <div className="mt-6 overflow-x-auto">
           <table className="w-full min-w-[760px] text-sm">
@@ -84,7 +89,10 @@ export default async function AdminServicesPage({ searchParams }: PageProps<"/ad
                 return (
                   <tr key={service.id} className="border-b border-line/60 align-top hover:bg-surface/60">
                     <td className="py-2.5 pr-4 font-mono">
-                      <Link href={`/admin/services/${service.id}`} className="text-quant underline decoration-ink/30 underline-offset-4 hover:decoration-current">
+                      <Link
+                        href={`/admin/services/${service.id}`}
+                        className="text-quant underline decoration-ink/30 underline-offset-4 hover:decoration-current"
+                      >
                         {service.code}
                       </Link>
                     </td>

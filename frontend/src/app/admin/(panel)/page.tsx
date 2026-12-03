@@ -68,7 +68,13 @@ export default async function AdminDashboardPage() {
     safely(AdminInbox.counts(), { clients: 0, pendingBookings: 0, hourRequests: 0, mocksFinished: 0, mocksLong: 0 }, "Inbox counts"),
     safely(AgreementRepository.fromEnv()?.unaccepted(), [], "Unaccepted agreements"),
     // Unknown counts as published: never nag on a hiccup.
-    safely(TermsRepository.fromEnv()?.latest().then((t) => t !== null), true, "Terms"),
+    safely(
+      TermsRepository.fromEnv()
+        ?.latest()
+        .then((t) => t !== null),
+      true,
+      "Terms",
+    ),
   ]);
 
   const amounts = (pick: (c: (typeof money.currencies)[number]) => number) =>
@@ -86,13 +92,25 @@ export default async function AdminDashboardPage() {
   const attention = [
     { count: inbox.pendingBookings, text: inbox.pendingBookings === 1 ? "booking to confirm" : "bookings to confirm", href: "/admin/schedule" },
     { count: inbox.hourRequests, text: inbox.hourRequests === 1 ? "request for more hours" : "requests for more hours", href: "/admin/hours" },
-    { count: inbox.mocksFinished, text: inbox.mocksFinished === 1 ? "mock finished by a student" : "mocks finished by students", href: "/admin/mocks/activity" },
+    {
+      count: inbox.mocksFinished,
+      text: inbox.mocksFinished === 1 ? "mock finished by a student" : "mocks finished by students",
+      href: "/admin/mocks/activity",
+    },
     { count: inbox.mocksLong, text: inbox.mocksLong === 1 ? "mock open for over a day" : "mocks open for over a day", href: "/admin/mocks/activity" },
     { count: inbox.clients, text: inbox.clients === 1 ? "new student or request to answer" : "new students or requests to answer", href: "/admin/clients" },
     { count: overdueCount, text: overdueCount === 1 ? "invoice overdue" : "invoices overdue", href: "/admin/invoices" },
     { count: terms ? 0 : 1, text: "terms not published: students can't book", href: "/admin/settings/terms" },
-    { count: unaccepted.length, text: unaccepted.length === 1 ? "agreement not accepted yet" : "agreements not accepted yet", href: unaccepted.length === 1 ? `/admin/clients/${unaccepted[0].clientId}#agreements` : "/admin/clients" },
-    { count: money.quotesAwaiting, text: money.quotesAwaiting === 1 ? "quote waiting for a reply" : "quotes waiting for a reply", href: "/admin/invoices?type=quote" },
+    {
+      count: unaccepted.length,
+      text: unaccepted.length === 1 ? "agreement not accepted yet" : "agreements not accepted yet",
+      href: unaccepted.length === 1 ? `/admin/clients/${unaccepted[0].clientId}#agreements` : "/admin/clients",
+    },
+    {
+      count: money.quotesAwaiting,
+      text: money.quotesAwaiting === 1 ? "quote waiting for a reply" : "quotes waiting for a reply",
+      href: "/admin/invoices?type=quote",
+    },
     { count: money.drafts, text: money.drafts === 1 ? "draft not issued" : "drafts not issued", href: "/admin/invoices" },
     { count: testimonials?.pending ?? 0, text: "testimonials to review", href: "/admin/testimonials?status=pending" },
     { count: inReview, text: "articles in review", href: "/admin/journal?show=review" },
@@ -160,7 +178,12 @@ export default async function AdminDashboardPage() {
           />
         </li>
         <li>
-          <StatCard label="Awaiting payment" value={amounts((c) => c.pendingMinor)} href="/admin/invoices" sub={`${pendingCount} issued invoice${pendingCount === 1 ? "" : "s"} unpaid`} />
+          <StatCard
+            label="Awaiting payment"
+            value={amounts((c) => c.pendingMinor)}
+            href="/admin/invoices"
+            sub={`${pendingCount} issued invoice${pendingCount === 1 ? "" : "s"} unpaid`}
+          />
         </li>
         <li>
           <StatCard
@@ -240,7 +263,10 @@ export default async function AdminDashboardPage() {
             <ul className="divide-y divide-line text-sm">
               {awaiting.map((invoice) => (
                 <li key={invoice.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 py-2.5">
-                  <Link href={`/admin/invoices/${invoice.id}`} className="font-mono text-quant underline decoration-ink/30 underline-offset-4 hover:decoration-current">
+                  <Link
+                    href={`/admin/invoices/${invoice.id}`}
+                    className="font-mono text-quant underline decoration-ink/30 underline-offset-4 hover:decoration-current"
+                  >
                     {invoice.number}
                   </Link>
                   <span className="min-w-0 flex-1 truncate">{invoice.clientName}</span>
@@ -253,7 +279,7 @@ export default async function AdminDashboardPage() {
           )}
         </Panel>
 
-        <Panel title="Sessions, next 7 days" href="/admin/schedule" linkLabel="Schedule →">
+        <Panel title="Sessions, next 7 days" href="/admin/schedule" linkLabel="Schedule">
           {!cal ? (
             <p className="text-sm text-muted">Cal.com is not configured.</p>
           ) : upcoming.length === 0 ? (
@@ -265,8 +291,11 @@ export default async function AdminDashboardPage() {
                   <span className="font-mono text-xs text-muted tabular-nums">{formatDubai(new Date(session.start))}</span>
                   <span className="min-w-0 flex-1 truncate">{session.attendees[0]?.name ?? session.title}</span>
                   {session.attendees[0] && (
-                    <Link href={`/admin/invoices/new?booking=${encodeURIComponent(session.uid)}`} className="text-xs text-quant underline decoration-ink/30 underline-offset-4 hover:decoration-current">
-                      Invoice →
+                    <Link
+                      href={`/admin/invoices/new?booking=${encodeURIComponent(session.uid)}`}
+                      className="text-xs text-quant underline decoration-ink/30 underline-offset-4 hover:decoration-current"
+                    >
+                      Invoice
                     </Link>
                   )}
                 </li>

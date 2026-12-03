@@ -51,7 +51,16 @@ function readyDoc(): ArticleDocument {
     tags: ["PSX", "ADX"],
     featuredImage: { url: "https://cdn.example.com/x.png", alt: "Two index lines", caption: "" },
     seo: { ...doc.seo, description: "How the KSE-100 and ADX General moved in early September, with data sources and caveats." },
-    sources: [{ id: "sbp", title: "Monetary Policy Statement", publisher: "State Bank of Pakistan", url: "https://www.sbp.org.pk", accessedAt: "2026-10-04", citation: "" }],
+    sources: [
+      {
+        id: "sbp",
+        title: "Monetary Policy Statement",
+        publisher: "State Bank of Pakistan",
+        url: "https://www.sbp.org.pk",
+        accessedAt: "2026-10-04",
+        citation: "",
+      },
+    ],
   };
 }
 
@@ -119,7 +128,10 @@ describe("ChartData", () => {
   });
 
   it("round-trips quoted CSV", () => {
-    const rows = [["name", "note"], ["a, b", 'say "hi"']];
+    const rows = [
+      ["name", "note"],
+      ["a, b", 'say "hi"'],
+    ];
     expect(CsvText.parse(CsvText.stringify(rows))).toEqual(rows);
   });
 });
@@ -127,7 +139,16 @@ describe("ChartData", () => {
 describe("JournalFramework", () => {
   it("seeds a new draft with the format's sections in order", () => {
     const doc = JournalFramework.newDocument("Explainer", "draft-1");
-    expect(doc.blocks.filter((b) => b.role).map((b) => b.role)).toEqual(["takeaway", "context", "concept", "formula", "example", "chart", "pitfalls", "limitations"]);
+    expect(doc.blocks.filter((b) => b.role).map((b) => b.role)).toEqual([
+      "takeaway",
+      "context",
+      "concept",
+      "formula",
+      "example",
+      "chart",
+      "pitfalls",
+      "limitations",
+    ]);
     expect(doc.disclaimer).toBe("");
     expect(JournalFramework.newDocument("Market Note", "d").disclaimer).toBe(JournalFramework.DEFAULT_DISCLAIMER);
   });
@@ -148,7 +169,11 @@ describe("ArticleContract", () => {
       format: "Nonsense",
       category: "Not a category",
       featuredImage: { url: "javascript:alert(1)", alt: "a" },
-      blocks: [{ type: "script", id: "s" }, { type: "text", id: "t1", text: "hello" }, { type: "image", id: "i", url: "data:image/png;base64,xx" }],
+      blocks: [
+        { type: "script", id: "s" },
+        { type: "text", id: "t1", text: "hello" },
+        { type: "image", id: "i", url: "data:image/png;base64,xx" },
+      ],
     });
     expect(doc.title).toHaveLength(160);
     expect(doc.format).toBe("Explainer");
@@ -160,7 +185,10 @@ describe("ArticleContract", () => {
 
   it("drops script URLs from sources, chart links and the call to action", () => {
     const doc = ArticleContract.normalize({
-      sources: [{ id: "a", url: "javascript:alert(1)" }, { id: "b", url: "https://www.sbp.org.pk" }],
+      sources: [
+        { id: "a", url: "javascript:alert(1)" },
+        { id: "b", url: "https://www.sbp.org.pk" },
+      ],
       cta: { label: "Go", href: "javascript:alert(1)" },
       blocks: [{ type: "chart", id: "c", sourceUrl: "data:text/html,x" }],
     });
@@ -185,7 +213,7 @@ describe("ArticleValidator", () => {
 
   it("blocks a blank draft on the required fields", () => {
     const messages = ArticleValidator.errors(JournalFramework.newDocument("Explainer", "draft-abc")).map((i) => i.message);
-    for (const expected of ["Title", "Slug", "Primary category", "Featured image", "Meta description", "at least one source", 'Framework: "Executive takeaway"']) {
+    for (const expected of ["Title", "Slug", "Primary category", "Featured image", "Meta description", "at least one source", 'Framework: "Why it matters"']) {
       expect(messages.some((m) => m.includes(expected))).toBe(true);
     }
   });
@@ -214,7 +242,9 @@ describe("ArticleValidator", () => {
   it("checks related articles against what is published", () => {
     const doc = readyDoc();
     doc.blocks.push({ id: "rel", type: "related", slugs: ["not-live"] });
-    expect(ArticleValidator.errors(doc, { publishedSlugs: new Set(["other"]), now: NOW }).map((i) => i.message)).toContain('Related article "not-live" is not published.');
+    expect(ArticleValidator.errors(doc, { publishedSlugs: new Set(["other"]), now: NOW }).map((i) => i.message)).toContain(
+      'Related article "not-live" is not published.',
+    );
   });
 
   it("warns when there is no internal link", () => {

@@ -138,10 +138,7 @@ export function ScheduleBoard({
           <div className="grid min-w-[44rem] grid-cols-[3rem_repeat(7,minmax(0,1fr))]">
             <div className="border-b border-line" />
             {days.map((d) => (
-              <div
-                key={d}
-                className={`border-b border-l border-line px-2 py-2 text-xs ${d === today ? "text-quant" : "text-muted"}`}
-              >
+              <div key={d} className={`border-b border-l border-line px-2 py-2 text-xs ${d === today ? "text-quant" : "text-muted"}`}>
                 {dayLabel(d, "short")}
               </div>
             ))}
@@ -181,10 +178,16 @@ export function ScheduleBoard({
                       style={{ top, height }}
                     >
                       <span className="block truncate font-medium">{e.title}</span>
-                      {height > 30 && <span className="block truncate opacity-80">{time(e.start)}–{time(e.end)}</span>}
+                      {height > 30 && (
+                        <span className="block truncate opacity-80">
+                          {time(e.start)}–{time(e.end)}
+                        </span>
+                      )}
                       {/* Drawn at its booked time (that's when you were busy); the studied length is a label. */}
                       {e.studiedMinutes != null && (
-                        <span className="block truncate font-semibold">{e.studiedMinutes === 0 ? "didn't happen" : `studied ${hoursLabel(e.studiedMinutes)}`}</span>
+                        <span className="block truncate font-semibold">
+                          {e.studiedMinutes === 0 ? "didn't happen" : `studied ${hoursLabel(e.studiedMinutes)}`}
+                        </span>
                       )}
                     </button>
                   );
@@ -198,7 +201,9 @@ export function ScheduleBoard({
 
       <aside className="grid content-start gap-6">
         {/* The fresh copy after an action refreshed the week (e.g. pending -> accepted). */}
-        {selected && <EventDetail key={selected.id} event={events.find((e) => e.id === selected.id) ?? selected} owner={owner} onClose={() => setSelected(null)} />}
+        {selected && (
+          <EventDetail key={selected.id} event={events.find((e) => e.id === selected.id) ?? selected} owner={owner} onClose={() => setSelected(null)} />
+        )}
 
         <form id="block-form" action={submit} className="grid gap-3 rounded-lg border border-line bg-surface p-4">
           <h2 className="font-serif text-lg italic">{student ? "Book for a student" : "Block time"}</h2>
@@ -210,7 +215,12 @@ export function ScheduleBoard({
           {students.length > 0 && (
             <label className="grid gap-1 text-sm">
               For a student (optional)
-              <select name="clientId" value={student} onChange={(e) => setStudent(e.target.value)} className="rounded-md border border-line bg-canvas px-3 py-2">
+              <select
+                name="clientId"
+                value={student}
+                onChange={(e) => setStudent(e.target.value)}
+                className="rounded-md border border-line bg-canvas px-3 py-2"
+              >
                 <option value="">Nobody: just block the time</option>
                 {students.map((s) => (
                   <option key={s.id} value={s.id}>
@@ -297,15 +307,13 @@ export function ScheduleBoard({
           ) : (
             <label className="grid gap-1 text-sm">
               Label (only you see it)
-              <input
-                name="reason"
-                maxLength={120}
-                placeholder="Offline client, personal…"
-                className="rounded-md border border-line bg-canvas px-3 py-2"
-              />
+              <input name="reason" maxLength={120} placeholder="Offline client, personal…" className="rounded-md border border-line bg-canvas px-3 py-2" />
             </label>
           )}
-          <PendingButton pendingLabel={student ? "Booking…" : "Blocking…"} className="rounded-md bg-gold px-4 py-2 text-sm font-medium text-canvas">
+          <PendingButton
+            pendingLabel={student ? "Booking…" : "Blocking…"}
+            className={`rounded-md px-4 py-2 text-sm font-medium ${student ? "bg-gold text-canvas hover:bg-gold-bright" : "bg-quant/15 text-quant hover:bg-quant/25"}`}
+          >
             {student ? "Book session" : "Block time"}
           </PendingButton>
           {state && (
@@ -360,7 +368,13 @@ function ConfirmBar({ uid, onResult }: { uid: string; onResult: (r: ScheduleActi
         <>
           <label className="grid gap-1">
             Reason (sent to the client)
-            <input value={reason} onChange={(e) => setReason(e.target.value)} maxLength={300} placeholder="This time isn't available. Please pick another." className="rounded-md border border-line bg-canvas px-3 py-2" />
+            <input
+              value={reason}
+              onChange={(e) => setReason(e.target.value)}
+              maxLength={300}
+              placeholder="This time isn't available. Please pick another."
+              className="rounded-md border border-line bg-canvas px-3 py-2"
+            />
           </label>
           <div className="flex gap-2">
             <button
@@ -386,7 +400,11 @@ function ConfirmBar({ uid, onResult }: { uid: string; onResult: (r: ScheduleActi
           >
             {pending ? "Confirming…" : "Confirm"}
           </button>
-          <button type="button" onClick={() => setDeclining(true)} className="rounded-md border border-line px-3 py-1.5 hover:border-red-300/50 hover:text-red-300">
+          <button
+            type="button"
+            onClick={() => setDeclining(true)}
+            className="rounded-md border border-line px-3 py-1.5 hover:border-red-300/50 hover:text-red-300"
+          >
             Decline…
           </button>
         </div>
@@ -399,13 +417,29 @@ function ConfirmBar({ uid, onResult }: { uid: string; onResult: (r: ScheduleActi
  * Move a booking to another Dubai date and time, e.g. to fix a student's mistake. A student session
  * (`minutes` given) can change length too: 1, 2 or 3 h, or keep what was booked (an old 4 h one stays 4 h).
  */
-function MoveBooking({ uid, date, start, minutes, onResult }: { uid: string; date: string; start: string; minutes?: number; onResult: (r: ScheduleActionState) => void }) {
+function MoveBooking({
+  uid,
+  date,
+  start,
+  minutes,
+  onResult,
+}: {
+  uid: string;
+  date: string;
+  start: string;
+  minutes?: number;
+  onResult: (r: ScheduleActionState) => void;
+}) {
   const [pending, startTransition] = useTransition();
   const [open, setOpen] = useState(false);
   const [when, setWhen] = useState({ date, time: start, minutes: minutes ?? 0 });
   if (!open)
     return (
-      <button type="button" onClick={() => setOpen(true)} className="justify-self-start text-xs text-quant underline decoration-ink/30 underline-offset-4 hover:decoration-current">
+      <button
+        type="button"
+        onClick={() => setOpen(true)}
+        className="justify-self-start text-xs text-quant underline decoration-ink/30 underline-offset-4 hover:decoration-current"
+      >
         {minutes ? "Change time or length…" : "Change time…"}
       </button>
     );
@@ -415,16 +449,31 @@ function MoveBooking({ uid, date, start, minutes, onResult }: { uid: string; dat
       <div className={`grid gap-2 ${minutes ? "grid-cols-3" : "grid-cols-2"}`}>
         <label className="grid gap-1 text-xs text-muted">
           New date
-          <input type="date" value={when.date} onChange={(e) => setWhen({ ...when, date: e.target.value })} className="rounded-md border border-line bg-canvas px-2 py-1.5 text-sm text-ink" />
+          <input
+            type="date"
+            value={when.date}
+            onChange={(e) => setWhen({ ...when, date: e.target.value })}
+            className="rounded-md border border-line bg-canvas px-2 py-1.5 text-sm text-ink"
+          />
         </label>
         <label className="grid gap-1 text-xs text-muted">
           Start (Dubai)
-          <input type="time" step={900} value={when.time} onChange={(e) => setWhen({ ...when, time: e.target.value })} className="rounded-md border border-line bg-canvas px-2 py-1.5 text-sm text-ink" />
+          <input
+            type="time"
+            step={900}
+            value={when.time}
+            onChange={(e) => setWhen({ ...when, time: e.target.value })}
+            className="rounded-md border border-line bg-canvas px-2 py-1.5 text-sm text-ink"
+          />
         </label>
         {minutes ? (
           <label className="grid gap-1 text-xs text-muted">
             Length
-            <select value={when.minutes} onChange={(e) => setWhen({ ...when, minutes: Number(e.target.value) })} className="rounded-md border border-line bg-canvas px-2 py-1.5 text-sm text-ink">
+            <select
+              value={when.minutes}
+              onChange={(e) => setWhen({ ...when, minutes: Number(e.target.value) })}
+              className="rounded-md border border-line bg-canvas px-2 py-1.5 text-sm text-ink"
+            >
               {lengths.map((m) => (
                 <option key={m} value={m}>
                   {hoursLabel(m)}
@@ -439,7 +488,9 @@ function MoveBooking({ uid, date, start, minutes, onResult }: { uid: string; dat
         <button
           type="button"
           disabled={pending}
-          onClick={() => startTransition(async () => onResult(await moveBooking(uid, when.date, when.time, minutes && when.minutes !== minutes ? when.minutes : null)))}
+          onClick={() =>
+            startTransition(async () => onResult(await moveBooking(uid, when.date, when.time, minutes && when.minutes !== minutes ? when.minutes : null)))
+          }
           className="rounded-md bg-quant/15 px-3 py-1.5 font-medium text-quant hover:bg-quant/25 disabled:opacity-60"
         >
           {pending ? "Moving…" : "Move booking"}
@@ -448,7 +499,9 @@ function MoveBooking({ uid, date, start, minutes, onResult }: { uid: string; dat
           Back
         </button>
       </div>
-      <p className="text-xs text-muted">{minutes ? "Cal.com emails the client the new time and length; their hours follow it." : "Same length. Cal.com emails the client the new time."}</p>
+      <p className="text-xs text-muted">
+        {minutes ? "Cal.com emails the client the new time and length; their hours follow it." : "Same length. Cal.com emails the client the new time."}
+      </p>
     </div>
   );
 }
@@ -480,7 +533,12 @@ function StudiedHours({ event }: { event: ScheduleEvent }) {
             aria-label="Hours studied"
             className="w-20 rounded-md border border-line bg-canvas px-3 py-1.5"
           />
-          <button type="button" disabled={pending} onClick={() => save(hours)} className="rounded-md bg-quant/15 px-3 py-1.5 font-medium text-quant disabled:opacity-60">
+          <button
+            type="button"
+            disabled={pending}
+            onClick={() => save(hours)}
+            className="rounded-md bg-quant/15 px-3 py-1.5 font-medium text-quant disabled:opacity-60"
+          >
             {pending ? "Saving…" : "Save"}
           </button>
         </span>
@@ -557,12 +615,20 @@ function EventDetail({ event, owner, onClose }: { event: ScheduleEvent; owner: b
             </a>
           )}
           {event.meetingUrl && !closed(event) && (
-            <a href={event.meetingUrl} target="_blank" rel="noreferrer" className="text-quant underline decoration-ink/30 underline-offset-4 hover:decoration-current">
+            <a
+              href={event.meetingUrl}
+              target="_blank"
+              rel="noreferrer"
+              className="text-quant underline decoration-ink/30 underline-offset-4 hover:decoration-current"
+            >
               Join meeting ↗
             </a>
           )}
           <div className="flex flex-wrap gap-2">
-            <Link href={`/admin/invoices/confirm?booking=${encodeURIComponent(event.id)}`} className="rounded-md border border-line px-3 py-1.5 hover:border-quant">
+            <Link
+              href={`/admin/invoices/confirm?booking=${encodeURIComponent(event.id)}`}
+              className="rounded-md border border-line px-3 py-1.5 hover:border-quant"
+            >
               Send confirmation
             </Link>
             <Link href={`/admin/invoices/new?booking=${encodeURIComponent(event.id)}`} className="rounded-md border border-line px-3 py-1.5 hover:border-quant">
@@ -586,14 +652,19 @@ function EventDetail({ event, owner, onClose }: { event: ScheduleEvent; owner: b
               <div className="grid gap-2 rounded-md border border-gold/40 p-3">
                 <label className="grid gap-1">
                   Reason (sent to the client)
-                  <input value={reason} onChange={(e) => setReason(e.target.value)} maxLength={300} className="rounded-md border border-line bg-canvas px-3 py-2" />
+                  <input
+                    value={reason}
+                    onChange={(e) => setReason(e.target.value)}
+                    maxLength={300}
+                    className="rounded-md border border-line bg-canvas px-3 py-2"
+                  />
                 </label>
                 <div className="flex gap-2">
                   <button
                     type="button"
                     disabled={pending}
                     onClick={() => startTransition(async () => setResult(await cancelBooking(event.id, reason)))}
-                    className="rounded-md bg-gold px-3 py-1.5 font-medium text-canvas disabled:opacity-60"
+                    className="rounded-md border border-red-400/40 px-3 py-1.5 font-medium text-red-300 hover:bg-red-400/10 disabled:opacity-60"
                   >
                     {pending ? "Cancelling…" : "Cancel booking"}
                   </button>

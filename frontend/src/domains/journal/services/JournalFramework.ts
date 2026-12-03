@@ -17,10 +17,10 @@ export interface SectionStatus extends FrameworkSection {
 
 const TAKEAWAY: FrameworkSection = {
   role: "takeaway",
-  label: "Executive takeaway",
+  label: "In short",
   type: "takeaway",
-  required: true,
-  hint: "Two to four lines a busy reader could stop after. Also seeds the excerpt and LinkedIn hook.",
+  required: false,
+  hint: "Optional: two or three plain lines. Also seeds the excerpt and LinkedIn hook. Delete it if the opening paragraph already says it.",
 };
 
 /**
@@ -37,8 +37,15 @@ export class JournalFramework {
       { role: "formula", label: "Formula", type: "formula", required: true, hint: "The formula, then what every symbol means." },
       { role: "example", label: "Worked example", type: "text", required: true, hint: "Real numbers, step by step." },
       { role: "chart", label: "Chart", type: "chart", required: false, hint: "Optional: show the idea with data." },
-      { role: "pitfalls", label: "Exam traps & common mistakes", type: "callout", tone: "exam-trap", required: true, hint: "Where candidates and analysts slip." },
-      { role: "limitations", label: "Limitations", type: "text", required: true, hint: "When the concept breaks down." },
+      {
+        role: "pitfalls",
+        label: "Exam traps & common mistakes",
+        type: "callout",
+        tone: "exam-trap",
+        required: true,
+        hint: "Where candidates and analysts slip.",
+      },
+      { role: "limitations", label: "Limitations", type: "text", required: false, hint: "Optional: when the concept breaks down." },
     ],
     "Worked Example": [
       TAKEAWAY,
@@ -57,7 +64,7 @@ export class JournalFramework {
       { role: "concept", label: "Analysis", type: "text", required: true, hint: "Apply the framework to the facts." },
       { role: "interpretation", label: "Decision & outcome", type: "text", required: true, hint: "What was decided and what happened." },
       { role: "pitfalls", label: "Lessons", type: "callout", tone: "key-insight", required: true, hint: "What a practitioner should take away." },
-      { role: "limitations", label: "Limitations", type: "text", required: true, hint: "What the case can't tell us." },
+      { role: "limitations", label: "Limitations", type: "text", required: false, hint: "Optional: what the case can't tell us." },
     ],
     "Python Notebook": [
       TAKEAWAY,
@@ -66,7 +73,7 @@ export class JournalFramework {
       { role: "code", label: "Code", type: "code", required: true, hint: "Add one code block per step." },
       { role: "chart", label: "Output", type: "chart", required: false, hint: "Optional: chart the result." },
       { role: "interpretation", label: "Interpretation", type: "text", required: true, hint: "Read the output for the reader." },
-      { role: "limitations", label: "Limitations", type: "text", required: true, hint: "Data, model and look-ahead caveats." },
+      { role: "limitations", label: "Limitations", type: "text", required: false, hint: "Optional: data, model and look-ahead caveats." },
     ],
     "Market Note": [
       TAKEAWAY,
@@ -74,7 +81,7 @@ export class JournalFramework {
       { role: "context", label: "Why it happened", type: "text", required: true, hint: "Drivers, with sources." },
       { role: "interpretation", label: "What it means", type: "text", required: true, hint: "For PSX / UAE / global investors and students." },
       { role: "outlook", label: "What to watch", type: "text", required: true, hint: "Dates, levels and data releases ahead." },
-      { role: "limitations", label: "Limitations", type: "text", required: true, hint: "What this note does not cover." },
+      { role: "limitations", label: "Limitations", type: "text", required: false, hint: "Optional: what this note does not cover." },
     ],
     "Research Commentary": [
       TAKEAWAY,
@@ -82,7 +89,7 @@ export class JournalFramework {
       { role: "concept", label: "Evidence", type: "text", required: true, hint: "Data and literature, cited." },
       { role: "chart", label: "Chart", type: "chart", required: false, hint: "Optional: the key evidence, charted." },
       { role: "interpretation", label: "Our view", type: "text", required: true, hint: "The conclusion and how confident we are." },
-      { role: "limitations", label: "Counter-arguments & limitations", type: "text", required: true, hint: "The strongest case against." },
+      { role: "limitations", label: "Counter-arguments & limitations", type: "text", required: false, hint: "Optional: the strongest case against." },
     ],
     Framework: [
       TAKEAWAY,
@@ -91,7 +98,7 @@ export class JournalFramework {
       { role: "steps", label: "How to apply it", type: "text", required: true, hint: "Numbered steps." },
       { role: "example", label: "Worked example", type: "text", required: true, hint: "Apply it once, end to end." },
       { role: "pitfalls", label: "Common mistakes", type: "callout", tone: "warning", required: true, hint: "Misuses to avoid." },
-      { role: "limitations", label: "Limitations", type: "text", required: true, hint: "Where it stops working." },
+      { role: "limitations", label: "Limitations", type: "text", required: false, hint: "Optional: where it stops working." },
     ],
   };
 

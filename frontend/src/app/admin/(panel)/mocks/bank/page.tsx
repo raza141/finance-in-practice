@@ -33,12 +33,17 @@ export default async function QuestionBankPage({ searchParams }: PageProps<"/adm
     );
   }
   const params = await searchParams;
-  const [topicKey, chapterKey, usage, status, edit, copy, levelKey] = (["topic", "chapter", "usage", "status", "edit", "copy", "level"] as const).map((k) => one(params[k]));
+  const [topicKey, chapterKey, usage, status, edit, copy, levelKey] = (["topic", "chapter", "usage", "status", "edit", "copy", "level"] as const).map((k) =>
+    one(params[k]),
+  );
   const level = MockContract.level(levelKey);
   const tags = { ...MockContract.parseFilter((k) => one(params[k])), chapter: "" };
   const search = one(params.q).trim();
   // Edit and Copy keep these, so saving lands back on the same search.
-  const filters = [...Object.entries({ level: levelKey, topic: topicKey, chapter: chapterKey, usage, status, q: search }), ...MockContract.filterEntries(tags)].filter(([, v]) => v);
+  const filters = [
+    ...Object.entries({ level: levelKey, topic: topicKey, chapter: chapterKey, usage, status, q: search }),
+    ...MockContract.filterEntries(tags),
+  ].filter(([, v]) => v);
   const bank = (extra: Record<string, string> = {}) => {
     const query = new URLSearchParams([...filters, ...Object.entries(extra)]).toString();
     return `/admin/mocks/bank${query && `?${query}`}`;
@@ -76,7 +81,6 @@ export default async function QuestionBankPage({ searchParams }: PageProps<"/adm
     <div className="max-w-5xl">
       <PageHeader
         title="Question bank"
-        description="Every question lives here. Upload and edit them on this page; mocks and practice sets pick from the bank on their own pages."
         actions={
           <Link href="/admin/mocks/bank?edit=new#editor" className={PRIMARY_ACTION}>
             Add one question
@@ -98,9 +102,20 @@ export default async function QuestionBankPage({ searchParams }: PageProps<"/adm
             </Link>
           </div>
           {editing?.locked && !copying && (
-            <p className="mb-4 text-sm text-muted">Students have started an assessment with this question, so only its chapter, use, level, explanation and why notes can change. Use Copy for a reworded version.</p>
+            <p className="mb-4 text-sm text-muted">
+              Students have started an assessment with this question, so only its chapter, use, level, explanation and why notes can change. Use Copy for a
+              reworded version.
+            </p>
           )}
-          <MockQuestionForm key={edit + copy} question={copying ?? editing ?? undefined} copying={!!copying} locked={!copying && !!editing?.locked} topics={[...MockContract.TOPICS]} chapters={chapters} back={bank()} />
+          <MockQuestionForm
+            key={edit + copy}
+            question={copying ?? editing ?? undefined}
+            copying={!!copying}
+            locked={!copying && !!editing?.locked}
+            topics={[...MockContract.TOPICS]}
+            chapters={chapters}
+            back={bank()}
+          />
           {editing && !editing.locked && !copying && (
             <form action={deleteBankQuestion} className="mt-4">
               <input type="hidden" name="questionId" value={editing.id} />
@@ -176,10 +191,10 @@ export default async function QuestionBankPage({ searchParams }: PageProps<"/adm
           <select name="difficulty" defaultValue={tags.difficulty} className={FILTER}>
             <option value="">All</option>
             {Object.entries(MockContract.DIFFICULTIES).map(([value, label]) => (
-                <option key={value} value={value}>
-                  {label}
-                </option>
-              ))}
+              <option key={value} value={value}>
+                {label}
+              </option>
+            ))}
           </select>
         </label>
         <label className="grid gap-1 text-xs text-muted">
@@ -187,10 +202,10 @@ export default async function QuestionBankPage({ searchParams }: PageProps<"/adm
           <select name="kind" defaultValue={tags.kind} className={FILTER}>
             <option value="">All</option>
             {Object.entries(MockContract.KINDS).map(([value, label]) => (
-                <option key={value} value={value}>
-                  {label}
-                </option>
-              ))}
+              <option key={value} value={value}>
+                {label}
+              </option>
+            ))}
           </select>
         </label>
         <label className="grid gap-1 text-xs text-muted">
@@ -247,7 +262,14 @@ export default async function QuestionBankPage({ searchParams }: PageProps<"/adm
                 <option key={v} value={v} />
               ))}
             </datalist>
-            <input name="set_session" maxLength={7} list="bank-sessions" placeholder="2025 S1" aria-label="Session for ticked questions" className={`${FILTER} w-24`} />
+            <input
+              name="set_session"
+              maxLength={7}
+              list="bank-sessions"
+              placeholder="2025 S1"
+              aria-label="Session for ticked questions"
+              className={`${FILTER} w-24`}
+            />
             <datalist id="bank-sessions">
               {sessions.map((v) => (
                 <option key={v} value={v} />
@@ -299,10 +321,16 @@ export default async function QuestionBankPage({ searchParams }: PageProps<"/adm
                             Locked
                           </span>
                         )}
-                        <Link href={`${bank({ edit: q.id })}#editor`} className="text-quant underline decoration-ink/30 underline-offset-4 hover:decoration-current">
+                        <Link
+                          href={`${bank({ edit: q.id })}#editor`}
+                          className="text-quant underline decoration-ink/30 underline-offset-4 hover:decoration-current"
+                        >
                           Edit
                         </Link>
-                        <Link href={`${bank({ copy: q.id })}#editor`} className="text-quant underline decoration-ink/30 underline-offset-4 hover:decoration-current">
+                        <Link
+                          href={`${bank({ copy: q.id })}#editor`}
+                          className="text-quant underline decoration-ink/30 underline-offset-4 hover:decoration-current"
+                        >
                           Copy
                         </Link>
                       </span>

@@ -11,7 +11,7 @@ export default async function AdminAccountPage() {
 
   return (
     <div className="max-w-4xl">
-      <PageHeader title="Account" description="Your sign-in details and password." />
+      <PageHeader title="Account" />
 
       <dl className="mt-8 grid max-w-md grid-cols-[auto_1fr] gap-x-6 gap-y-2 text-sm">
         <dt className="text-muted">Name</dt>

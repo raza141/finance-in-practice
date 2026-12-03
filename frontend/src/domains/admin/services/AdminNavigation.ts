@@ -18,7 +18,14 @@ export type AdminIconName =
   | "chat"
   | "gear"
   | "key"
-  | "chart";
+  | "chart"
+  | "package"
+  | "streak"
+  | "activity"
+  | "mock"
+  | "design"
+  | "practice"
+  | "bank";
 
 export interface AdminModule {
   href: string;
@@ -58,19 +65,19 @@ export class AdminNavigation {
         { href: "/admin/invoices", label: "Billing & quotes", icon: "receipt", ownerOnly: true },
         { href: "/admin/leads", label: "Leads", icon: "inbox", ownerOnly: true },
         { href: "/admin/services", label: "Services & prices", icon: "tag", ownerOnly: true },
-        { href: "/admin/pricing", label: "Pricing", icon: "chart", ownerOnly: true },
+        { href: "/admin/pricing", label: "Pricing", icon: "package", ownerOnly: true },
       ],
     },
     {
       label: "Teaching",
       modules: [
         { href: "/admin/questions", label: "CFA questions", icon: "question" },
-        { href: "/admin/accountability", label: "Accountability", icon: "chart", ownerOnly: true },
-        { href: "/admin/mocks/activity", label: "Mock activity", icon: "chart", ownerOnly: true },
-        { href: "/admin/mocks", label: "Mock exams", icon: "clock", qa: true },
-        { href: "/admin/mocks/design", label: "Design a mock", icon: "clock", qa: true },
-        { href: "/admin/mocks/practice", label: "Practice sets", icon: "clock", qa: true },
-        { href: "/admin/mocks/bank", label: "Question bank", icon: "clock", qa: true },
+        { href: "/admin/accountability", label: "Accountability", icon: "streak", ownerOnly: true },
+        { href: "/admin/mocks/activity", label: "Mock activity", icon: "activity", ownerOnly: true },
+        { href: "/admin/mocks", label: "Mock exams", icon: "mock", qa: true },
+        { href: "/admin/mocks/design", label: "Design a mock", icon: "design", qa: true },
+        { href: "/admin/mocks/practice", label: "Practice sets", icon: "practice", qa: true },
+        { href: "/admin/mocks/bank", label: "Question bank", icon: "bank", qa: true },
         { href: "/admin/classroom", label: "Classroom", icon: "school", ownerOnly: true },
         { href: "/admin/courses", label: "Courses", icon: "book" },
         { href: "/admin/instructors", label: "Instructors", icon: "user" },
@@ -96,7 +103,9 @@ export class AdminNavigation {
 
   /** The groups this role can open (empty groups dropped). */
   groups(role: AdminRole): AdminGroup[] {
-    return AdminNavigation.GROUPS.map((g) => ({ ...g, modules: g.modules.filter((m) => (role === "qa" ? m.qa : role === "owner" || !m.ownerOnly)) })).filter((g) => g.modules.length > 0);
+    return AdminNavigation.GROUPS.map((g) => ({ ...g, modules: g.modules.filter((m) => (role === "qa" ? m.qa : role === "owner" || !m.ownerOnly)) })).filter(
+      (g) => g.modules.length > 0,
+    );
   }
 
   /** The modules this role can open. */
@@ -106,6 +115,12 @@ export class AdminNavigation {
 
   /** Whether `href` is the section for `pathname` (the dashboard only on its own page). */
   static isActive(href: string, pathname: string): boolean {
+    if (!AdminNavigation.matches(href, pathname)) return false;
+    // Only the most specific section lights up: /admin/mocks/design is "Design a mock", not also "Mock exams".
+    return !AdminNavigation.GROUPS.some((g) => g.modules.some((m) => m.href.length > href.length && AdminNavigation.matches(m.href, pathname)));
+  }
+
+  private static matches(href: string, pathname: string): boolean {
     return href === "/admin" ? pathname === "/admin" : pathname === href || pathname.startsWith(`${href}/`);
   }
 }

@@ -20,7 +20,7 @@ export function VideoForm() {
         Title
         <input name="title" required maxLength={120} placeholder="e.g. Duration in 10 minutes" className={`${FIELD} mt-1`} />
       </label>
-      <PendingButton pendingLabel="Adding…" className="h-10 rounded-md bg-gold px-4 text-sm font-medium text-canvas">
+      <PendingButton pendingLabel="Adding…" className="h-10 rounded-md px-4 text-sm font-medium bg-quant/15 text-quant hover:bg-quant/25">
         Add video
       </PendingButton>
       {state && (

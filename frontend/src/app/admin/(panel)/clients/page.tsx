@@ -66,7 +66,7 @@ export default async function AdminClientsPage({ searchParams }: { searchParams:
     <div className="max-w-6xl">
       <PageHeader
         title="Clients"
-        description={`${clients.length} clients. Open one for their agreements, hours, account, study plan and Classroom.`}
+        description={`${clients.length} clients`}
         actions={
           <Link href={adding ? "/admin/clients" : "/admin/clients?new=1"} className={PRIMARY_ACTION}>
             {adding ? "Close" : "Add client"}
@@ -87,7 +87,15 @@ export default async function AdminClientsPage({ searchParams }: { searchParams:
         <label className="sr-only" htmlFor="client-search">
           Search clients
         </label>
-        <input id="client-search" name="q" type="search" defaultValue={search} placeholder="Name, email, phone or course…" autoComplete="off" className={`${FIELD} mt-0`} />
+        <input
+          id="client-search"
+          name="q"
+          type="search"
+          defaultValue={search}
+          placeholder="Name, email, phone or course…"
+          autoComplete="off"
+          className={`${FIELD} mt-0`}
+        />
         <button type="submit" className="h-10 rounded-btn border border-line px-4 text-sm text-muted hover:text-ink">
           Search
         </button>
@@ -107,7 +115,10 @@ export default async function AdminClientsPage({ searchParams }: { searchParams:
           {shown.map((client) => {
             const d = deal(agreementOf.get(client.id), InvoiceContract.planSummary(client));
             return (
-              <li key={client.id} className="grid items-center gap-x-4 gap-y-2 px-4 py-3 transition-colors hover:bg-surface-raised/60 sm:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)_minmax(0,1fr)_auto]">
+              <li
+                key={client.id}
+                className="grid items-center gap-x-4 gap-y-2 px-4 py-3 transition-colors hover:bg-surface-raised/60 sm:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)_minmax(0,1fr)_auto]"
+              >
                 <Link href={`/admin/clients/${client.id}`} className="flex min-w-0 items-center gap-3">
                   <span aria-hidden className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-quant/10 text-xs font-semibold text-quant">
                     {initials(client.name)}

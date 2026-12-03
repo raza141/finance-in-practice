@@ -27,7 +27,6 @@ export default async function AdminPracticeSetsPage() {
     <div className="max-w-5xl">
       <PageHeader
         title="Practice sets"
-        description="Create a topic or end-of-chapter set, add practice questions from the question bank, try it, then publish it."
         actions={
           <Link href="/admin/mocks/design" className={PRIMARY_ACTION}>
             Design a mock

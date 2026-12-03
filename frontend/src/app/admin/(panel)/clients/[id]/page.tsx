@@ -109,47 +109,47 @@ export default async function ClientPage({ params, searchParams }: PageProps<"/a
   const today = new ZonedCalendar(InvoiceContract.DEFAULT_TIME_ZONE).today();
   const invoiceRepo = InvoiceRepository.fromEnv();
   const classroomRepo = ClassroomRepository.fromEnv();
-  const [invoices, courses, entries, agreements, services, plan, classrooms, privateClasses, classroomEmail, batchCourses, bookings, sessionLog, hourRequests] = await Promise.all([
-    invoiceRepo?.list({ clientId: client.id }) ?? [],
-    CourseRepository.fromEnv()?.all() ?? [],
-    invoiceRepo?.ledger(client.id) ?? [],
-    AgreementRepository.fromEnv()?.forClient(client.id) ?? [],
-    ServiceRepository.fromEnv()?.all() ?? [],
-    StudyPlanRepository.fromEnv()?.forClient(client.id) ?? [],
-    classroomRepo?.forClient(client.id, client.courses) ?? [],
-    classroomRepo?.privateFor(client.id) ?? [],
-    classroomRepo?.classroomEmail(client.id) ?? null,
-    classroomRepo?.batchCourses() ?? [],
-    // Null (not empty) when Cal.com is unreachable, so the editor says so.
-    Promise.all([
-      CalComClient.fromEnv(process.env, siteConfig.studentBooking.eventSlug)?.bookingsFor(client.email) ?? [],
-      SessionRequestRepository.fromEnv()?.waiting(client.id) ?? [],
-    ])
-      .then(([booked, waiting]) => SessionRequestRepository.merge(booked, waiting))
-      .catch((error) => {
-        console.error("admin: could not load Cal.com sessions", error);
-        return null;
+  const [invoices, courses, entries, agreements, services, plan, classrooms, privateClasses, classroomEmail, batchCourses, bookings, sessionLog, hourRequests] =
+    await Promise.all([
+      invoiceRepo?.list({ clientId: client.id }) ?? [],
+      CourseRepository.fromEnv()?.all() ?? [],
+      invoiceRepo?.ledger(client.id) ?? [],
+      AgreementRepository.fromEnv()?.forClient(client.id) ?? [],
+      ServiceRepository.fromEnv()?.all() ?? [],
+      StudyPlanRepository.fromEnv()?.forClient(client.id) ?? [],
+      classroomRepo?.forClient(client.id, client.courses) ?? [],
+      classroomRepo?.privateFor(client.id) ?? [],
+      classroomRepo?.classroomEmail(client.id) ?? null,
+      classroomRepo?.batchCourses() ?? [],
+      // Null (not empty) when Cal.com is unreachable, so the editor says so.
+      Promise.all([
+        CalComClient.fromEnv(process.env, siteConfig.studentBooking.eventSlug)?.bookingsFor(client.email) ?? [],
+        SessionRequestRepository.fromEnv()?.waiting(client.id) ?? [],
+      ])
+        .then(([booked, waiting]) => SessionRequestRepository.merge(booked, waiting))
+        .catch((error) => {
+          console.error("admin: could not load Cal.com sessions", error);
+          return null;
+        }),
+      // Never takes the client page down (e.g. before 049_session_log is applied).
+      (SessionLogRepository.fromEnv()?.forClient(client.id) ?? Promise.resolve([])).catch((error) => {
+        console.error("admin: could not load the session log", error);
+        return [];
       }),
-    // Never takes the client page down (e.g. before 049_session_log is applied).
-    (SessionLogRepository.fromEnv()?.forClient(client.id) ?? Promise.resolve([])).catch((error) => {
-      console.error("admin: could not load the session log", error);
-      return [];
-    }),
-    HourRequestRepository.fromEnv()?.forClient(client.id) ?? [],
-    AdminInbox.markSeen(client.id),
-  ]);
+      HourRequestRepository.fromEnv()?.forClient(client.id) ?? [],
+      AdminInbox.markSeen(client.id),
+    ]);
   // Never takes the client page down (e.g. before 055_mock_exams is applied).
   const mockAttempts = await (MockRepository.fromEnv()?.history(client.id) ?? Promise.resolve([])).catch((error) => {
     console.error("admin: could not load mock attempts", error);
     return [];
   });
-  const [accessGrants, grantableMocks] = await Promise.all([
-    MockRepository.fromEnv()?.grants(client.id) ?? [],
-    MockRepository.fromEnv()?.all() ?? [],
-  ]).catch((error) => {
-    console.error("admin: could not load access grants", error);
-    return [[], []] as [never[], never[]];
-  });
+  const [accessGrants, grantableMocks] = await Promise.all([MockRepository.fromEnv()?.grants(client.id) ?? [], MockRepository.fromEnv()?.all() ?? []]).catch(
+    (error) => {
+      console.error("admin: could not load access grants", error);
+      return [[], []] as [never[], never[]];
+    },
+  );
   const exam = await (StudyPlanRepository.fromEnv()?.nextExam(client.id) ?? Promise.resolve(null)).catch(() => null);
   const query = await searchParams;
   const notice = NOTICES[String(query.notice)];
@@ -248,8 +248,22 @@ export default async function ClientPage({ params, searchParams }: PageProps<"/a
                 <form action={applyPackage} className="flex flex-wrap items-center gap-2">
                   <input type="hidden" name="clientId" value={client.id} />
                   <input type="hidden" name="packageId" value={pkg.requested.id} />
-                  <input name="startsOn" type="date" required defaultValue={today} max={today} aria-label="Starts on" className="h-9 rounded-md border border-line bg-canvas px-2 text-sm text-ink" />
-                  <input name="price" inputMode="decimal" placeholder="Package price" aria-label="Agreed price (blank: the package price)" className="h-9 w-32 rounded-md border border-line bg-canvas px-2 text-sm text-ink" />
+                  <input
+                    name="startsOn"
+                    type="date"
+                    required
+                    defaultValue={today}
+                    max={today}
+                    aria-label="Starts on"
+                    className="h-9 rounded-md border border-line bg-canvas px-2 text-sm text-ink"
+                  />
+                  <input
+                    name="price"
+                    inputMode="decimal"
+                    placeholder="Package price"
+                    aria-label="Agreed price (blank: the package price)"
+                    className="h-9 w-32 rounded-md border border-line bg-canvas px-2 text-sm text-ink"
+                  />
                   <PendingButton pendingLabel="Applying…" className={PRIMARY_ACTION}>
                     Apply {pkg.requested.name}
                   </PendingButton>
@@ -265,7 +279,13 @@ export default async function ClientPage({ params, searchParams }: PageProps<"/a
             ) : (
               <form action={applyPackage} className="flex flex-wrap items-center gap-2">
                 <input type="hidden" name="clientId" value={client.id} />
-                <select name="packageId" required defaultValue="" aria-label="Change package" className="h-9 rounded-md border border-line bg-canvas px-2 text-sm text-ink">
+                <select
+                  name="packageId"
+                  required
+                  defaultValue=""
+                  aria-label="Change package"
+                  className="h-9 rounded-md border border-line bg-canvas px-2 text-sm text-ink"
+                >
                   <option value="" disabled>
                     {pkg.current ? "Change package" : "Set package"}
                   </option>
@@ -282,8 +302,22 @@ export default async function ClientPage({ params, searchParams }: PageProps<"/a
                     </optgroup>
                   ))}
                 </select>
-                <input name="startsOn" type="date" required defaultValue={today} max={today} aria-label="Starts on" className="h-9 rounded-md border border-line bg-canvas px-2 text-sm text-ink" />
-                  <input name="price" inputMode="decimal" placeholder="Package price" aria-label="Agreed price (blank: the package price)" className="h-9 w-32 rounded-md border border-line bg-canvas px-2 text-sm text-ink" />
+                <input
+                  name="startsOn"
+                  type="date"
+                  required
+                  defaultValue={today}
+                  max={today}
+                  aria-label="Starts on"
+                  className="h-9 rounded-md border border-line bg-canvas px-2 text-sm text-ink"
+                />
+                <input
+                  name="price"
+                  inputMode="decimal"
+                  placeholder="Package price"
+                  aria-label="Agreed price (blank: the package price)"
+                  className="h-9 w-32 rounded-md border border-line bg-canvas px-2 text-sm text-ink"
+                />
                 <PendingButton pendingLabel="Saving…" className={SECONDARY_ACTION}>
                   Apply from this date
                 </PendingButton>
@@ -325,7 +359,14 @@ export default async function ClientPage({ params, searchParams }: PageProps<"/a
                       </optgroup>
                     ))}
                   </select>
-                  <input name="startsOn" type="date" defaultValue={today} max={today} aria-label="Package starts on" className="h-9 rounded-md border border-line bg-canvas px-2 text-sm text-ink" />
+                  <input
+                    name="startsOn"
+                    type="date"
+                    defaultValue={today}
+                    max={today}
+                    aria-label="Package starts on"
+                    className="h-9 rounded-md border border-line bg-canvas px-2 text-sm text-ink"
+                  />
                   <input
                     name="price"
                     inputMode="decimal"
@@ -401,7 +442,8 @@ export default async function ClientPage({ params, searchParams }: PageProps<"/a
             {allowance ? (
               <>
                 <span className={`tabular-data block text-lg ${allowance.leftMinutes < 0 ? "text-gold" : "text-ink"}`}>
-                  {Math.round(((allowance.takenMinutes + allowance.bookedMinutes) / 60) * 10) / 10} of {Math.round(((allowance.includedMinutes + allowance.extraMinutes) / 60) * 10) / 10} h
+                  {Math.round(((allowance.takenMinutes + allowance.bookedMinutes) / 60) * 10) / 10} of{" "}
+                  {Math.round(((allowance.includedMinutes + allowance.extraMinutes) / 60) * 10) / 10} h
                 </span>
                 {pendingRequests > 0 && <span className="block text-xs text-gold">Asks for more hours</span>}
               </>
@@ -447,10 +489,16 @@ export default async function ClientPage({ params, searchParams }: PageProps<"/a
                     {a.paymentTerms && ` · ${InvoiceContract.termsLabel(a.paymentTerms, a.termsDays)}`}
                     {a.schedule && ` · ${a.schedule}`}
                   </span>
-                  {a.hoursPerMonth !== null && <span className="block text-xs text-ink">{a.hoursPerMonth} h {a.unit === "package" ? "in the package" : "a month included"}</span>}
+                  {a.hoursPerMonth !== null && (
+                    <span className="block text-xs text-ink">
+                      {a.hoursPerMonth} h {a.unit === "package" ? "in the package" : "a month included"}
+                    </span>
+                  )}
                   {a.scope && <span className="block text-xs text-muted">{a.scope}</span>}
                   <span className={`block text-xs ${a.acceptedAt ? "text-quant" : "text-gold"}`}>
-                    {a.acceptedAt ? `Accepted in the portal ${InvoiceEmails.day(a.acceptedAt.toISOString().slice(0, 10))}` : "Waiting for the student to accept it in their portal"}
+                    {a.acceptedAt
+                      ? `Accepted in the portal ${InvoiceEmails.day(a.acceptedAt.toISOString().slice(0, 10))}`
+                      : "Waiting for the student to accept it in their portal"}
                   </span>
                 </span>
                 <form action={endAgreement}>
@@ -474,7 +522,7 @@ export default async function ClientPage({ params, searchParams }: PageProps<"/a
           </p>
         ) : (
           <details className="mt-4">
-            <summary className="cursor-pointer text-sm text-quant">+ New agreement</summary>
+            <summary className="cursor-pointer text-sm text-quant">New agreement</summary>
             <form action={addAgreement} className="mt-4 grid items-end gap-3 sm:grid-cols-4">
               <input type="hidden" name="clientId" value={client.id} />
               <label className="text-xs text-muted sm:col-span-2">
@@ -543,7 +591,10 @@ export default async function ClientPage({ params, searchParams }: PageProps<"/a
                 Scope / included (optional)
                 <input name="scope" maxLength={500} placeholder="e.g. 8 sessions a month, mock exams included" className={`${FIELD} mt-1`} />
               </label>
-              <PendingButton pendingLabel="Adding…" className="h-9 rounded-md border border-line px-3 text-sm text-muted hover:text-ink sm:col-span-4 sm:justify-self-start">
+              <PendingButton
+                pendingLabel="Adding…"
+                className="h-9 rounded-md border border-line px-3 text-sm text-muted hover:text-ink sm:col-span-4 sm:justify-self-start"
+              >
                 Add agreement
               </PendingButton>
             </form>
@@ -551,85 +602,92 @@ export default async function ClientPage({ params, searchParams }: PageProps<"/a
         )}
       </section>
 
-      <SessionLogEditor
-        clientId={client.id}
-        bookings={bookings}
-        log={sessionLog}
-        today={today}
-        requests={hourRequests}
-        allowance={allowance}
-      />
+      <SessionLogEditor clientId={client.id} bookings={bookings} log={sessionLog} today={today} requests={hourRequests} allowance={allowance} />
 
       <section id="account" className="scroll-mt-16">
-      <div className="mt-12 mb-4 flex flex-wrap items-end justify-between gap-4">
-        <h2 className="text-lg">Account</h2>
-        <form action={`/admin/statement/${client.id}`} target="_blank" className="flex items-end gap-2">
-          <label className="text-xs text-muted">
-            Statement for
-            <input name="month" type="month" required defaultValue={today.slice(0, 7)} className={`${FIELD} mt-1 py-1.5`} />
-          </label>
-          <button type="submit" className="h-9 rounded-btn border border-line px-3 text-sm text-muted hover:text-ink">
-            Statement PDF ↓
-          </button>
-        </form>
-      </div>
-      {ledger.length === 0 ? (
-        <p className="text-sm text-muted">No issued documents or payments yet.</p>
-      ) : (
-        <div className="overflow-x-auto">
-          <table className="w-full min-w-[600px] text-sm">
-            <thead>
-              <tr className="border-b border-line text-left text-xs text-muted ">
-                <th className="py-2 pr-4 font-normal">Date</th>
-                <th className="py-2 pr-4 font-normal">Item</th>
-                <th className="py-2 pr-4 text-right font-normal">Debit</th>
-                <th className="py-2 pr-4 text-right font-normal">Credit</th>
-                <th className="py-2 text-right font-normal">Balance</th>
-              </tr>
-            </thead>
-            <tbody>
-              {ledger.map((row, index) => (
-                <tr key={index} className="border-b border-line/60">
-                  <td className="py-2 pr-4 text-muted">{InvoiceEmails.day(row.date)}</td>
-                  <td className="py-2 pr-4">
-                    {LEDGER_KIND[row.kind]}{" "}
-                    <Link href={`/admin/invoices/${row.documentId}`} className="font-mono text-quant underline decoration-ink/30 underline-offset-4 hover:decoration-current">
-                      {row.number}
-                    </Link>
-                  </td>
-                  <td className="py-2 pr-4 text-right font-mono tabular-nums">{row.debitMinor ? InvoiceMath.money(row.debitMinor, row.currency) : ""}</td>
-                  <td className="py-2 pr-4 text-right font-mono text-emerald-300 tabular-nums">{row.creditMinor ? InvoiceMath.money(row.creditMinor, row.currency) : ""}</td>
-                  <td className="py-2 text-right font-mono tabular-nums">{InvoiceMath.money(row.balanceMinor, row.currency)}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+        <div className="mt-12 mb-4 flex flex-wrap items-end justify-between gap-4">
+          <h2 className="text-lg">Account</h2>
+          <form action={`/admin/statement/${client.id}`} target="_blank" className="flex items-end gap-2">
+            <label className="text-xs text-muted">
+              Statement for
+              <input name="month" type="month" required defaultValue={today.slice(0, 7)} className={`${FIELD} mt-1 py-1.5`} />
+            </label>
+            <button type="submit" className="h-9 rounded-btn border border-line px-3 text-sm text-muted hover:text-ink">
+              Statement PDF ↓
+            </button>
+          </form>
         </div>
-      )}
+        {ledger.length === 0 ? (
+          <p className="text-sm text-muted">No issued documents or payments yet.</p>
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="w-full min-w-[600px] text-sm">
+              <thead>
+                <tr className="border-b border-line text-left text-xs text-muted ">
+                  <th className="py-2 pr-4 font-normal">Date</th>
+                  <th className="py-2 pr-4 font-normal">Item</th>
+                  <th className="py-2 pr-4 text-right font-normal">Debit</th>
+                  <th className="py-2 pr-4 text-right font-normal">Credit</th>
+                  <th className="py-2 text-right font-normal">Balance</th>
+                </tr>
+              </thead>
+              <tbody>
+                {ledger.map((row, index) => (
+                  <tr key={index} className="border-b border-line/60">
+                    <td className="py-2 pr-4 text-muted">{InvoiceEmails.day(row.date)}</td>
+                    <td className="py-2 pr-4">
+                      {LEDGER_KIND[row.kind]}{" "}
+                      <Link
+                        href={`/admin/invoices/${row.documentId}`}
+                        className="font-mono text-quant underline decoration-ink/30 underline-offset-4 hover:decoration-current"
+                      >
+                        {row.number}
+                      </Link>
+                    </td>
+                    <td className="py-2 pr-4 text-right font-mono tabular-nums">{row.debitMinor ? InvoiceMath.money(row.debitMinor, row.currency) : ""}</td>
+                    <td className="py-2 pr-4 text-right font-mono text-emerald-300 tabular-nums">
+                      {row.creditMinor ? InvoiceMath.money(row.creditMinor, row.currency) : ""}
+                    </td>
+                    <td className="py-2 text-right font-mono tabular-nums">{InvoiceMath.money(row.balanceMinor, row.currency)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
       </section>
 
       <section id="documents" className="scroll-mt-16">
-      <h2 className="mt-12 mb-4 text-lg">Documents</h2>
-      {invoices.length === 0 ? (
-        <p className="text-sm text-muted">No documents for this client yet.</p>
-      ) : (
-        <ul className="divide-y divide-line rounded-lg border border-line text-sm">
-          {invoices.map((invoice) => (
-            <li key={invoice.id} className="flex flex-wrap items-center gap-x-4 gap-y-1 px-4 py-2.5">
-              <Link href={`/admin/invoices/${invoice.id}`} className="font-mono text-quant underline decoration-ink/30 underline-offset-4 hover:decoration-current">
-                {invoice.number ?? "Draft"}
-              </Link>
-              <span className="text-muted">{SettingsContract.DOCUMENT_TYPES[invoice.docType]}</span>
-              <span className="text-muted">{InvoiceEmails.day(invoice.issueDate ?? invoice.dueDate)}</span>
-              <span className="flex-1 text-right font-mono tabular-nums">{InvoiceMath.money(invoice.totalMinor, invoice.currency)}</span>
-              <StatusBadge status={badgeFor(invoice, today)} />
-            </li>
-          ))}
-        </ul>
-      )}
+        <h2 className="mt-12 mb-4 text-lg">Documents</h2>
+        {invoices.length === 0 ? (
+          <p className="text-sm text-muted">No documents for this client yet.</p>
+        ) : (
+          <ul className="divide-y divide-line rounded-lg border border-line text-sm">
+            {invoices.map((invoice) => (
+              <li key={invoice.id} className="flex flex-wrap items-center gap-x-4 gap-y-1 px-4 py-2.5">
+                <Link
+                  href={`/admin/invoices/${invoice.id}`}
+                  className="font-mono text-quant underline decoration-ink/30 underline-offset-4 hover:decoration-current"
+                >
+                  {invoice.number ?? "Draft"}
+                </Link>
+                <span className="text-muted">{SettingsContract.DOCUMENT_TYPES[invoice.docType]}</span>
+                <span className="text-muted">{InvoiceEmails.day(invoice.issueDate ?? invoice.dueDate)}</span>
+                <span className="flex-1 text-right font-mono tabular-nums">{InvoiceMath.money(invoice.totalMinor, invoice.currency)}</span>
+                <StatusBadge status={badgeFor(invoice, today)} />
+              </li>
+            ))}
+          </ul>
+        )}
       </section>
 
-      <StudyPlanEditor clientId={client.id} items={plan} mocks={grantableMocks.map((m) => ({ id: m.id, title: m.title }))} attempts={mockAttempts} exam={exam} />
+      <StudyPlanEditor
+        clientId={client.id}
+        items={plan}
+        mocks={grantableMocks.map((m) => ({ id: m.id, title: m.title }))}
+        attempts={mockAttempts}
+        exam={exam}
+      />
 
       <section id="mocks" className="mt-12 scroll-mt-16 rounded-lg border border-line p-5">
         <h2 className="text-lg">Mock exams</h2>
@@ -652,7 +710,10 @@ export default async function ClientPage({ params, searchParams }: PageProps<"/a
                     <span className="font-mono tabular-nums">
                       {a.score}/{a.total} <span className="text-muted">({MockGrader.percent(a.score, a.total)}%)</span>
                     </span>
-                    <Link href={`/admin/clients/${client.id}/mocks/${a.id}`} className="text-quant underline decoration-ink/30 underline-offset-4 hover:decoration-current">
+                    <Link
+                      href={`/admin/clients/${client.id}/mocks/${a.id}`}
+                      className="text-quant underline decoration-ink/30 underline-offset-4 hover:decoration-current"
+                    >
                       Review
                     </Link>
                   </>
@@ -665,7 +726,9 @@ export default async function ClientPage({ params, searchParams }: PageProps<"/a
 
       <section id="access" className="mt-12 scroll-mt-16 rounded-lg border border-line p-5">
         <h2 className="text-lg">Access</h2>
-        <p className="mt-1 text-sm text-muted">Mocks and topic practice are granted separately. Ending access keeps their past results, and an attempt already started can be finished.</p>
+        <p className="mt-1 text-sm text-muted">
+          Mocks and topic practice are granted separately. Ending access keeps their past results, and an attempt already started can be finished.
+        </p>
         {accessGrants.length > 0 && (
           <ul className="mt-4 divide-y divide-line rounded-lg border border-line text-sm">
             {accessGrants.map((g) => {
@@ -675,7 +738,8 @@ export default async function ClientPage({ params, searchParams }: PageProps<"/a
                   <span>
                     <span className="font-medium">{g.product ? MockContract.PRODUCTS[g.product] : g.mockTitle}</span>
                     <span className="block font-mono text-xs text-muted">
-                      {g.startsAt.toLocaleDateString("en-GB", { timeZone: "Asia/Dubai" })} to {g.endsAt ? g.endsAt.toLocaleDateString("en-GB", { timeZone: "Asia/Dubai" }) : "no end"} · {g.source}
+                      {g.startsAt.toLocaleDateString("en-GB", { timeZone: "Asia/Dubai" })} to{" "}
+                      {g.endsAt ? g.endsAt.toLocaleDateString("en-GB", { timeZone: "Asia/Dubai" }) : "no end"} · {g.source}
                     </span>
                   </span>
                   {live ? (
@@ -722,15 +786,20 @@ export default async function ClientPage({ params, searchParams }: PageProps<"/a
 
         <h3 className="mt-5 text-sm font-semibold">Private classrooms (only this student)</h3>
         <p className="mt-1 text-sm text-muted">
-          For mentorship and one-to-one subjects: create a class in Google Classroom, copy its invite link (Settings → Invite link) and add it here. It
-          shows in their portal straight away, no request needed.
+          For mentorship and one-to-one subjects: create a class in Google Classroom, copy its invite link (Settings → Invite link) and add it here. It shows in
+          their portal straight away, no request needed.
         </p>
         {privateClasses.length > 0 && (
           <ul className="mt-4 divide-y divide-line/60 text-sm">
             {privateClasses.map((c) => (
               <li key={c.id} className="flex flex-wrap items-center gap-x-4 gap-y-1 py-2.5">
                 <span className="min-w-0 flex-1">
-                  <a href={c.url} target="_blank" rel="noreferrer" className="text-quant underline decoration-ink/30 underline-offset-4 hover:decoration-current">
+                  <a
+                    href={c.url}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="text-quant underline decoration-ink/30 underline-offset-4 hover:decoration-current"
+                  >
                     {c.title}
                   </a>
                   {c.note && <span className="block text-xs text-muted">{c.note}</span>}
@@ -760,15 +829,18 @@ export default async function ClientPage({ params, searchParams }: PageProps<"/a
             One line for the student (optional)
             <input name="note" maxLength={160} placeholder="e.g. Your notes, homework and practice tests" className={`${FIELD} mt-1`} />
           </label>
-          <PendingButton pendingLabel="Adding…" className="h-9 rounded-md bg-quant/15 px-4 text-sm font-medium text-quant hover:bg-quant/25 sm:justify-self-start">
+          <PendingButton
+            pendingLabel="Adding…"
+            className="h-9 rounded-md bg-quant/15 px-4 text-sm font-medium text-quant hover:bg-quant/25 sm:justify-self-start"
+          >
             Add private classroom
           </PendingButton>
         </form>
 
         <h3 className="mt-8 border-t border-line pt-5 text-sm font-semibold">Course classrooms (shared with the batch)</h3>
         <p className="mt-1 text-sm text-muted">
-          Exam courses (CFA, FRM) have one class per batch: pick theirs, and the class comes from that batch (Admin → Classroom → Batches). Other courses use the
-          Classroom link on the course page. Their portal shows the invite only after you approve it here.
+          Exam courses (CFA, FRM) have one class per batch: pick theirs, and the class comes from that batch (Admin → Classroom → Batches). Other courses use
+          the Classroom link on the course page. Their portal shows the invite only after you approve it here.
         </p>
         {classrooms.length === 0 ? (
           <p className="mt-4 text-sm text-muted">None of this client&rsquo;s courses has a Classroom yet.</p>
@@ -778,13 +850,21 @@ export default async function ClientPage({ params, searchParams }: PageProps<"/a
               <li key={c.title} className="flex flex-wrap items-center gap-x-4 gap-y-2 py-2.5">
                 <span className="flex-1">
                   {c.title}
-                  {c.batched && !c.hasClass && c.batch && c.batch !== Batches.NOT_SURE && <span className="ml-2 text-xs text-gold">batch has no class yet</span>}
+                  {c.batched && !c.hasClass && c.batch && c.batch !== Batches.NOT_SURE && (
+                    <span className="ml-2 text-xs text-gold">batch has no class yet</span>
+                  )}
                 </span>
                 {c.batched && (
                   <form action={setClientBatch} className="flex items-center gap-2">
                     <input type="hidden" name="clientId" value={client.id} />
                     <input type="hidden" name="course" value={c.title} />
-                    <select name="batch" defaultValue={c.batch ?? ""} required aria-label={`${c.title} batch`} className="h-8 rounded-md border border-line bg-canvas px-2 text-xs">
+                    <select
+                      name="batch"
+                      defaultValue={c.batch ?? ""}
+                      required
+                      aria-label={`${c.title} batch`}
+                      className="h-8 rounded-md border border-line bg-canvas px-2 text-xs"
+                    >
                       <option value="" disabled>
                         Choose batch
                       </option>

@@ -27,7 +27,6 @@ export default async function AdminMocksPage() {
     <div className="max-w-5xl">
       <PageHeader
         title="Mock exams"
-        description="Design a mock from one, several or all books, try it, then publish it."
         actions={
           <Link href="/admin/mocks/design" className={PRIMARY_ACTION}>
             Design a mock

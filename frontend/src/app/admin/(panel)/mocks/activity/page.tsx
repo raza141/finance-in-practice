@@ -32,7 +32,12 @@ type Tab = (typeof TABS)[number][0];
 export default async function MockActivityPage({ searchParams }: PageProps<"/admin/mocks/activity">) {
   await AdminAuth.requireOwner();
   const repo = MockRepository.fromEnv();
-  if (!repo) return <p role="alert" className="text-sm text-gold">Database not configured.</p>;
+  if (!repo)
+    return (
+      <p role="alert" className="text-sm text-gold">
+        Database not configured.
+      </p>
+    );
   const { tab: raw } = await searchParams;
   const tab: Tab = TABS.some(([t]) => t === raw) ? (raw as Tab) : "finished";
 
@@ -54,7 +59,6 @@ export default async function MockActivityPage({ searchParams }: PageProps<"/adm
     <div className="max-w-6xl">
       <PageHeader
         title="Mock activity"
-        description="Students' mocks and practice sets (their own drills left out). Finished attempts stay new until you mark them seen."
         actions={
           unseen > 0 && (
             <form action={markMockAttemptsSeen}>
@@ -157,8 +161,11 @@ function Attempts({ rows, now, empty }: { rows: MockActivityRow[]; now: Date; em
             <Td mono>{a.score === null ? "–" : `${a.score}/${a.total} · ${Math.round((a.score / Math.max(a.total, 1)) * 100)}%`}</Td>
             <Td>
               <span className="flex items-center justify-end gap-3">
-                <Link href={`/admin/clients/${a.clientId}/mocks/${a.attemptId}`} className="text-xs text-quant underline decoration-ink/30 underline-offset-4 hover:decoration-current">
-                  Review →
+                <Link
+                  href={`/admin/clients/${a.clientId}/mocks/${a.attemptId}`}
+                  className="text-xs text-quant underline decoration-ink/30 underline-offset-4 hover:decoration-current"
+                >
+                  Review
                 </Link>
                 {a.status === "in_progress" && (
                   <details className="text-xs">

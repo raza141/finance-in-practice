@@ -26,7 +26,7 @@ export default async function EditQuestionPage({ params, searchParams }: PagePro
           ← CFA questions
         </Link>
         <Link href={`/admin/questions/${q.id}/preview`} className="text-sm text-quant underline decoration-ink/30 underline-offset-4 hover:decoration-current">
-          Preview as readers see it →
+          Preview as readers see it
         </Link>
       </div>
       <h1 className="mt-4 text-3xl font-normal tracking-tight italic">Edit question</h1>

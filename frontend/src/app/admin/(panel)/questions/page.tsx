@@ -24,7 +24,10 @@ function Switch({ name, on, label, detail, owner }: { name: "pages" | "emails"; 
         <>
           <input type="hidden" name="name" value={name} />
           <input type="hidden" name="on" value={on ? "0" : "1"} />
-          <PendingButton pendingLabel="…" className={`h-9 rounded-md px-4 text-sm font-medium ${on ? "border border-line" : "bg-gold text-canvas"}`}>
+          <PendingButton
+            pendingLabel="…"
+            className={`h-9 rounded-md px-4 text-sm font-medium ${on ? "border border-line" : "bg-quant/15 text-quant hover:bg-quant/25"}`}
+          >
             {on ? "Turn off" : "Turn on"}
           </PendingButton>
         </>
@@ -52,12 +55,6 @@ export default async function AdminQuestionsPage() {
     <div className="max-w-5xl">
       <PageHeader
         title="CFA questions"
-        description={
-          <>
-            The newest live question is the Question of the Day at <code>/cfa/question-of-the-day</code>. Schedule questions ahead: each goes live at its time
-            (GST) on its own. In each LinkedIn post, link the question&rsquo;s own page (its permanent link, below).
-          </>
-        }
         actions={
           <Link href="/admin/questions/new" className={PRIMARY_ACTION}>
             New question
@@ -66,20 +63,8 @@ export default async function AdminQuestionsPage() {
       />
 
       <div className="mt-6 grid gap-3">
-        <Switch
-          name="pages"
-          on={switches.pagesOn}
-          owner={owner}
-          label="Public pages"
-          detail="Off: every /cfa page and the sign-up form return 404 and nothing is in the sitemap. Use Preview to check questions meanwhile."
-        />
-        <Switch
-          name="emails"
-          on={switches.emailsOn}
-          owner={owner}
-          label="Daily email"
-          detail="Emails the day's question to sign-ups at 08:00 GST. Also needs the public pages on, RESEND_API_KEY and EMAIL_FROM, and CRON_SECRET in Vercel."
-        />
+        <Switch name="pages" on={switches.pagesOn} owner={owner} label="Public pages" detail="The /cfa pages and the sign-up form." />
+        <Switch name="emails" on={switches.emailsOn} owner={owner} label="Daily email" detail="The day's question to sign-ups at 08:00 GST." />
       </div>
 
       {questions.length === 0 ? (
@@ -121,13 +106,21 @@ export default async function AdminQuestionsPage() {
                       )}
                     </td>
                     <td className="px-4 py-3 text-xs whitespace-nowrap">
-                      <Link href={`/admin/questions/${q.id}/preview`} className="text-quant underline decoration-ink/30 underline-offset-4 hover:decoration-current">
+                      <Link
+                        href={`/admin/questions/${q.id}/preview`}
+                        className="text-quant underline decoration-ink/30 underline-offset-4 hover:decoration-current"
+                      >
                         Preview
                       </Link>
                       {live && switches.pagesOn && (
                         <>
                           {" · "}
-                          <a href={QuestionTaxonomy.path(q)} target="_blank" rel="noreferrer" className="text-quant underline decoration-ink/30 underline-offset-4 hover:decoration-current">
+                          <a
+                            href={QuestionTaxonomy.path(q)}
+                            target="_blank"
+                            rel="noreferrer"
+                            className="text-quant underline decoration-ink/30 underline-offset-4 hover:decoration-current"
+                          >
                             Permanent link ↗
                           </a>
                         </>

@@ -24,7 +24,14 @@ function ListInput({ value, onCommit, placeholder, label }: { value: string[]; o
       defaultValue={value.join(", ")}
       placeholder={placeholder}
       aria-label={label}
-      onBlur={(e) => onCommit(e.target.value.split(",").map((t) => t.trim()).filter(Boolean))}
+      onBlur={(e) =>
+        onCommit(
+          e.target.value
+            .split(",")
+            .map((t) => t.trim())
+            .filter(Boolean),
+        )
+      }
       className={FIELD}
     />
   );
@@ -41,7 +48,13 @@ export function MetaPanel({ doc, onChange, slugLocked, onSlugEdited }: DocProps 
           disabled={slugLocked}
           onChange={(e) => {
             onSlugEdited();
-            set("slug", e.target.value.toLowerCase().replace(/[^a-z0-9-]/g, "-").replace(/-{2,}/g, "-"));
+            set(
+              "slug",
+              e.target.value
+                .toLowerCase()
+                .replace(/[^a-z0-9-]/g, "-")
+                .replace(/-{2,}/g, "-"),
+            );
           }}
           className={`${FIELD} font-mono text-sm`}
         />
@@ -50,8 +63,12 @@ export function MetaPanel({ doc, onChange, slugLocked, onSlugEdited }: DocProps 
         <textarea value={doc.excerpt} rows={3} onChange={(e) => set("excerpt", e.target.value)} className={`${FIELD} field-sizing-content font-sans`} />
       </Field>
       {fromTakeaway && doc.excerpt !== fromTakeaway && (
-        <button type="button" onClick={() => set("excerpt", fromTakeaway)} className="-mt-2 text-xs text-quant underline decoration-ink/30 underline-offset-4 hover:decoration-current">
-          Use the executive takeaway
+        <button
+          type="button"
+          onClick={() => set("excerpt", fromTakeaway)}
+          className="-mt-2 text-xs text-quant underline decoration-ink/30 underline-offset-4 hover:decoration-current"
+        >
+          Use the “In short” lines
         </button>
       )}
       <Field label="Format" hint="Changes the framework checklist; existing blocks stay.">
@@ -62,7 +79,11 @@ export function MetaPanel({ doc, onChange, slugLocked, onSlugEdited }: DocProps 
         </select>
       </Field>
       <Field label="Primary category *">
-        <select value={doc.category ?? ""} onChange={(e) => set("category", JournalTaxonomy.isCategory(e.target.value) ? e.target.value : null)} className={FIELD}>
+        <select
+          value={doc.category ?? ""}
+          onChange={(e) => set("category", JournalTaxonomy.isCategory(e.target.value) ? e.target.value : null)}
+          className={FIELD}
+        >
           <option value="">Choose…</option>
           {JournalTaxonomy.CATEGORIES.map((c) => (
             <option key={c}>{c}</option>
@@ -70,7 +91,11 @@ export function MetaPanel({ doc, onChange, slugLocked, onSlugEdited }: DocProps 
         </select>
       </Field>
       <Field label="Difficulty">
-        <select value={doc.difficulty ?? ""} onChange={(e) => set("difficulty", JournalTaxonomy.isDifficulty(e.target.value) ? e.target.value : null)} className={FIELD}>
+        <select
+          value={doc.difficulty ?? ""}
+          onChange={(e) => set("difficulty", JournalTaxonomy.isDifficulty(e.target.value) ? e.target.value : null)}
+          className={FIELD}
+        >
           <option value="">Choose…</option>
           {JournalTaxonomy.DIFFICULTIES.map((d) => (
             <option key={d}>{d}</option>
@@ -96,23 +121,46 @@ export function MetaPanel({ doc, onChange, slugLocked, onSlugEdited }: DocProps 
         <ListInput label="Tags" value={doc.tags} onCommit={(tags) => set("tags", [...new Set(tags)].slice(0, 12))} />
       </Field>
       <div className="space-y-3 rounded-lg border border-line p-3">
-        <ImageField label="Featured image *" url={doc.featuredImage?.url ?? ""} onChange={(url) => set("featuredImage", url ? { alt: "", caption: "", ...doc.featuredImage, url } : null)} />
+        <ImageField
+          label="Featured image *"
+          url={doc.featuredImage?.url ?? ""}
+          onChange={(url) => set("featuredImage", url ? { alt: "", caption: "", ...doc.featuredImage, url } : null)}
+        />
         {doc.featuredImage && (
           <>
             <Field label="Alt text *">
               <input value={doc.featuredImage.alt} onChange={(e) => set("featuredImage", { ...doc.featuredImage!, alt: e.target.value })} className={FIELD} />
             </Field>
             <Field label="Caption">
-              <input value={doc.featuredImage.caption} onChange={(e) => set("featuredImage", { ...doc.featuredImage!, caption: e.target.value })} className={FIELD} />
+              <input
+                value={doc.featuredImage.caption}
+                onChange={(e) => set("featuredImage", { ...doc.featuredImage!, caption: e.target.value })}
+                className={FIELD}
+              />
             </Field>
           </>
         )}
       </div>
       <Field
         label={`Disclaimer${JournalFramework.DISCLAIMER_REQUIRED.includes(doc.format) ? " *" : ""}`}
-        hint={doc.disclaimer ? undefined : <button type="button" onClick={() => set("disclaimer", JournalFramework.DEFAULT_DISCLAIMER)} className="text-quant underline decoration-ink/30 underline-offset-4 hover:decoration-current">Insert the standard non-advice disclaimer</button>}
+        hint={
+          doc.disclaimer ? undefined : (
+            <button
+              type="button"
+              onClick={() => set("disclaimer", JournalFramework.DEFAULT_DISCLAIMER)}
+              className="text-quant underline decoration-ink/30 underline-offset-4 hover:decoration-current"
+            >
+              Insert the standard non-advice disclaimer
+            </button>
+          )
+        }
       >
-        <textarea value={doc.disclaimer} rows={3} onChange={(e) => set("disclaimer", e.target.value)} className={`${FIELD} field-sizing-content font-sans text-sm`} />
+        <textarea
+          value={doc.disclaimer}
+          rows={3}
+          onChange={(e) => set("disclaimer", e.target.value)}
+          className={`${FIELD} field-sizing-content font-sans text-sm`}
+        />
       </Field>
       <div className="space-y-3 rounded-lg border border-line p-3">
         <label className="flex items-center gap-2 text-sm text-muted">
@@ -122,10 +170,20 @@ export function MetaPanel({ doc, onChange, slugLocked, onSlugEdited }: DocProps 
         {doc.cta && (
           <>
             <Field label="Button label">
-              <input value={doc.cta.label} onChange={(e) => set("cta", { ...doc.cta!, label: e.target.value })} placeholder="Join the FRM Part I cohort" className={FIELD} />
+              <input
+                value={doc.cta.label}
+                onChange={(e) => set("cta", { ...doc.cta!, label: e.target.value })}
+                placeholder="Join the FRM Part I cohort"
+                className={FIELD}
+              />
             </Field>
             <Field label="Link">
-              <input value={doc.cta.href} onChange={(e) => set("cta", { ...doc.cta!, href: e.target.value })} placeholder="/courses/frm-part-1" className={FIELD} />
+              <input
+                value={doc.cta.href}
+                onChange={(e) => set("cta", { ...doc.cta!, href: e.target.value })}
+                placeholder="/courses/frm-part-1"
+                className={FIELD}
+              />
             </Field>
             <Field label="Supporting line">
               <input value={doc.cta.text} onChange={(e) => set("cta", { ...doc.cta!, text: e.target.value })} className={FIELD} />
@@ -152,15 +210,29 @@ export function SeoPanel({ doc, onChange }: DocProps) {
         <input value={seo.title} placeholder={doc.title} onChange={(e) => set("title", e.target.value)} className={FIELD} />
       </Field>
       <Field label="Meta description *" hint={<span className={COUNT(seo.description.length, 50, 160)}>{seo.description.length}/160</span>}>
-        <textarea value={seo.description} rows={3} onChange={(e) => set("description", e.target.value)} className={`${FIELD} field-sizing-content font-sans text-sm`} />
+        <textarea
+          value={seo.description}
+          rows={3}
+          onChange={(e) => set("description", e.target.value)}
+          className={`${FIELD} field-sizing-content font-sans text-sm`}
+        />
       </Field>
       {!seo.description && doc.excerpt && (
-        <button type="button" onClick={() => set("description", doc.excerpt.slice(0, 160))} className="-mt-2 text-xs text-quant underline decoration-ink/30 underline-offset-4 hover:decoration-current">
+        <button
+          type="button"
+          onClick={() => set("description", doc.excerpt.slice(0, 160))}
+          className="-mt-2 text-xs text-quant underline decoration-ink/30 underline-offset-4 hover:decoration-current"
+        >
           Start from the excerpt
         </button>
       )}
       <Field label="Canonical URL" hint="Leave blank unless this was first published elsewhere.">
-        <input value={seo.canonical} onChange={(e) => set("canonical", e.target.value)} placeholder={`${siteConfig.url}/journal/${doc.slug}`} className={FIELD} />
+        <input
+          value={seo.canonical}
+          onChange={(e) => set("canonical", e.target.value)}
+          placeholder={`${siteConfig.url}/journal/${doc.slug}`}
+          className={FIELD}
+        />
       </Field>
       <Field label="Open Graph title" hint="Blank = article title">
         <input value={seo.ogTitle} onChange={(e) => set("ogTitle", e.target.value)} className={FIELD} />
@@ -192,14 +264,17 @@ function CopyButton({ text, label }: { text: string; label: string }) {
 
 export function SocialPanel({ doc, onChange }: DocProps) {
   const social = doc.social;
-  const set = <K extends keyof ArticleDocument["social"]>(key: K, value: ArticleDocument["social"][K]) => onChange({ ...doc, social: { ...social, [key]: value } });
+  const set = <K extends keyof ArticleDocument["social"]>(key: K, value: ArticleDocument["social"][K]) =>
+    onChange({ ...doc, social: { ...social, [key]: value } });
   const url = `${siteConfig.url}/journal/${doc.slug}`;
   const post = ArticleExport.linkedinText(social);
   return (
     <div className="space-y-4">
       <button
         type="button"
-        onClick={() => onChange({ ...doc, social: { ...social, ...ArticleExport.linkedinDraft(doc, url), status: social.status === "posted" ? "posted" : "drafted" } })}
+        onClick={() =>
+          onChange({ ...doc, social: { ...social, ...ArticleExport.linkedinDraft(doc, url), status: social.status === "posted" ? "posted" : "drafted" } })
+        }
         className="h-9 w-full rounded-md border border-quant/50 text-sm text-quant hover:bg-quant/10"
       >
         {social.hook ? "Regenerate from article" : "Generate LinkedIn draft from article"}
@@ -214,7 +289,11 @@ export function SocialPanel({ doc, onChange }: DocProps) {
         <input value={social.question} onChange={(e) => set("question", e.target.value)} className={FIELD} />
       </Field>
       <Field label="Hashtags" hint="Comma-separated, without #">
-        <ListInput label="Hashtags" value={social.hashtags} onCommit={(tags) => set("hashtags", tags.map((t) => t.replace(/^#/, "").replace(/\s+/g, "")).slice(0, 10))} />
+        <ListInput
+          label="Hashtags"
+          value={social.hashtags}
+          onCommit={(tags) => set("hashtags", tags.map((t) => t.replace(/^#/, "").replace(/\s+/g, "")).slice(0, 10))}
+        />
       </Field>
       <ImageField label="Post image (blank = featured image)" url={social.imageUrl} onChange={(url) => set("imageUrl", url)} />
       <Field label="Status">
@@ -241,10 +320,25 @@ export function SocialPanel({ doc, onChange }: DocProps) {
                 <input
                   value={slide.title}
                   aria-label={`Slide ${i + 1} title`}
-                  onChange={(e) => set("carousel", social.carousel.map((s, j) => (j === i ? { ...s, title: e.target.value } : s)))}
+                  onChange={(e) =>
+                    set(
+                      "carousel",
+                      social.carousel.map((s, j) => (j === i ? { ...s, title: e.target.value } : s)),
+                    )
+                  }
                   className={`${FIELD} mt-0 text-sm`}
                 />
-                <button type="button" onClick={() => set("carousel", social.carousel.filter((_, j) => j !== i))} className="px-1 text-muted hover:text-gold" aria-label="Remove slide">
+                <button
+                  type="button"
+                  onClick={() =>
+                    set(
+                      "carousel",
+                      social.carousel.filter((_, j) => j !== i),
+                    )
+                  }
+                  className="px-1 text-muted hover:text-gold"
+                  aria-label="Remove slide"
+                >
                   ×
                 </button>
               </div>
@@ -252,7 +346,12 @@ export function SocialPanel({ doc, onChange }: DocProps) {
                 value={slide.points.join("\n")}
                 rows={2}
                 aria-label={`Slide ${i + 1} points, one per line`}
-                onChange={(e) => set("carousel", social.carousel.map((s, j) => (j === i ? { ...s, points: e.target.value.split("\n").slice(0, 6) } : s)))}
+                onChange={(e) =>
+                  set(
+                    "carousel",
+                    social.carousel.map((s, j) => (j === i ? { ...s, points: e.target.value.split("\n").slice(0, 6) } : s)),
+                  )
+                }
                 className={`${FIELD} mt-0 font-sans text-xs`}
               />
             </li>
@@ -260,7 +359,11 @@ export function SocialPanel({ doc, onChange }: DocProps) {
         </ol>
         <div className="mt-2 flex gap-2">
           {social.carousel.length < 12 && (
-            <button type="button" onClick={() => set("carousel", [...social.carousel, { title: "", points: [] }])} className="text-xs text-quant underline decoration-ink/30 underline-offset-4 hover:decoration-current">
+            <button
+              type="button"
+              onClick={() => set("carousel", [...social.carousel, { title: "", points: [] }])}
+              className="text-xs text-quant underline decoration-ink/30 underline-offset-4 hover:decoration-current"
+            >
               + Add slide
             </button>
           )}
@@ -285,7 +388,12 @@ export function SourcesEditor({ doc, onChange }: DocProps) {
         {doc.sources.map((s, i) => (
           <li key={i} className="grid gap-2 border-l-2 border-quant/30 pl-3 sm:grid-cols-[8rem_1fr]">
             <Field label="Id">
-              <input value={s.id} onChange={(e) => update(i, { id: e.target.value.replace(/[^A-Za-z0-9_-]/g, "") })} placeholder="hull-2022" className={`${FIELD} font-mono text-sm`} />
+              <input
+                value={s.id}
+                onChange={(e) => update(i, { id: e.target.value.replace(/[^A-Za-z0-9_-]/g, "") })}
+                placeholder="hull-2022"
+                className={`${FIELD} font-mono text-sm`}
+              />
             </Field>
             <Field label="Title">
               <input value={s.title} onChange={(e) => update(i, { title: e.target.value })} className={FIELD} />
@@ -301,9 +409,19 @@ export function SourcesEditor({ doc, onChange }: DocProps) {
             </Field>
             <div className="flex items-end gap-2">
               <Field label="Full citation (optional)" className="flex-1">
-                <input value={s.citation} onChange={(e) => update(i, { citation: e.target.value })} placeholder="Hull, J. (2022). Options, Futures… 11th ed." className={FIELD} />
+                <input
+                  value={s.citation}
+                  onChange={(e) => update(i, { citation: e.target.value })}
+                  placeholder="Hull, J. (2022). Options, Futures… 11th ed."
+                  className={FIELD}
+                />
               </Field>
-              <button type="button" onClick={() => set(doc.sources.filter((_, j) => j !== i))} className="h-10 px-2 text-sm text-muted hover:text-gold" aria-label={`Remove source ${i + 1}`}>
+              <button
+                type="button"
+                onClick={() => set(doc.sources.filter((_, j) => j !== i))}
+                className="h-10 px-2 text-sm text-muted hover:text-gold"
+                aria-label={`Remove source ${i + 1}`}
+              >
                 Remove
               </button>
             </div>

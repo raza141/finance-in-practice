@@ -29,7 +29,6 @@ export default async function AdminCoursesPage() {
     <div className="max-w-6xl">
       <PageHeader
         title="Courses"
-        description={`Published courses are live at /courses/<slug>; drafts return “not found”. Changes appear on the site immediately.${canPublish ? "" : " As an editor you can create and edit drafts; an owner publishes them."}`}
         actions={
           <Link href="/admin/courses/new" className={PRIMARY_ACTION}>
             New course
@@ -44,52 +43,54 @@ export default async function AdminCoursesPage() {
           {courses.map((course) => {
             const notReady = Object.values(CourseContract.publishProblems(course))[0];
             return (
-            <li key={course.id} className="flex flex-wrap items-center gap-x-6 gap-y-3 py-4">
-              <div className="min-w-0 flex-1 basis-72">
-                <Link href={`/admin/courses/${course.id}`} className="font-semibold text-ink hover:text-quant">
-                  {course.title}
-                </Link>
-                <p className="mt-1 text-xs text-muted">
-                  {course.category} · {course.modules.length} modules · /courses/{course.slug}
-                </p>
-              </div>
-              <dl className="tabular-data flex gap-x-6 text-sm whitespace-nowrap">
-                <dt className="sr-only">Fee</dt>
-                <dd className="w-28 text-right">{CourseFormat.price(course)}</dd>
-              </dl>
-              <span
-                className={`w-24 text-center text-[11px] tracking-wider uppercase ${course.isActive ? "text-quant" : "text-muted/70"}`}
-              >
-                {course.isActive ? "● Published" : "○ Draft"}
-              </span>
-              <div className="flex w-64 items-center justify-end gap-1">
-                {canPublish && !(notReady && !course.isActive) && (
-                <form action={setCourseActive}>
-                  <input type="hidden" name="id" value={course.id} />
-                  <input type="hidden" name="active" value={String(!course.isActive)} />
-                  <PendingButton
-                    pendingLabel="Saving…"
-                    className={`h-9 rounded-md px-3 text-sm transition-colors ${course.isActive ? "text-muted hover:text-ink" : "bg-quant/15 text-quant hover:bg-quant/25"}`}
-                  >
-                    {course.isActive ? "Unpublish" : "Publish"}
-                  </PendingButton>
-                </form>
-                )}
-                {canPublish && notReady && !course.isActive && (
-                  <span title={notReady} className="px-3 text-xs text-muted/70">
-                    Not ready
-                  </span>
-                )}
-                <Link href={`/admin/courses/${course.id}`} className="h-9 rounded-md px-3 text-sm leading-9 text-muted hover:text-ink">
-                  Edit
-                </Link>
-                {course.isActive && (
-                  <Link href={`/courses/${course.slug}`} target="_blank" className="h-9 rounded-md px-3 text-sm leading-9 text-quant underline decoration-ink/30 underline-offset-4 hover:decoration-current">
-                    View ↗
+              <li key={course.id} className="flex flex-wrap items-center gap-x-6 gap-y-3 py-4">
+                <div className="min-w-0 flex-1 basis-72">
+                  <Link href={`/admin/courses/${course.id}`} className="font-semibold text-ink hover:text-quant">
+                    {course.title}
                   </Link>
-                )}
-              </div>
-            </li>
+                  <p className="mt-1 text-xs text-muted">
+                    {course.category} · {course.modules.length} modules · /courses/{course.slug}
+                  </p>
+                </div>
+                <dl className="tabular-data flex gap-x-6 text-sm whitespace-nowrap">
+                  <dt className="sr-only">Fee</dt>
+                  <dd className="w-28 text-right">{CourseFormat.price(course)}</dd>
+                </dl>
+                <span className={`w-24 text-center text-xs ${course.isActive ? "text-quant" : "text-muted/70"}`}>
+                  {course.isActive ? "Published" : "Draft"}
+                </span>
+                <div className="flex w-64 items-center justify-end gap-1">
+                  {canPublish && !(notReady && !course.isActive) && (
+                    <form action={setCourseActive}>
+                      <input type="hidden" name="id" value={course.id} />
+                      <input type="hidden" name="active" value={String(!course.isActive)} />
+                      <PendingButton
+                        pendingLabel="Saving…"
+                        className={`h-9 rounded-md px-3 text-sm transition-colors ${course.isActive ? "text-muted hover:text-ink" : "bg-quant/15 text-quant hover:bg-quant/25"}`}
+                      >
+                        {course.isActive ? "Unpublish" : "Publish"}
+                      </PendingButton>
+                    </form>
+                  )}
+                  {canPublish && notReady && !course.isActive && (
+                    <span title={notReady} className="px-3 text-xs text-muted/70">
+                      Not ready
+                    </span>
+                  )}
+                  <Link href={`/admin/courses/${course.id}`} className="h-9 rounded-md px-3 text-sm leading-9 text-muted hover:text-ink">
+                    Edit
+                  </Link>
+                  {course.isActive && (
+                    <Link
+                      href={`/courses/${course.slug}`}
+                      target="_blank"
+                      className="h-9 rounded-md px-3 text-sm leading-9 text-quant underline decoration-ink/30 underline-offset-4 hover:decoration-current"
+                    >
+                      View ↗
+                    </Link>
+                  )}
+                </div>
+              </li>
             );
           })}
         </ul>

@@ -36,16 +36,13 @@ export default async function DesignMockPage({ searchParams }: PageProps<"/admin
 
   return (
     <div className="max-w-5xl">
-      <PageHeader
-        title="Design a mock"
-        description="Choose the books, give each a number of questions and tick any you want for certain. It builds a draft to try and publish."
-      />
+      <PageHeader title="Design a mock" />
       <div className="mt-6">
         <SeenFilter students={students} student={avoid[0] ?? ""} level={level} filter={filter} options={MockContract.filterOptions(active)} />
         {level === 2 && (
           <p className="mb-4 text-sm text-muted">
-            Level II draws whole item sets: a book&rsquo;s number is filled with complete vignettes, so it can go over by up to three questions. 11 sets (44 questions) a
-            session is the exam&rsquo;s size.
+            Level II draws whole item sets: a book&rsquo;s number is filled with complete vignettes, so it can go over by up to three questions. 11 sets (44
+            questions) a session is the exam&rsquo;s size.
           </p>
         )}
         {topics.length > 0 ? (
