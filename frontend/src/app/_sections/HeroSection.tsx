@@ -2,7 +2,7 @@ import { BookSplitButton } from "@/core/components/ui/BookButton";
 import { ButtonLink } from "@/core/components/ui/ButtonLink";
 
 import { HeroShowcase } from "./HeroShowcase";
-import { BookingShot, MistakesShot, MockShot, PlanShot, TopicShot } from "./PortalShots";
+import { BookingShot, MistakesShot, MockShot, PlanShot, TimerShot, TopicShot } from "./PortalShots";
 
 const HEADLINE: { text: string; accent?: boolean }[][] = [
   [{ text: "CFA®" }, { text: "&" }, { text: "FRM®" }, { text: "Tutoring" }],
@@ -60,7 +60,7 @@ export function HeroSection() {
           </div>
         </div>
 
-        {/* The real product, not decoration: five portal screens the visitor switches between. */}
+        {/* The real product, not decoration: six portal screens the visitor switches between. */}
         <div data-anim="hero-canvas" className="mx-auto w-full max-w-md lg:mr-0">
           <HeroShowcase
             screens={[
@@ -71,6 +71,12 @@ export function HeroSection() {
                 node: <MockShot />,
               },
               { id: "plan", label: "Study plan", description: "This week's study plan with the days left to the exam.", node: <PlanShot /> },
+              {
+                id: "timer",
+                label: "Study timer",
+                description: "The study timer: a running session against today's study goal, with pause, finish and a full-screen focus view.",
+                node: <TimerShot />,
+              },
               { id: "progress", label: "Progress", description: "A score for every topic after each mock.", node: <TopicShot /> },
               {
                 id: "mistakes",

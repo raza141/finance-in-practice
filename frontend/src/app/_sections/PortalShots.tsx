@@ -1,4 +1,4 @@
-import { CalendarDays, ChartLine, Check, ChevronRight, Flag, GraduationCap, type LucideIcon, Pause, X } from "lucide-react";
+import { CalendarDays, ChartLine, Check, ChevronRight, Flag, GraduationCap, type LucideIcon, Maximize2, Minus, Pause, Plus, Square, X } from "lucide-react";
 
 /** Small drawings of the real screens, with sample numbers: decoration, so hidden from screen readers. */
 const SHOT = "min-h-52 overflow-hidden border-b border-line bg-canvas p-4 text-xs";
@@ -261,6 +261,54 @@ export function MistakesShot() {
       </div>
       <div className="mt-3 flex justify-end">
         <span className="rounded-md bg-quant px-3 py-1.5 font-semibold text-canvas">Retake 14 questions</span>
+      </div>
+    </div>
+  );
+}
+
+/** The study timer: a running session against today's goal (2 h logged earlier, 1 h 25 min now, of 5 h). */
+export function TimerShot() {
+  return (
+    <div aria-hidden className={SHOT}>
+      <div className="flex items-baseline justify-between">
+        <span className="font-serif text-base font-semibold">Study timer</span>
+        <span className="text-quant">Studying</span>
+      </div>
+      <p className="mt-1 text-muted">Fixed Income · Questions</p>
+      <p className="mt-5 text-center text-5xl font-semibold tabular-nums">1:24:37</p>
+      <div className="mt-4 flex items-center justify-between">
+        <span className="text-muted">Session goal</span>
+        <span className="flex items-center gap-2 tabular-nums">
+          <span className="grid size-6 place-items-center rounded-md border border-line">
+            <Minus className="size-3" />
+          </span>
+          2 h
+          <span className="grid size-6 place-items-center rounded-md border border-line">
+            <Plus className="size-3" />
+          </span>
+        </span>
+      </div>
+      <div className="relative mt-3 h-2.5 overflow-hidden rounded-full bg-line">
+        <span className="absolute inset-y-0 left-0 w-[40%] bg-ink/35" />
+        <span className="absolute inset-y-0 left-[40%] w-[28%] bg-quant" />
+      </div>
+      <p className="mt-1.5 flex justify-between tabular-nums text-muted">
+        <span>3 h 25 min today (2 h logged earlier)</span>
+        <span>35 min to go</span>
+      </p>
+      <div className="mt-5 flex justify-center gap-1.5">
+        <span className="flex items-center gap-1 rounded-md border border-line px-2.5 py-1.5">
+          <Pause className="size-3" />
+          Pause
+        </span>
+        <span className="flex items-center gap-1 rounded-md border border-line px-2.5 py-1.5">
+          <Square className="size-3" />
+          Finish
+        </span>
+        <span className="flex items-center gap-1 rounded-md border border-line px-2.5 py-1.5">
+          <Maximize2 className="size-3" />
+          Focus
+        </span>
       </div>
     </div>
   );
