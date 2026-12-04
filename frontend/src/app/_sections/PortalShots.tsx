@@ -1,7 +1,7 @@
 import { CalendarDays, ChartLine, Check, ChevronRight, Flag, GraduationCap, type LucideIcon, Maximize2, Minus, Pause, Plus, Square, X } from "lucide-react";
 
 /** Small drawings of the real screens, with sample numbers: decoration, so hidden from screen readers. */
-const SHOT = "min-h-52 overflow-hidden border-b border-line bg-canvas p-4 text-xs";
+const SHOT = "min-h-52 overflow-hidden border-b border-line bg-canvas p-5 text-[13px] sm:text-sm";
 
 const PALETTE = Array.from({ length: 20 }, (_, i) => i + 1);
 const FLAGGED = new Set([4, 9]);
@@ -28,7 +28,7 @@ export function MockShot() {
         {PALETTE.map((n) => (
           <span
             key={n}
-            className={`grid aspect-square place-items-center rounded border font-mono text-[9px] ${
+            className={`grid aspect-square place-items-center rounded border font-mono text-[11px] ${
               n === 14
                 ? "border-quant text-ink"
                 : FLAGGED.has(n)
@@ -49,7 +49,7 @@ export function MockShot() {
         <span className="rounded-md border border-line px-2 py-1 text-muted">C. 8.9</span>
       </div>
       <div className="mt-3 rounded-lg border border-line bg-surface p-2.5">
-        <p className="text-[10px] text-muted">Scratchpad</p>
+        <p className="text-xs text-muted">Scratchpad</p>
         <p className="mt-1 tabular-nums text-ink/90">ΔP / P = 0.70 / 98.40 = 0.71%</p>
         <p className="tabular-nums text-ink/90">0.71% ÷ 0.10% ≈ 7.1</p>
       </div>
@@ -88,7 +88,7 @@ export function TopicShot() {
         <CalendarDays aria-hidden className="size-4 shrink-0 text-gold" />
         <span className="min-w-0">
           <span className="block font-semibold">Next session: Fixed Income</span>
-          <span className="block text-[10px] text-muted">Your weakest topic, Thursday 19:00</span>
+          <span className="block text-xs text-muted">Your weakest topic, Thursday 19:00</span>
         </span>
       </div>
     </div>
@@ -106,14 +106,14 @@ export function PortalShot() {
       <p className="font-serif text-base italic">Good evening, Sara</p>
       <div className="mt-2 flex items-center gap-3 rounded-xl border border-line bg-surface p-2.5">
         <span className="grid w-9 shrink-0 overflow-hidden rounded-lg border border-line text-center">
-          <span className="bg-surface-raised font-mono text-[8px] font-semibold text-quant">NOV</span>
+          <span className="bg-surface-raised font-mono text-[10px] font-semibold text-quant">NOV</span>
           <span className="text-sm font-semibold">12</span>
         </span>
         <span className="min-w-0 flex-1">
           <span className="block font-semibold">Thursday, 19:00–20:00</span>
           <span className="block text-muted">CFA® Level I · Online · Zoom</span>
         </span>
-        <span className="rounded-md bg-quant px-2 py-1 font-mono text-[10px] font-semibold text-canvas">Join</span>
+        <span className="rounded-md bg-quant px-2 py-1 font-mono text-xs font-semibold text-canvas">Join</span>
       </div>
       <div className="mt-2 grid">
         {rows.map(([Icon, title, detail, urgent]) => (
@@ -125,7 +125,7 @@ export function PortalShot() {
             </span>
             <span className="min-w-0 flex-1">
               <span className="block truncate">{title}</span>
-              <span className="block truncate text-[10px] text-muted">{detail}</span>
+              <span className="block truncate text-xs text-muted">{detail}</span>
             </span>
             <ChevronRight className="size-3 text-muted" />
           </div>
@@ -146,7 +146,7 @@ export function PlanShot() {
   return (
     <div aria-hidden className={SHOT}>
       <div className="flex items-baseline justify-between">
-        <span className="font-serif text-base font-semibold">Your study plan</span>
+        <span className="font-serif text-lg font-semibold">Your study plan</span>
         <span className="tabular-nums text-muted">
           Exam in <span className="font-semibold text-gold">72 days</span>
         </span>
@@ -166,7 +166,7 @@ export function PlanShot() {
             </span>
             <span className="min-w-0 flex-1">
               <span className={`block truncate ${state === "done" ? "line-through" : ""}`}>{title}</span>
-              <span className={`block truncate text-[10px] ${state === "overdue" ? "text-gold" : "text-muted"}`}>{detail}</span>
+              <span className={`block truncate text-xs ${state === "overdue" ? "text-gold" : "text-muted"}`}>{detail}</span>
             </span>
           </div>
         ))}
@@ -194,7 +194,7 @@ export function BookingShot() {
   return (
     <div aria-hidden className={SHOT}>
       <div className="flex items-baseline justify-between">
-        <span className="font-serif text-base font-semibold">Book a session</span>
+        <span className="font-serif text-lg font-semibold">Book a session</span>
         <span className="text-muted">CFA® Level I · 6 h left</span>
       </div>
       <div className="mt-3 grid grid-cols-7 gap-1 text-center tabular-nums">
@@ -203,7 +203,7 @@ export function BookingShot() {
             key={n}
             className={`grid gap-0.5 rounded-md border py-1 ${n === "12" ? "border-quant bg-surface-raised text-ink" : open ? "border-line text-ink" : "border-line/50 text-muted/50"}`}
           >
-            <span className="text-[9px] text-muted">{d}</span>
+            <span className="text-[11px] text-muted">{d}</span>
             {n}
           </span>
         ))}
@@ -238,7 +238,7 @@ export function MistakesShot() {
   return (
     <div aria-hidden className={SHOT}>
       <div className="flex items-baseline justify-between">
-        <span className="font-serif text-base font-semibold">Mistakes notebook</span>
+        <span className="font-serif text-lg font-semibold">Mistakes notebook</span>
         <span className="tabular-nums text-muted">14 questions</span>
       </div>
       <div className="mt-2 flex gap-1.5">
@@ -254,7 +254,7 @@ export function MistakesShot() {
             </span>
             <span className="min-w-0 flex-1">
               <span className="block truncate">{title}</span>
-              <span className="block truncate text-[10px] text-muted">{topic}</span>
+              <span className="block truncate text-xs text-muted">{topic}</span>
             </span>
           </div>
         ))}
@@ -271,7 +271,7 @@ export function TimerShot() {
   return (
     <div aria-hidden className={SHOT}>
       <div className="flex items-baseline justify-between">
-        <span className="font-serif text-base font-semibold">Study timer</span>
+        <span className="font-serif text-lg font-semibold">Study timer</span>
         <span className="text-quant">Studying</span>
       </div>
       <p className="mt-1 text-muted">Fixed Income · Questions</p>

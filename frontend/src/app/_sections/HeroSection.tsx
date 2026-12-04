@@ -61,7 +61,7 @@ export function HeroSection() {
         </div>
 
         {/* The real product, not decoration: six portal screens the visitor switches between. */}
-        <div data-anim="hero-canvas" className="mx-auto w-full max-w-md lg:mr-0">
+        <div data-anim="hero-canvas" className="mx-auto w-full max-w-xl lg:mr-0 xl:max-w-2xl">
           <HeroShowcase
             screens={[
               {
