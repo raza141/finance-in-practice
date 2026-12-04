@@ -16,3 +16,12 @@ describe("StructuredData.article", () => {
     expect(faq.mainEntity[0].name).toBe("Are there budgeting classes near me in Abu Dhabi or Dubai?");
   });
 });
+
+describe("IndexNow.body", () => {
+  it("only submits our own URLs, with the public key file", async () => {
+    const { IndexNow } = await import("@/core/seo/IndexNow");
+    const body = IndexNow.body(["https://financeinpractice.me/journal/x", "https://evil.example/y"]);
+    expect(body.urlList).toEqual(["https://financeinpractice.me/journal/x"]);
+    expect(readFileSync(`public/${IndexNow.KEY}.txt`, "utf8")).toBe(IndexNow.KEY);
+  });
+});

@@ -12,7 +12,8 @@
     "mocks:check": "vitest run src/domains/mocks/services/sheet-check.test.ts",
     "db:seed": "node --env-file-if-exists=.env.local scripts/db/seed.mts",
     "db:migrate": "node --env-file-if-exists=.env.local scripts/db/migrate.mts",
-    "admin:add": "node --env-file-if-exists=.env.local scripts/admin/add-admin.mts"
+    "admin:add": "node --env-file-if-exists=.env.local scripts/admin/add-admin.mts",
+    "seo:indexnow": "node scripts/seo/indexnow.mts"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^0.131.0",

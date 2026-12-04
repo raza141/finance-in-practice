@@ -2,6 +2,10 @@
 
 import { refresh, revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
+import { after } from "next/server";
+
+import { siteConfig } from "@/core/config/site";
+import { IndexNow } from "@/core/seo/IndexNow";
 
 import { AdminAuth } from "@/domains/admin/server/AdminAuth";
 import type { AdminUser } from "@/domains/admin/types";
@@ -103,6 +107,8 @@ export async function publishArticle(id: string, version: number, publishAt: str
   revalidateJournal(slug);
   refresh();
   const scheduled = at !== null && at.getTime() > Date.now();
+  // ponytail: scheduled articles aren't pinged when they go live; the sitemap covers them.
+  if (!scheduled) after(() => IndexNow.submit([`${siteConfig.url}/journal/${slug}`, `${siteConfig.url}/journal`]));
   return { ok: true, message: scheduled ? `Scheduled for ${at!.toUTCString()}.` : "Published." };
 }
 
