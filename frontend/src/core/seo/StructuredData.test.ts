@@ -25,3 +25,15 @@ describe("IndexNow.body", () => {
     expect(readFileSync(`public/${IndexNow.KEY}.txt`, "utf8")).toBe(IndexNow.KEY);
   });
 });
+
+describe("StructuredData.article datasets", () => {
+  it("turns our own CSV source into a Dataset, and ignores other sources", () => {
+    const raw = JSON.parse(readFileSync("scripts/db/seeds/articles/personal-finance-budgeting-classes-uae.json", "utf8"));
+    raw.sources.push({ id: "d", title: "Mock results by topic", publisher: "FIP", url: "https://financeinpractice.me/journal/data/x.csv", accessedAt: "2026-12-04", citation: "" });
+    const doc = ArticleContract.normalize(raw);
+    const json = StructuredData.article({ id: "1", doc, authorName: "A", datePublished: "2026-12-04", dateModified: "2026-12-04" }) as { "@graph": Record<string, unknown>[] };
+    const sets = json["@graph"].filter((n) => n["@type"] === "Dataset");
+    expect(sets).toHaveLength(1);
+    expect(sets[0].distribution).toEqual({ "@type": "DataDownload", encodingFormat: "text/csv", contentUrl: "https://financeinpractice.me/journal/data/x.csv" });
+  });
+});

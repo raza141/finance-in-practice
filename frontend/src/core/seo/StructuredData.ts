@@ -80,7 +80,21 @@ export class StructuredData {
     const url = `${siteConfig.url}/journal/${doc.slug}`;
     // The article's visible FAQ block, so search and AI answers can quote it.
     const faq = doc.blocks.find((b) => b.type === "faq");
+    // Our own data published as a CSV source: a Dataset (Google Dataset Search), licensed CC BY 4.0 as the article states.
+    const datasets = doc.sources.filter((s) => s.url.startsWith(`${siteConfig.url}/`) && s.url.endsWith(".csv"));
     return StructuredData.graph([
+      ...datasets.map((s) => ({
+        "@type": "Dataset",
+        "@id": `${url}#dataset-${s.id}`,
+        name: s.title,
+        description: doc.excerpt,
+        url,
+        creator: { "@id": StructuredData.ORG_ID },
+        license: "https://creativecommons.org/licenses/by/4.0/",
+        isAccessibleForFree: true,
+        dateModified: article.dateModified,
+        distribution: { "@type": "DataDownload", encodingFormat: "text/csv", contentUrl: s.url },
+      })),
       ...(faq?.type === "faq" && faq.items.length > 0
         ? [{ ...StructuredData.faq(faq.items.map((i) => ({ question: i.q, answer: i.a }))), "@context": undefined, "@id": `${url}#faq` }]
         : []),
