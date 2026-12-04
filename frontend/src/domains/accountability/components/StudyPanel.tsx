@@ -29,6 +29,7 @@ export function StudyPanel({
   showCountdown,
   canPractise,
   readOnly,
+  timer = null,
 }: {
   progress: StudentProgress | null;
   options: GoalOption[];
@@ -42,6 +43,8 @@ export function StudyPanel({
   showCountdown: boolean;
   canPractise: boolean;
   readOnly: boolean;
+  /** The study timer (StudyTimer), shown under the status panel; null in view-as. */
+  timer?: ReactNode;
 }) {
   if (!progress)
     return (
@@ -67,6 +70,7 @@ export function StudyPanel({
       </div>
 
       <StatusPanel progress={progress} entries={entries} planItems={planItems} />
+      {timer && <div className="mt-5">{timer}</div>}
 
       <div className="mt-5 flex flex-wrap items-end justify-between gap-x-6 gap-y-4">
         <p className="flex min-w-0 flex-wrap items-baseline gap-x-3 gap-y-1">

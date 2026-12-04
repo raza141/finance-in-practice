@@ -26,6 +26,8 @@ import { PackageCard } from "@/domains/packages/components/PackageCard";
 import { PackageRepository } from "@/domains/packages/server/PackageRepository";
 import { BuildOwnSet, MockLobby, TopicDrill } from "@/domains/mocks/components/MockLobby";
 import { MockRepository } from "@/domains/mocks/server/MockRepository";
+import { StudyTimer } from "@/domains/accountability/components/StudyTimer";
+import { StudyTimerClock } from "@/domains/accountability/services/StudyTimerClock";
 import { MockProgress } from "@/domains/mocks/services/MockProgress";
 import { PracticeProgress } from "@/domains/mocks/services/PracticeProgress";
 
@@ -226,6 +228,19 @@ export async function Portal({ student, readOnly = false }: { student: Student; 
     study,
   } = await portalData(student);
   const hasClassroom = classes.length + own.length > 0;
+  // The study timer: students with a live goal only, never in view-as (nothing can be logged there).
+  const goal = study?.progress?.goal;
+  const timer =
+    !readOnly && study?.progress && goal ? (
+      <StudyTimer
+        storageKey={`fip-study-timer:${student.id}`}
+        loggedToday={study.log.filter((e) => e.date === study.progress!.today).reduce((n, e) => n + e.minutes, 0)}
+        defaultTarget={StudyTimerClock.defaultTarget(study.progress.plan.todayHours, goal.hoursPerDay)}
+        today={study.progress.today}
+        startedOn={goal.startedOn}
+        modules={StudyGoalContract.modules(goal.level)}
+      />
+    ) : null;
   // Only approved course classes and the student's own: the same ones they can open.
   const links = [...classes.flatMap((c) => (c.url ? [{ title: c.title, url: c.url }] : [])), ...own.map((c) => ({ title: c.title, url: c.url }))];
   const synced = links.length > 0 && (await safely("classroom connection", () => ClassroomSync.isConnected())) === true;
@@ -294,6 +309,7 @@ export async function Portal({ student, readOnly = false }: { student: Student; 
               showCountdown={exam === null}
               canPractise={hasMocks}
               readOnly={readOnly}
+              timer={timer}
             />
           )}
           <StudyPlanTimeline
@@ -345,6 +361,7 @@ export async function Portal({ student, readOnly = false }: { student: Student; 
               : null)
           }
           studyRows={study && <StudyHomeRows progress={study.progress} />}
+          timer={timer}
           accountRow={<AccountSummaryRow account={account} />}
           mockRow={progress && (progress.mocks.length > 0 || (mocks?.length ?? 0) > 0) ? <LatestMockRow progress={progress} /> : null}
           classTodo={

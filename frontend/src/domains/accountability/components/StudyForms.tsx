@@ -1,6 +1,6 @@
 "use client";
 
-import { startTransition, useActionState, useState, useSyncExternalStore, type FormEvent, type ReactNode } from "react";
+import { startTransition, useActionState, useEffect, useState, useSyncExternalStore, type FormEvent, type ReactNode } from "react";
 
 import { ZonedCalendar } from "@/domains/booking/services/ZonedCalendar";
 import { BUTTON, JOIN_BUTTON } from "@/domains/students/components/buttons";
@@ -183,8 +183,27 @@ function Score({ suffix = "" }: { suffix?: string }) {
 }
 
 /** Study done away from the portal's questions, on any day since the goal started: time, module, score, confidence and the biggest error. */
-export function StudyLogForm({ today, startedOn, modules, readOnly }: { today: string; startedOn: string; modules: readonly string[]; readOnly: boolean }) {
+export function StudyLogForm({
+  today,
+  startedOn,
+  modules,
+  readOnly,
+  defaultMinutes = 45,
+  onLogged,
+}: {
+  today: string;
+  startedOn: string;
+  modules: readonly string[];
+  readOnly: boolean;
+  /** The study timer fills this in with the session's minutes. */
+  defaultMinutes?: number;
+  /** Called once the entry is saved (the timer then clears its session). */
+  onLogged?: () => void;
+}) {
   const [result, send, busy] = useActionState(logStudyTime, null);
+  useEffect(() => {
+    if (result?.ok) onLogged?.();
+  }, [result, onLogged]);
   const [kind, setKind] = useState<StudyKind>("reading");
   const mock = kind === "mock";
   return (
@@ -201,7 +220,8 @@ export function StudyLogForm({ today, startedOn, modules, readOnly }: { today: s
             required
             min={1}
             max={StudyGoalContract.MAX_LOG_MINUTES}
-            defaultValue={45}
+            defaultValue={defaultMinutes}
+            key={defaultMinutes}
             className={INPUT}
           />
         </Labelled>

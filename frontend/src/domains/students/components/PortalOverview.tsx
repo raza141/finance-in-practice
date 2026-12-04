@@ -36,6 +36,7 @@ export function PortalOverview({
   accountRow,
   mockRow,
   studyRows = null,
+  timer = null,
   exam = null,
 }: {
   name: string;
@@ -50,6 +51,8 @@ export function PortalOverview({
   mockRow: ReactNode;
   /** The accountability loop's rows: score, today's hours, streak. */
   studyRows?: ReactNode;
+  /** The study timer, under the next session (null without a study goal). */
+  timer?: ReactNode;
   /** Their next exam; hideCountdown: they asked not to see the days (Study plan's Hide). */
   exam?: { course: string; date: string; hideCountdown: boolean } | null;
 }) {
@@ -77,6 +80,7 @@ export function PortalOverview({
       <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(0,1fr)_22rem]">
         <div className="grid min-w-0 grid-cols-1 gap-6">
           <NextSession next={next} more={later.length} failed={sessions === null} />
+          {timer}
 
           <HomePanel title="To do">
             {step && (
