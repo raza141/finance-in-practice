@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 
-import { GridBackdrop } from "@/core/components/3d/GridBackdrop";
 import { OrderTicketForm } from "@/domains/testimonials/components/OrderTicketForm";
 
 export const metadata: Metadata = {
@@ -13,15 +12,10 @@ export const metadata: Metadata = {
 
 export default function SubmitTestimonialPage() {
   return (
-    <section aria-labelledby="submit-heading" className="relative -mt-20 overflow-clip">
-      <GridBackdrop className="absolute inset-0" />
-
-      <div className="page-container relative pt-28 pb-12 lg:pt-32 lg:pb-16">
+    <section aria-labelledby="submit-heading">
+      <div className="page-container pt-10 pb-12 lg:pt-12 lg:pb-16">
         <div className="max-w-3xl">
-          <h1
-            id="submit-heading"
-            className="text-5xl leading-[1.05] font-normal tracking-tight italic sm:text-6xl"
-          >
+          <h1 id="submit-heading" className="text-5xl leading-[1.05] font-normal tracking-tight italic sm:text-6xl">
             Share your experience
           </h1>
         </div>

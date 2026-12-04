@@ -38,8 +38,7 @@ export function OrderTicketForm() {
 
   const beforeScore = score(before);
   const afterScore = score(after);
-  const preview =
-    beforeScore !== null && afterScore !== null ? TestimonialContract.yieldPercent(beforeScore, afterScore) : null;
+  const preview = beforeScore !== null && afterScore !== null ? TestimonialContract.yieldPercent(beforeScore, afterScore) : null;
 
   // What the card on the home page will look like once approved. The score
   // joins in when course, rating and both scores are filled.
@@ -110,12 +109,8 @@ export function OrderTicketForm() {
   if (phase.kind === "sent") {
     return (
       <div role="status" className="rounded-xl border border-quant/40 bg-canvas/80 p-6 backdrop-blur-md">
-        <p className=" text-xs text-quant ">Review received · Pending approval</p>
-        <h3 className="mt-3 text-2xl">Thank you for sharing.</h3>
-        <p className="mt-3 text-sm leading-relaxed text-muted">
-          Every review is checked before it goes live. Yours will appear once approved. We&rsquo;ll never publish
-          your email.
-        </p>
+        <h3 className="text-2xl">Thank you for sharing.</h3>
+        <p className="mt-3 text-sm leading-relaxed text-muted">Your review goes live once it&rsquo;s approved.</p>
       </div>
     );
   }
@@ -131,11 +126,10 @@ export function OrderTicketForm() {
         aria-labelledby="order-ticket-heading"
         className="relative rounded-xl border border-line bg-canvas/80 backdrop-blur-md"
       >
-        <div className="flex items-center justify-between border-b border-line px-5 py-3">
-          <h3 id="order-ticket-heading" className="text-sm font-semibold ">
+        <div className="border-b border-line px-5 py-3">
+          <h3 id="order-ticket-heading" className="text-sm font-semibold">
             Your review
           </h3>
-          <span className=" text-xs text-muted ">2 minutes</span>
         </div>
 
         <fieldset disabled={busy} className="grid gap-5 p-5">
@@ -159,7 +153,7 @@ export function OrderTicketForm() {
             ))}
           </div>
 
-          <Field label="Course" hint="The programme you took">
+          <Field label="Course">
             <select
               name="ticker"
               required
@@ -178,16 +172,11 @@ export function OrderTicketForm() {
             </select>
           </Field>
 
-          <div role="radiogroup" aria-labelledby="conviction-label" aria-describedby="conviction-hint">
+          <div role="radiogroup" aria-labelledby="conviction-label">
             <div className="flex items-baseline justify-between">
-              <div>
-                <p id="conviction-label" className="text-xs text-muted ">
-                  Would you recommend us?
-                </p>
-                <p id="conviction-hint" className="mt-1 text-xs text-muted">
-                  Tap a number from 1 to 10.
-                </p>
-              </div>
+              <p id="conviction-label" className="text-xs text-muted">
+                Would you recommend us?
+              </p>
               <output className="tabular-data text-sm font-semibold text-quant">{conviction ?? "–"}/10</output>
             </div>
             <div className="mt-3 grid grid-cols-5 gap-1.5 sm:grid-cols-10">
@@ -198,14 +187,7 @@ export function OrderTicketForm() {
                     conviction === n ? "border-quant bg-quant/15 text-quant" : "border-line text-muted hover:border-quant/50 hover:text-ink"
                   }`}
                 >
-                  <input
-                    type="radio"
-                    name="conviction"
-                    value={n}
-                    checked={conviction === n}
-                    onChange={() => setConviction(n)}
-                    className="sr-only"
-                  />
+                  <input type="radio" name="conviction" value={n} checked={conviction === n} onChange={() => setConviction(n)} className="sr-only" />
                   {n}
                 </label>
               ))}
@@ -217,7 +199,7 @@ export function OrderTicketForm() {
           </div>
 
           <div className="grid grid-cols-2 items-end gap-3">
-            <Field label="Score before %">
+            <Field label="Mock score before (%)">
               <input
                 name="beforeScore"
                 inputMode="numeric"
@@ -227,7 +209,7 @@ export function OrderTicketForm() {
                 className={`${FIELD} tabular-data`}
               />
             </Field>
-            <Field label="Score after %">
+            <Field label="Latest mock score (%)">
               <input
                 name="afterScore"
                 inputMode="numeric"
@@ -238,9 +220,8 @@ export function OrderTicketForm() {
               />
             </Field>
           </div>
-          <p className="-mt-3 text-xs text-muted/80">Your mock or practice exam score before you started with us, and your latest one.</p>
 
-          <Field label="Note" hint={`${draft.quote.length} / ${LIMITS.quote.max} · your review, in your own words`}>
+          <Field label="Note" hint={`${draft.quote.length} / ${LIMITS.quote.max}`}>
             <textarea
               name="quote"
               required
@@ -252,15 +233,15 @@ export function OrderTicketForm() {
           </Field>
 
           <div className="grid gap-5 sm:grid-cols-2">
-            <Field label="Name" hint="Shown publicly">
+            <Field label="Name">
               <input name="author" required autoComplete="name" maxLength={LIMITS.author.max} className={FIELD} />
             </Field>
-            <Field label="Email" hint="Never shown">
+            <Field label="Email">
               <input name="email" type="email" required autoComplete="email" maxLength={254} className={FIELD} />
             </Field>
           </div>
-          <Field label="Who you are" hint="e.g. CFA Level II candidate, MSc Finance at LSE">
-            <input name="context" required maxLength={LIMITS.context.max} className={FIELD} />
+          <Field label="Who you are">
+            <input name="context" required maxLength={LIMITS.context.max} placeholder="CFA Level II candidate" className={FIELD} />
           </Field>
           <div className="grid gap-5 sm:grid-cols-2">
             <Field label="Country">
@@ -280,14 +261,7 @@ export function OrderTicketForm() {
               </datalist>
             </Field>
             <Field label="City">
-              <input
-                name="city"
-                required
-                autoComplete="address-level2"
-                maxLength={LIMITS.city.max}
-                placeholder="Abu Dhabi"
-                className={FIELD}
-              />
+              <input name="city" required autoComplete="address-level2" maxLength={LIMITS.city.max} placeholder="Abu Dhabi" className={FIELD} />
             </Field>
           </div>
 
@@ -296,9 +270,7 @@ export function OrderTicketForm() {
 
           <label className="flex items-start gap-3 text-xs leading-relaxed text-muted">
             <input name="consent" type="checkbox" required className="mt-0.5 h-4 w-4 accent-[var(--color-quant)]" />
-            <span className="font-sans">
-              I agree that Finance in Practice may publish my name, the details above and my note on its website.
-            </span>
+            <span className="font-sans">I agree that Finance in Practice may publish my name, the details above and my note on its website.</span>
           </label>
 
           {phase.kind === "editing" && phase.error && (
@@ -307,22 +279,17 @@ export function OrderTicketForm() {
             </p>
           )}
 
-          <button
-            type="submit"
-            className="h-12 rounded-btn bg-gold font-semibold text-canvas transition-colors hover:bg-gold-bright disabled:opacity-60"
-          >
+          <button type="submit" className="h-12 rounded-btn bg-gold font-semibold text-canvas transition-colors hover:bg-gold-bright disabled:opacity-60">
             {busy ? "Sending…" : "Submit review"}
           </button>
         </fieldset>
       </form>
 
       <aside aria-label="Live preview" className="lg:sticky lg:top-28">
-        <p className=" text-xs text-quant ">Live preview</p>
-        <p className="mt-2 text-sm text-muted">This is how your testimonial will appear on the site once it&rsquo;s approved.</p>
-        <div className="mt-5">
+        <p className="text-xs text-muted">Preview</p>
+        <div className="mt-3">
           <OrderBookCard testimonial={previewCard} />
         </div>
-        <p className="mt-3 font-mono text-[11px] text-muted/80">Your email is never shown.</p>
       </aside>
     </div>
   );
@@ -333,7 +300,7 @@ function Field({ label, hint, children }: { label: string; hint?: string; childr
     <label className="block">
       <span className="text-xs text-muted ">{label}</span>
       <span className="mt-2 block">{children}</span>
-      {hint && <span className="mt-1.5 block font-sans text-xs text-muted/80">{hint}</span>}
+      {hint && <span className="tabular-data mt-1.5 block text-right text-xs text-muted/80">{hint}</span>}
     </label>
   );
 }
