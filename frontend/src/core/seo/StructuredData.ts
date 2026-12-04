@@ -35,7 +35,7 @@ export class StructuredData {
           { "@type": "City", name: "Dubai" },
           { "@type": "Country", name: "United Arab Emirates" },
         ],
-        knowsAbout: ["CFA Level I exam preparation", "CFA exam preparation", "FRM exam preparation", "Corporate finance", "Financial risk management", "Quantitative finance", "Python for finance"],
+        knowsAbout: ["CFA Level I exam preparation", "CFA exam preparation", "FRM exam preparation", "Corporate finance", "Financial risk management", "Quantitative finance", "Python for finance", "University finance tutoring", "Financial statement analysis", "Derivatives", "Personal finance", "Budgeting"],
         contactPoint: {
           "@type": "ContactPoint",
           contactType: "customer support",
@@ -78,7 +78,12 @@ export class StructuredData {
   static article(article: PublishedArticle): JsonLdNode {
     const { doc } = article;
     const url = `${siteConfig.url}/journal/${doc.slug}`;
+    // The article's visible FAQ block, so search and AI answers can quote it.
+    const faq = doc.blocks.find((b) => b.type === "faq");
     return StructuredData.graph([
+      ...(faq?.type === "faq" && faq.items.length > 0
+        ? [{ ...StructuredData.faq(faq.items.map((i) => ({ question: i.q, answer: i.a }))), "@context": undefined, "@id": `${url}#faq` }]
+        : []),
       {
         "@type": "Article",
         "@id": `${url}#article`,

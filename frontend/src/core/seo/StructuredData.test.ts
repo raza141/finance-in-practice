@@ -1,0 +1,18 @@
+import { readFileSync } from "node:fs";
+
+import { describe, expect, it } from "vitest";
+
+import { StructuredData } from "@/core/seo/StructuredData";
+import { ArticleContract } from "@/domains/journal/services/ArticleContract";
+
+describe("StructuredData.article", () => {
+  it("marks up the article's visible FAQ as an FAQPage", () => {
+    const raw = JSON.parse(readFileSync("scripts/db/seeds/articles/personal-finance-budgeting-classes-uae.json", "utf8"));
+    const doc = ArticleContract.normalize(raw);
+    const graph = StructuredData.article({ id: "1", doc, authorName: "A", datePublished: "2026-12-04", dateModified: "2026-12-04" });
+    const json = JSON.parse(StructuredData.serialize(graph));
+    const faq = json["@graph"].find((n: { "@type": string }) => n["@type"] === "FAQPage");
+    expect(faq["@context"]).toBeUndefined();
+    expect(faq.mainEntity[0].name).toBe("Are there budgeting classes near me in Abu Dhabi or Dubai?");
+  });
+});
