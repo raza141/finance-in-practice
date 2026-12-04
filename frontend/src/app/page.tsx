@@ -17,9 +17,9 @@ import { WhyUsSection } from "./_sections/WhyUsSection";
 export const revalidate = 3600;
 
 export const metadata: Metadata = {
-  title: { absolute: "CFA® & FRM® Classes & Coaching in Abu Dhabi | Finance in Practice" },
+  title: { absolute: "CFA®, FRM® & Budgeting Classes in Abu Dhabi | Finance in Practice" },
   description:
-    "Instructor-led 1-on-1 CFA® Level I & II, FRM® Part I and university finance classes in Abu Dhabi or live online across the UAE. CBT mocks, AED 150/hour. Free 30-min diagnostic.",
+    "1-on-1 CFA® Level I & II, FRM® Part I, university finance and personal finance & budgeting classes in Abu Dhabi or online across the UAE. From AED 100/hour. Free 30-min diagnostic.",
   alternates: { canonical: "/" },
 };
 
