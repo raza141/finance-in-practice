@@ -1,11 +1,13 @@
 "use client";
 
-import { Minus, Pause, Play, Plus, Square } from "lucide-react";
+import { Maximize2, Minimize2, Minus, Pause, Play, Plus, Square } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 
 import { BUTTON, JOIN_BUTTON } from "@/domains/students/components/buttons";
 
+import { StudyGoalContract } from "../services/StudyGoalContract";
 import { StudyTimerClock as C, type TimerState } from "../services/StudyTimerClock";
+import type { StudyKind } from "../types";
 import { StudyLogForm } from "./StudyForms";
 
 interface StudyTimerProps {
@@ -49,6 +51,9 @@ export function StudyTimer({ storageKey, loggedToday, defaultTarget, today, star
   const dialog = useRef<HTMLDialogElement>(null);
   const [finishMin, setFinishMin] = useState<number | null>(null);
   const [discarding, setDiscarding] = useState(false);
+  /** Picked before starting (both optional): fills in the log form at the end. */
+  const [pick, setPick] = useState<{ kind: StudyKind | null; topic: string | null }>({ kind: null, topic: null });
+  const [focus, setFocus] = useState(false);
 
   // The session lives on the device: load it after mount, and follow other tabs (Home and Plan both show it).
   useEffect(() => {
@@ -72,6 +77,28 @@ export function StudyTimer({ storageKey, loggedToday, defaultTarget, today, star
     },
     [storageKey],
   );
+
+  // Focus view: the whole screen for the clock. Browser full screen where it exists (not iPhone Safari), a full-window cover always.
+  const enterFocus = () => {
+    setFocus(true);
+    document.documentElement.requestFullscreen?.().catch(() => {});
+  };
+  const exitFocus = useCallback(() => {
+    setFocus(false);
+    if (document.fullscreenElement) void document.exitFullscreen().catch(() => {});
+  }, []);
+  useEffect(() => {
+    if (!focus) return;
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && exitFocus();
+    // Esc in browser full screen leaves it without a keydown: follow it out.
+    const onChange = () => !document.fullscreenElement && setFocus(false);
+    window.addEventListener("keydown", onKey);
+    document.addEventListener("fullscreenchange", onChange);
+    return () => {
+      window.removeEventListener("keydown", onKey);
+      document.removeEventListener("fullscreenchange", onChange);
+    };
+  }, [focus, exitFocus]);
 
   // One tick a second while running; at the cap the clock stops itself (a session never counts more than a day can hold).
   useEffect(() => {
@@ -102,6 +129,7 @@ export function StudyTimer({ storageKey, loggedToday, defaultTarget, today, star
 
   const finish = () => {
     if (!state) return;
+    exitFocus();
     const paused = C.pause(state, Date.now());
     save(paused);
     setFinishMin(C.minutes(paused, Date.now()));
@@ -110,12 +138,76 @@ export function StudyTimer({ storageKey, loggedToday, defaultTarget, today, star
 
   const onLogged = useCallback(() => {
     save(null);
+    setPick({ kind: null, topic: null });
     setFinishMin(null);
     setTarget(defaultTarget);
     window.setTimeout(() => dialog.current?.close(), 1200);
   }, [save, defaultTarget]);
 
   const status = !state ? "Ready" : state.pausedAt !== null ? (C.capped(state, now) ? "Stopped at 8 hours" : "Paused") : "Studying";
+  const what = state ? [state.topic, state.kind && StudyGoalContract.KIND_LABEL[state.kind]].filter(Boolean).join(" · ") : "";
+  const SELECT = "h-10 min-w-0 rounded-lg border border-line bg-surface-raised px-3 text-sm text-ink";
+
+  const buttons = (
+    <div className="flex flex-wrap gap-2">
+      {!state && (
+        <button type="button" onClick={() => save(C.start(Date.now(), target, pick))} className={`${JOIN_BUTTON} h-11 px-5 text-sm`}>
+          <Play aria-hidden className="size-4" />
+          Start studying
+        </button>
+      )}
+      {state && running && (
+        <button type="button" onClick={() => save(C.pause(state, Date.now()))} className={`${BUTTON} h-11 px-4 text-sm`}>
+          <Pause aria-hidden className="size-4" />
+          Pause
+        </button>
+      )}
+      {state && !running && !C.capped(state, now) && (
+        <button type="button" onClick={() => save(C.resume(state, Date.now()))} className={`${JOIN_BUTTON} h-11 px-4 text-sm`}>
+          <Play aria-hidden className="size-4" />
+          Resume
+        </button>
+      )}
+      {state && (
+        <button type="button" onClick={finish} className={`${BUTTON} h-11 px-4 text-sm`}>
+          <Square aria-hidden className="size-4" />
+          Finish
+        </button>
+      )}
+      {state && (
+        <button type="button" onClick={focus ? exitFocus : enterFocus} className={`${BUTTON} h-11 px-4 text-sm`}>
+          {focus ? <Minimize2 aria-hidden className="size-4" /> : <Maximize2 aria-hidden className="size-4" />}
+          {focus ? "Exit focus" : "Focus"}
+        </button>
+      )}
+    </div>
+  );
+
+  // Today in one bar: logged earlier, this session live, and (once passed) a marker at today's goal.
+  const bar = (
+    <div>
+      <div
+        className="relative h-3 overflow-hidden rounded-full bg-line"
+        role="img"
+        aria-label={`${C.span(Math.round(doneMin))} studied today of ${C.span(Math.round(dayGoal))}`}
+      >
+        <div className="absolute inset-y-0 left-0 bg-ink/35" style={{ width: pct(loggedToday) }} />
+        <div
+          className={`absolute inset-y-0 transition-[width] duration-700 ease-out motion-reduce:transition-none ${reached ? "bg-emerald-400" : "bg-quant"}`}
+          style={{ left: pct(loggedToday), width: pct(sessionMin) }}
+        />
+        {doneMin > dayGoal && <span aria-hidden className="absolute inset-y-0 w-0.5 bg-ink" style={{ left: `calc(${pct(dayGoal)} - 1px)` }} />}
+      </div>
+      <p className="mt-2 flex flex-wrap justify-between gap-x-4 gap-y-1 text-sm tabular-nums">
+        <span className="text-muted">
+          {C.span(Math.round(doneMin))} today{loggedToday > 0 && state ? ` (${C.span(Math.round(loggedToday))} logged earlier)` : ""}
+        </span>
+        <span className={reached ? "text-emerald-300" : "text-muted"}>
+          {reached ? "Session goal reached" : `${C.span(Math.max(1, Math.ceil(target - sessionMin)))} to go`}
+        </span>
+      </p>
+    </div>
+  );
 
   return (
     <section aria-labelledby="timer-heading" className="rounded-2xl border border-line bg-surface p-5">
@@ -135,62 +227,43 @@ export function StudyTimer({ storageKey, loggedToday, defaultTarget, today, star
         </div>
       </div>
 
+      {/* Optional, before starting: what they'll study, to fill in the log at the end. */}
+      {!state && (
+        <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2">
+          <label className="grid gap-1 text-xs text-muted">
+            Module
+            <select value={pick.topic ?? ""} onChange={(e) => setPick((p) => ({ ...p, topic: e.target.value || null }))} className={SELECT}>
+              <option value="">Choose later</option>
+              {modules.map((m) => (
+                <option key={m} value={m}>
+                  {m}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label className="grid gap-1 text-xs text-muted">
+            Type
+            <select value={pick.kind ?? ""} onChange={(e) => setPick((p) => ({ ...p, kind: (e.target.value || null) as StudyKind | null }))} className={SELECT}>
+              <option value="">Choose later</option>
+              {StudyGoalContract.KINDS.map((k) => (
+                <option key={k} value={k}>
+                  {StudyGoalContract.KIND_LABEL[k]}
+                </option>
+              ))}
+            </select>
+          </label>
+        </div>
+      )}
+      {state && what && <p className="mt-3 text-sm text-ink">{what}</p>}
+
       <div className="mt-4 flex flex-wrap items-end justify-between gap-4">
         <p role="timer" aria-live="off" className="text-5xl font-semibold tabular-nums text-ink">
           {C.clock(elapsed)}
         </p>
-        <div className="flex gap-2">
-          {!state && (
-            <button type="button" onClick={() => save(C.start(Date.now(), target))} className={`${JOIN_BUTTON} h-11 px-5 text-sm`}>
-              <Play aria-hidden className="size-4" />
-              Start studying
-            </button>
-          )}
-          {state && running && (
-            <button type="button" onClick={() => save(C.pause(state, Date.now()))} className={`${BUTTON} h-11 px-4 text-sm`}>
-              <Pause aria-hidden className="size-4" />
-              Pause
-            </button>
-          )}
-          {state && !running && !C.capped(state, now) && (
-            <button type="button" onClick={() => save(C.resume(state, Date.now()))} className={`${JOIN_BUTTON} h-11 px-4 text-sm`}>
-              <Play aria-hidden className="size-4" />
-              Resume
-            </button>
-          )}
-          {state && (
-            <button type="button" onClick={finish} className={`${BUTTON} h-11 px-4 text-sm`}>
-              <Square aria-hidden className="size-4" />
-              Finish
-            </button>
-          )}
-        </div>
+        {buttons}
       </div>
 
-      {/* Today in one bar: logged earlier, this session live, and a marker at today's goal. */}
-      <div className="mt-4">
-        <div
-          className="relative h-3 overflow-hidden rounded-full bg-line"
-          role="img"
-          aria-label={`${C.span(Math.round(doneMin))} studied today of ${C.span(Math.round(dayGoal))}`}
-        >
-          <div className="absolute inset-y-0 left-0 bg-ink/35" style={{ width: pct(loggedToday) }} />
-          <div
-            className={`absolute inset-y-0 transition-[width] duration-700 ease-out motion-reduce:transition-none ${reached ? "bg-emerald-400" : "bg-quant"}`}
-            style={{ left: pct(loggedToday), width: pct(sessionMin) }}
-          />
-          {/* The goal marker only matters once today passes it; before that the bar's end is the goal. */}
-          {doneMin > dayGoal && <span aria-hidden className="absolute inset-y-0 w-0.5 bg-ink" style={{ left: `calc(${pct(dayGoal)} - 1px)` }} />}
-        </div>
-        <p className="mt-2 flex flex-wrap justify-between gap-x-4 gap-y-1 text-sm tabular-nums">
-          <span className="text-muted">
-            {C.span(Math.round(doneMin))} today{loggedToday > 0 && state ? ` (${C.span(Math.round(loggedToday))} logged earlier)` : ""}
-          </span>
-          <span className={reached ? "text-emerald-300" : "text-muted"}>
-            {reached ? "Session goal reached" : `${C.span(Math.max(1, Math.ceil(target - sessionMin)))} to go`}
-          </span>
-        </p>
-      </div>
+      <div className="mt-4">{bar}</div>
 
       {state && C.needsCheckIn(state, now) && (
         <div role="status" className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-gold/50 p-3 text-sm">
@@ -206,6 +279,22 @@ export function StudyTimer({ storageKey, loggedToday, defaultTarget, today, star
         </div>
       )}
 
+      {focus && state && (
+        <div role="dialog" aria-modal="true" aria-label="Focus" className="fixed inset-0 z-50 grid place-items-center overflow-y-auto bg-canvas p-6">
+          <div className="grid w-full max-w-2xl justify-items-center gap-8 text-center">
+            <p className="text-sm text-muted">
+              {status}
+              {what && <span className="text-ink"> · {what}</span>}
+            </p>
+            <p role="timer" aria-live="off" className="text-7xl font-semibold tabular-nums text-ink sm:text-9xl">
+              {C.clock(elapsed)}
+            </p>
+            <div className="w-full text-left">{bar}</div>
+            {buttons}
+          </div>
+        </div>
+      )}
+
       <dialog
         ref={dialog}
         aria-labelledby="timer-log-heading"
@@ -217,7 +306,16 @@ export function StudyTimer({ storageKey, loggedToday, defaultTarget, today, star
             Log this session
           </h3>
           {finishMin !== null && (
-            <StudyLogForm today={today} startedOn={startedOn} modules={modules} readOnly={false} defaultMinutes={finishMin} onLogged={onLogged} />
+            <StudyLogForm
+              today={today}
+              startedOn={startedOn}
+              modules={modules}
+              readOnly={false}
+              defaultMinutes={finishMin}
+              defaultKind={state?.kind ?? undefined}
+              defaultTopic={state?.topic ?? undefined}
+              onLogged={onLogged}
+            />
           )}
           <div className="flex justify-between gap-3 text-sm">
             {/* Destructive, so it asks once (docs/brand.md §5). */}

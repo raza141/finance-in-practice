@@ -1,3 +1,4 @@
+import type { StudyKind } from "../types";
 import { StudyGoalContract } from "./StudyGoalContract";
 
 /** A study session on this device, as timestamps (ms), so closing the tab or a sleeping phone never loses time. */
@@ -11,6 +12,9 @@ export interface TimerState {
   targetMin: number;
   /** Last time the student said they're still studying (or started). */
   confirmedAt: number;
+  /** Optional, picked at the start: fills in the log form at the end. */
+  kind?: StudyKind | null;
+  topic?: string | null;
 }
 
 const MINUTE = 60_000;
@@ -23,8 +27,8 @@ export class StudyTimerClock {
   static readonly CHECK_IN_MS = 3 * 60 * MINUTE;
   static readonly STEP_MIN = 15;
 
-  static start(now: number, targetMin: number): TimerState {
-    return { startedAt: now, pausedAt: null, pausedMs: 0, targetMin, confirmedAt: now };
+  static start(now: number, targetMin: number, pick: { kind?: StudyKind | null; topic?: string | null } = {}): TimerState {
+    return { startedAt: now, pausedAt: null, pausedMs: 0, targetMin, confirmedAt: now, kind: pick.kind ?? null, topic: pick.topic ?? null };
   }
 
   static pause(s: TimerState, now: number): TimerState {

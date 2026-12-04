@@ -29,6 +29,11 @@ describe("StudyTimerClock", () => {
     expect(C.defaultTarget(0, 12)).toBe(480);
   });
 
+  it("keeps what was picked at the start, for the log form", () => {
+    expect(C.start(0, 60, { kind: "questions", topic: "Fixed Income" })).toMatchObject({ kind: "questions", topic: "Fixed Income" });
+    expect(C.start(0, 60)).toMatchObject({ kind: null, topic: null });
+  });
+
   it("formats", () => {
     expect(C.clock(65 * 60_000 + 9_000)).toBe("1:05:09");
     expect(C.clock(309_000)).toBe("5:09");

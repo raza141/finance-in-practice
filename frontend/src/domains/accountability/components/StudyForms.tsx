@@ -94,10 +94,29 @@ export function StudyGoalForm({ options, saved, today, readOnly }: { options: Go
           <input name="priorHours" type="number" inputMode="decimal" min={0} max={2000} step="any" defaultValue={saved?.priorHours ?? 0} className={INPUT} />
         </Labelled>
         <Labelled label="Target hours">
-          <input name="targetHours" type="number" inputMode="numeric" required min={20} max={2000} defaultValue={saved?.targetHours ?? StudyGoalContract.DEFAULT_TARGET} className={INPUT} />
+          <input
+            name="targetHours"
+            type="number"
+            inputMode="numeric"
+            required
+            min={20}
+            max={2000}
+            defaultValue={saved?.targetHours ?? StudyGoalContract.DEFAULT_TARGET}
+            className={INPUT}
+          />
         </Labelled>
         <Labelled label="Hours a day">
-          <input name="hoursPerDay" type="number" inputMode="decimal" required min={0.5} max={16} step={0.1} defaultValue={saved?.hoursPerDay ?? 2} className={INPUT} />
+          <input
+            name="hoursPerDay"
+            type="number"
+            inputMode="decimal"
+            required
+            min={0.5}
+            max={16}
+            step={0.1}
+            defaultValue={saved?.hoursPerDay ?? 2}
+            className={INPUT}
+          />
         </Labelled>
         <fieldset className="min-w-0 sm:col-span-2">
           <legend className={LABEL}>Study days</legend>
@@ -189,6 +208,8 @@ export function StudyLogForm({
   modules,
   readOnly,
   defaultMinutes = 45,
+  defaultKind = "reading",
+  defaultTopic = "",
   onLogged,
 }: {
   today: string;
@@ -197,6 +218,9 @@ export function StudyLogForm({
   readOnly: boolean;
   /** The study timer fills this in with the session's minutes. */
   defaultMinutes?: number;
+  /** What the timer was started on, if they picked it. */
+  defaultKind?: StudyKind;
+  defaultTopic?: string;
   /** Called once the entry is saved (the timer then clears its session). */
   onLogged?: () => void;
 }) {
@@ -204,7 +228,7 @@ export function StudyLogForm({
   useEffect(() => {
     if (result?.ok) onLogged?.();
   }, [result, onLogged]);
-  const [kind, setKind] = useState<StudyKind>("reading");
+  const [kind, setKind] = useState<StudyKind>(defaultKind);
   const mock = kind === "mock";
   return (
     <form action={send} onSubmit={submit(send)}>
@@ -252,7 +276,7 @@ export function StudyLogForm({
         ) : (
           <>
             <Labelled label="Module" className="col-span-2">
-              <select name="topic" required defaultValue="" className={INPUT}>
+              <select name="topic" required defaultValue={modules.includes(defaultTopic) ? defaultTopic : ""} className={INPUT}>
                 <option value="" disabled>
                   Pick a module
                 </option>
