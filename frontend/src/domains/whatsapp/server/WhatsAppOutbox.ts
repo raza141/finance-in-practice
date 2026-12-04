@@ -4,6 +4,7 @@ import { Database, type Sql } from "@/core/db/Database";
 
 import { SettingsRepository } from "@/domains/settings/server/SettingsRepository";
 
+import { type ChoiceGroup, WhatsAppChoices } from "../services/WhatsAppChoices";
 import { WhatsAppText } from "../services/WhatsAppText";
 import type { GatewayMessage, GatewayReport, MessageRow, OutgoingMessage, Recipient, WhatsAppLink } from "../types";
 
@@ -46,7 +47,8 @@ export class WhatsAppOutbox {
   }
 
   async link(): Promise<WhatsAppLink> {
-    const [row] = (await this.sql`SELECT *, floor(extract(epoch FROM now() - last_seen_at) / 60)::int AS seen_minutes FROM whatsapp_link WHERE id = 1`) as LinkRow[];
+    const [row] = (await this
+      .sql`SELECT *, floor(extract(epoch FROM now() - last_seen_at) / 60)::int AS seen_minutes FROM whatsapp_link WHERE id = 1`) as LinkRow[];
     return {
       state: row.state,
       stateSince: row.state_since,
@@ -73,10 +75,10 @@ export class WhatsAppOutbox {
     if (!phone || !UUID.test(message.clientId)) return false;
     // known: a student from before the number was first linked, who already talks to the business on it.
     const [client] = (await this.sql`
-      SELECT c.name, c.whatsapp_intro_phone, c.whatsapp_off, coalesce(c.created_at < l.enabled_at, true) AS known
+      SELECT c.name, c.whatsapp_intro_phone, c.whatsapp_off, c.whatsapp_muted, coalesce(c.created_at < l.enabled_at, true) AS known
       FROM clients c LEFT JOIN whatsapp_link l ON l.id = 1 WHERE c.id = ${message.clientId}
-    `) as { name: string; whatsapp_intro_phone: string | null; whatsapp_off: boolean; known: boolean }[];
-    if (!client || client.whatsapp_off) return false;
+    `) as { name: string; whatsapp_intro_phone: string | null; whatsapp_off: boolean; whatsapp_muted: string[]; known: boolean }[];
+    if (!client || client.whatsapp_off || WhatsAppChoices.muted(message.kind, client.whatsapp_muted)) return false;
     const queued = await this.insert({ ...message, phone });
     // Only with a message actually queued (claim sends the intro first): the scan re-offers the same booking on
     // every poll, and in test mode the intro never marks the student introduced, so it would go out each time.
@@ -189,7 +191,9 @@ export class WhatsAppOutbox {
    * still waits (quiet hours, no intro yet) is left out: counting it would have the gateway polling non-stop.
    */
   async nextDue(since: Date): Promise<Date | null> {
-    const [row] = (await this.sql`SELECT min(not_before) AS due FROM whatsapp_messages WHERE status = 'queued' AND not_before > ${since}`) as { due: Date | null }[];
+    const [row] = (await this.sql`SELECT min(not_before) AS due FROM whatsapp_messages WHERE status = 'queued' AND not_before > ${since}`) as {
+      due: Date | null;
+    }[];
     return row?.due ?? null;
   }
 
@@ -269,6 +273,20 @@ export class WhatsAppOutbox {
     if (ids.length === 0) return;
     await this.sql`UPDATE clients SET whatsapp_off = ${off} WHERE id = ANY(${ids}::uuid[])`;
     if (off) await this.sql`UPDATE whatsapp_messages SET status = 'cancelled' WHERE client_id = ANY(${ids}::uuid[]) AND status = 'queued'`;
+  }
+
+  /** The groups a student turned off in the portal. */
+  async muted(clientId: string): Promise<ChoiceGroup[]> {
+    const [row] = (await this.sql`SELECT whatsapp_muted FROM clients WHERE id = ${clientId}`) as { whatsapp_muted: ChoiceGroup[] }[];
+    return row?.whatsapp_muted ?? [];
+  }
+
+  /** Saves the student's choice and drops what's already queued in the groups they turned off. */
+  async setMuted(clientId: string, muted: readonly ChoiceGroup[]): Promise<void> {
+    await this.sql`UPDATE clients SET whatsapp_muted = ${muted as ChoiceGroup[]}::text[] WHERE id = ${clientId}`;
+    const kinds = WhatsAppChoices.kindsOf(muted);
+    if (kinds.length)
+      await this.sql`UPDATE whatsapp_messages SET status = 'cancelled' WHERE client_id = ${clientId} AND status = 'queued' AND kind = ANY(${kinds}::text[])`;
   }
 
   /** Clients who have had the intro on their current number (they get "new number" messages). */
@@ -374,7 +392,11 @@ export class WhatsAppOutbox {
       if (clientIds.length === 0 || !(await this.link()).enabledAt) return 0;
       const { business, whatsapp } = await SettingsRepository.load();
       const sign = { sender: business.sender, business: business.name };
-      const clients = (await this.sql`SELECT id, name, phone FROM clients WHERE id = ANY(${clientIds as string[]}::uuid[]) AND phone <> ''`) as { id: string; name: string; phone: string }[];
+      const clients = (await this.sql`SELECT id, name, phone FROM clients WHERE id = ANY(${clientIds as string[]}::uuid[]) AND phone <> ''`) as {
+        id: string;
+        name: string;
+        phone: string;
+      }[];
       for (const c of clients) {
         const ok = await this.enqueue(
           {

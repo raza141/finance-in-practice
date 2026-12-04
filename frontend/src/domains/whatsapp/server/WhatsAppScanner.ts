@@ -19,6 +19,7 @@ import { InvoiceEmails } from "@/domains/invoices/services/InvoiceEmails";
 import { InvoiceMath } from "@/domains/invoices/services/InvoiceMath";
 import { ZonedCalendar } from "@/domains/booking/services/ZonedCalendar";
 import { ClassroomRepository } from "@/domains/students/server/ClassroomRepository";
+import { PortalRetention } from "@/domains/students/server/PortalRetention";
 import { SettingsRepository } from "@/domains/settings/server/SettingsRepository";
 import type { BillingSettings } from "@/domains/settings/types";
 
@@ -71,6 +72,7 @@ export class WhatsAppScanner {
       ["study", () => this.study(now)],
       ["digest", () => this.studyDigest(now)],
       ["pruned", () => this.outbox.prune()],
+      ["retention", () => this.retention(now)],
     ];
     const result: Record<string, string> = {};
     for (const [name, part] of parts) {
@@ -117,11 +119,21 @@ export class WhatsAppScanner {
         const client = await this.clientByEmail(attendee.email);
         if (!client) continue;
         // Within SCAN_DAYS: an older confirmation's row may have been pruned, and it must not go again.
-        if (createdAt > this.link.enabledAt! && now.getTime() - createdAt.getTime() < WhatsAppOutbox.SCAN_DAYS * DAY && (await this.outbox.enqueue(this.bookingMessage(b, client, attendee.timeZone, "confirmed"), this.sender))) queued++;
+        if (
+          createdAt > this.link.enabledAt! &&
+          now.getTime() - createdAt.getTime() < WhatsAppOutbox.SCAN_DAYS * DAY &&
+          (await this.outbox.enqueue(this.bookingMessage(b, client, attendee.timeZone, "confirmed"), this.sender))
+        )
+          queued++;
         for (const plan of WhatsAppText.reminders(start, createdAt)) {
           // Queued ahead so the gateway knows when to wake; that poll scans again first, which drops a cancelled one.
           if (plan.notBefore.getTime() - now.getTime() > WhatsAppSchedule.LOOK_AHEAD_MINUTES * 60_000) continue;
-          const message = { ...this.bookingMessage(b, client, attendee.timeZone, "reminder"), notBefore: plan.notBefore, expiresAt: plan.expiresAt, quietOk: plan.quietOk };
+          const message = {
+            ...this.bookingMessage(b, client, attendee.timeZone, "reminder"),
+            notBefore: plan.notBefore,
+            expiresAt: plan.expiresAt,
+            quietOk: plan.quietOk,
+          };
           if (await this.outbox.enqueue(message, this.sender)) queued++;
         }
       }
@@ -239,6 +251,12 @@ export class WhatsAppScanner {
     return (await new AccountabilityRepository(this.sql).facts(null)).map((f) => StudyProgress.of(f, now));
   }
 
+  /** Portal records past the 24-month promise, from the scans in the 09:00 Dubai hour (the morning check); idempotent, so a repeat is harmless. */
+  private async retention(now: Date): Promise<number> {
+    if (new ZonedCalendar(WhatsAppText.ZONE).timeOf(now).slice(0, 2) !== "09") return 0;
+    return new PortalRetention(this.sql).run();
+  }
+
   /** D5: the evening nudge, from the 20:00 Dubai check, once a day (StudyReminder decides who). */
   async study(now: Date): Promise<number> {
     const dubai = new ZonedCalendar(WhatsAppText.ZONE);
@@ -248,14 +266,24 @@ export class WhatsAppScanner {
       return reminder ? [{ goal: p.goal, reminder }] : [];
     });
     if (due.length === 0) return 0;
-    const rows = (await this.sql`SELECT id, phone FROM clients WHERE id = ANY(${due.map((d) => d.goal.clientId)}::uuid[]) AND phone IS NOT NULL`) as { id: string; phone: string }[];
+    const rows = (await this.sql`SELECT id, phone FROM clients WHERE id = ANY(${due.map((d) => d.goal.clientId)}::uuid[]) AND phone IS NOT NULL`) as {
+      id: string;
+      phone: string;
+    }[];
     const phones = new Map(rows.map((r) => [r.id, r.phone]));
     let queued = 0;
     for (const { goal, reminder } of due) {
       const phone = phones.get(goal.clientId);
       if (!phone) continue;
       const body = WhatsAppText.personal(WhatsAppText.study(StudyReminder.text(reminder.note), this.sign), goal.name);
-      const message = { dedupeKey: `study:${goal.clientId}:${reminder.day}`, kind: "study" as const, clientId: goal.clientId, phone, body, expiresAt: reminder.expiresAt };
+      const message = {
+        dedupeKey: `study:${goal.clientId}:${reminder.day}`,
+        kind: "study" as const,
+        clientId: goal.clientId,
+        phone,
+        body,
+        expiresAt: reminder.expiresAt,
+      };
       if (await this.outbox.enqueue(message, this.sender)) queued++;
     }
     return queued;
@@ -274,7 +302,10 @@ export class WhatsAppScanner {
     const title = `${flagged.length} ${flagged.length === 1 ? "student needs" : "students need"} a check-in`;
     await resend.send(to, {
       subject: title,
-      html: EmailHtml.document(title, EmailHtml.table(flagged.map((r) => [r.progress.goal.name, r.flags.join(", ")])) + EmailHtml.button(page, "Open Accountability")),
+      html: EmailHtml.document(
+        title,
+        EmailHtml.table(flagged.map((r) => [r.progress.goal.name, r.flags.join(", ")])) + EmailHtml.button(page, "Open Accountability"),
+      ),
       text: `${lines.join("\n")}\n\n${page}`,
     });
     return flagged.length;
@@ -313,7 +344,15 @@ export class WhatsAppScanner {
         kind: "overdue",
         clientId: client.id,
         phone,
-        body: WhatsAppText.overdue(client.name, doc.number, InvoiceMath.money(balance, doc.currency), doc.dueDate, url, this.sign, this.settings.whatsapp.overdue),
+        body: WhatsAppText.overdue(
+          client.name,
+          doc.number,
+          InvoiceMath.money(balance, doc.currency),
+          doc.dueDate,
+          url,
+          this.sign,
+          this.settings.whatsapp.overdue,
+        ),
         ref: `doc:${doc.id}`,
         documentToken: doc.token,
         attachmentName: `${DocumentFormat.filename(doc)}.pdf`,
@@ -375,7 +414,10 @@ export class WhatsAppScanner {
               kind: "class",
               clientId: owner.id,
               phone: owner.phone,
-              body: WhatsAppText.personal(WhatsAppText.classPost(post.kind, classTitle, post.title, post.dueAt, post.link, this.sign, this.settings.whatsapp.class), owner.name),
+              body: WhatsAppText.personal(
+                WhatsAppText.classPost(post.kind, classTitle, post.title, post.dueAt, post.link, this.sign, this.settings.whatsapp.class),
+                owner.name,
+              ),
               ref: `class:${post.id}`,
             },
             this.sender,
@@ -427,7 +469,9 @@ export class WhatsAppScanner {
         kind: (w.topicId && mockTopics.has(w.topicId) ? "mock" : "assignment") as ClassPostKind,
         title: w.title,
         dueAt: w.dueDate
-          ? new Date(Date.UTC(w.dueDate.year, w.dueDate.month - 1, w.dueDate.day, w.dueTime ? (w.dueTime.hours ?? 0) : 23, w.dueTime ? (w.dueTime.minutes ?? 0) : 59))
+          ? new Date(
+              Date.UTC(w.dueDate.year, w.dueDate.month - 1, w.dueDate.day, w.dueTime ? (w.dueTime.hours ?? 0) : 23, w.dueTime ? (w.dueTime.minutes ?? 0) : 59),
+            )
           : null,
       })),
       ...data.materials.map((m) => ({ ...common(m), kind: "material" as ClassPostKind, title: m.title, dueAt: null })),

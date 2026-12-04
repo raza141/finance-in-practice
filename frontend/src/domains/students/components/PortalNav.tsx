@@ -1,6 +1,20 @@
 "use client";
 
-import { CalendarDays, ChevronDown, ChevronLeft, ChevronRight, ClipboardCheck, GraduationCap, House, LogOut, type LucideIcon, Package, Receipt, Video } from "lucide-react";
+import {
+  CalendarDays,
+  ChevronDown,
+  ChevronLeft,
+  ChevronRight,
+  ClipboardCheck,
+  GraduationCap,
+  House,
+  LogOut,
+  type LucideIcon,
+  MessageCircle,
+  Package,
+  Receipt,
+  Video,
+} from "lucide-react";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import Link from "next/link";
 
@@ -39,7 +53,8 @@ function Glyph({ id, active, count }: { id: Tab; active: boolean; count: number 
 }
 
 // Labels in the brand's label face (JetBrains Mono, small caps-style), short and quiet under the icon, Instagram-style.
-const ITEM = "relative flex flex-col items-center justify-center gap-1 text-xs leading-none transition-colors focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-quant";
+const ITEM =
+  "relative flex flex-col items-center justify-center gap-1 text-xs leading-none transition-colors focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-quant";
 const tone = (active: boolean, phone: boolean) => (active ? `font-semibold ${phone ? "text-gold" : "text-ink after:bg-gold"}` : "text-muted hover:text-ink");
 const DESK = "h-16 min-w-18 px-2.5 after:absolute after:inset-x-3 after:bottom-0 after:h-0.5 after:rounded-full";
 const MENU_LINK = "block w-full rounded-lg px-3 py-2.5 text-left text-sm hover:bg-ink/5";
@@ -67,16 +82,24 @@ function DesktopNav({ tabs, active, badges, onGo }: Tabs) {
             <Glyph id={item.id} active={lit} count={count} />
             <span className="flex items-center gap-0.5">
               {item.label}
-              {item.subs && (
-                <ChevronDown aria-hidden strokeWidth={2.5} className={`size-3 transition-transform ${open === item.id ? "rotate-180" : ""}`} />
-              )}
+              {item.subs && <ChevronDown aria-hidden strokeWidth={2.5} className={`size-3 transition-transform ${open === item.id ? "rotate-180" : ""}`} />}
             </span>
-            {count > 0 && <span className="sr-only">, {count} {HINTS[item.id]}</span>}
+            {count > 0 && (
+              <span className="sr-only">
+                , {count} {HINTS[item.id]}
+              </span>
+            )}
           </>
         );
         if (!item.subs) {
           return (
-            <button key={item.id} type="button" aria-current={lit ? "page" : undefined} onClick={() => pick(item.id)} className={`${ITEM} ${DESK} ${tone(lit, false)}`}>
+            <button
+              key={item.id}
+              type="button"
+              aria-current={lit ? "page" : undefined}
+              onClick={() => pick(item.id)}
+              className={`${ITEM} ${DESK} ${tone(lit, false)}`}
+            >
               {label}
             </button>
           );
@@ -128,7 +151,11 @@ export function SubTabs({ item, active, onGo }: { item: NavItem; active: Tab; on
   const pill = (on: boolean) =>
     `relative z-10 rounded-lg px-4 py-2 text-sm whitespace-nowrap transition-colors duration-300 focus-visible:outline-2 focus-visible:outline-quant ${on ? "font-semibold text-canvas" : "text-muted hover:text-ink"}`;
   return (
-    <nav ref={box} aria-label={item.label} className="relative hidden w-fit max-w-full gap-1 overflow-x-auto rounded-xl md:flex border border-line bg-surface/60 p-1">
+    <nav
+      ref={box}
+      aria-label={item.label}
+      className="relative hidden w-fit max-w-full gap-1 overflow-x-auto rounded-xl md:flex border border-line bg-surface/60 p-1"
+    >
       {mark && (
         <span
           aria-hidden
@@ -142,7 +169,13 @@ export function SubTabs({ item, active, onGo }: { item: NavItem; active: Tab; on
             {sub.label}
           </a>
         ) : (
-          <button key={sub.label} type="button" aria-current={sub.tab === active ? "page" : undefined} onClick={() => onGo(sub.tab!)} className={pill(sub.tab === active)}>
+          <button
+            key={sub.label}
+            type="button"
+            aria-current={sub.tab === active ? "page" : undefined}
+            onClick={() => onGo(sub.tab!)}
+            className={pill(sub.tab === active)}
+          >
             {sub.label}
           </button>
         ),
@@ -156,7 +189,8 @@ export function SubRows({ item, active, onGo }: { item: NavItem; active: Tab; on
   if (!item.subs || active !== landing(item)) return null;
   const rest = item.subs.filter((s) => s.tab !== active);
   if (rest.length === 0) return null;
-  const ROW = "flex w-full items-center gap-4 p-4 text-left transition-colors hover:bg-ink/[0.03] focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-quant";
+  const ROW =
+    "flex w-full items-center gap-4 p-4 text-left transition-colors hover:bg-ink/[0.03] focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-quant";
   const body = (sub: SubItem) => {
     const Icon = sub.icon ?? ClipboardCheck;
     return (
@@ -271,6 +305,12 @@ export function PortalBar({
                 Add a course
               </button>
             )}
+            {!readOnly && (
+              <a href="/student/whatsapp" className={MENU_ITEM}>
+                <MessageCircle aria-hidden className="size-4 text-muted" />
+                WhatsApp messages
+              </a>
+            )}
             <PaletteToggle className={MENU_ITEM} />
             <a href={siteConfig.contact.linkedinUrl} target="_blank" rel="noreferrer" className={MENU_ITEM}>
               <svg aria-hidden viewBox="0 0 24 24" className="size-4 fill-linkedin">
@@ -296,15 +336,28 @@ export function PortalBar({
 /** Phones and tablets: the tabs as a bottom bar, thumb-reach, like the LinkedIn and Instagram apps. */
 export function PortalTabBar(tabs: Tabs) {
   return (
-    <nav aria-label="Student portal" className="fixed inset-x-0 bottom-0 z-30 flex border-t border-line bg-canvas/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-md lg:hidden">
+    <nav
+      aria-label="Student portal"
+      className="fixed inset-x-0 bottom-0 z-30 flex border-t border-line bg-canvas/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-md lg:hidden"
+    >
       {tabs.tabs.map((item) => {
         const lit = tabs.active === item.id;
         const count = tabs.badges[item.id] ?? 0;
         return (
-          <button key={item.id} type="button" aria-current={lit ? "page" : undefined} onClick={() => tabs.onGo(landing(item))} className={`${ITEM} min-h-14 flex-1 ${tone(lit, true)}`}>
+          <button
+            key={item.id}
+            type="button"
+            aria-current={lit ? "page" : undefined}
+            onClick={() => tabs.onGo(landing(item))}
+            className={`${ITEM} min-h-14 flex-1 ${tone(lit, true)}`}
+          >
             <Glyph id={item.id} active={lit} count={count} />
             {item.label}
-            {count > 0 && <span className="sr-only">, {count} {HINTS[item.id]}</span>}
+            {count > 0 && (
+              <span className="sr-only">
+                , {count} {HINTS[item.id]}
+              </span>
+            )}
           </button>
         );
       })}

@@ -9,13 +9,7 @@
  */
 import { neon, type NeonQueryFunction } from "@neondatabase/serverless";
 
-import {
-  COURSE_SEEDS,
-  cfa1DifferenceUpdateStatement,
-  cfa1TaglineStatement,
-  courseSeedStatement,
-  examMethodUpdateStatement,
-} from "./course-seeds.mts";
+import { COURSE_SEEDS, cfa1DifferenceUpdateStatement, cfa1TaglineStatement, courseSeedStatement, examMethodUpdateStatement } from "./course-seeds.mts";
 
 interface Migration {
   id: string;
@@ -27,8 +21,7 @@ const VAR_ARTICLE = {
   title: "Three ways to compute Value at Risk",
   slug: "three-ways-to-compute-var",
   subtitle: "",
-  excerpt:
-    "Parametric, historical and Monte Carlo VaR answer the same question with different assumptions. Here is when each one earns its place.",
+  excerpt: "Parametric, historical and Monte Carlo VaR answer the same question with different assumptions. Here is when each one earns its place.",
   format: "Explainer",
   category: "FRM & Risk Management",
   difficulty: "Intermediate",
@@ -48,15 +41,35 @@ const VAR_ARTICLE = {
   disclaimer: "",
   sources: [],
   blocks: [
-    { id: "intro", type: "text", text: "Value at Risk asks one question: over a given horizon, what loss will not be exceeded with a given confidence? A one-day 99% VaR of 1 million means that on 99 days out of 100 the portfolio should lose less than 1 million. The three standard methods differ only in how they model the distribution of returns." },
+    {
+      id: "intro",
+      type: "text",
+      text: "Value at Risk asks one question: over a given horizon, what loss will not be exceeded with a given confidence? A one-day 99% VaR of 1 million means that on 99 days out of 100 the portfolio should lose less than 1 million. The three standard methods differ only in how they model the distribution of returns.",
+    },
     { id: "h-param", type: "heading", level: 2, text: "Parametric (variance-covariance)" },
-    { id: "param", type: "text", text: "Assume returns are normally distributed, estimate the portfolio's volatility from the covariance matrix, and scale it by the z-score for the chosen confidence level (2.33 at 99%). It is fast and transparent, which is why it dominates exam questions, but it understates fat-tailed losses." },
+    {
+      id: "param",
+      type: "text",
+      text: "Assume returns are normally distributed, estimate the portfolio's volatility from the covariance matrix, and scale it by the z-score for the chosen confidence level (2.33 at 99%). It is fast and transparent, which is why it dominates exam questions, but it understates fat-tailed losses.",
+    },
     { id: "h-hist", type: "heading", level: 2, text: "Historical simulation" },
-    { id: "hist", type: "text", text: "Revalue today's portfolio under every daily return in a look-back window, sort the resulting P&L and read off the loss at the chosen percentile. No distribution is assumed, so fat tails and skew in the data come through, but the answer is only as good as the window: a calm year produces a calm VaR." },
+    {
+      id: "hist",
+      type: "text",
+      text: "Revalue today's portfolio under every daily return in a look-back window, sort the resulting P&L and read off the loss at the chosen percentile. No distribution is assumed, so fat tails and skew in the data come through, but the answer is only as good as the window: a calm year produces a calm VaR.",
+    },
     { id: "h-mc", type: "heading", level: 2, text: "Monte Carlo simulation" },
-    { id: "mc", type: "text", text: "Specify a model for the risk factors, simulate thousands of scenarios, revalue the portfolio in each and take the percentile. It handles options and other non-linear payoffs that the parametric method gets wrong, at the cost of computation time and model risk." },
+    {
+      id: "mc",
+      type: "text",
+      text: "Specify a model for the risk factors, simulate thousands of scenarios, revalue the portfolio in each and take the percentile. It handles options and other non-linear payoffs that the parametric method gets wrong, at the cost of computation time and model risk.",
+    },
     { id: "h-which", type: "heading", level: 2, text: "Which one to use" },
-    { id: "which", type: "text", text: "For a linear portfolio and a quick answer, parametric VaR is fine. For realistic tails with enough data, use historical simulation. For options books or path-dependent exposure, Monte Carlo is the honest choice. In practice, run more than one: when they disagree, the disagreement is the insight." },
+    {
+      id: "which",
+      type: "text",
+      text: "For a linear portfolio and a quick answer, parametric VaR is fine. For realistic tails with enough data, use historical simulation. For options books or path-dependent exposure, Monte Carlo is the honest choice. In practice, run more than one: when they disagree, the disagreement is the insight.",
+    },
   ],
 };
 
@@ -492,10 +505,7 @@ const MIGRATIONS: Migration[] = [
   },
   {
     id: "022_course_tagline",
-    statements: [
-      `ALTER TABLE courses ADD COLUMN tagline text NOT NULL DEFAULT '' CHECK (char_length(tagline) <= 80)`,
-      cfa1TaglineStatement(),
-    ],
+    statements: [`ALTER TABLE courses ADD COLUMN tagline text NOT NULL DEFAULT '' CHECK (char_length(tagline) <= 80)`, cfa1TaglineStatement()],
   },
   {
     id: "023_course_weight_label",
@@ -870,10 +880,7 @@ const MIGRATIONS: Migration[] = [
     // Weekly "your week in class" email: students can switch it off; the send
     // time stops a repeated cron run from emailing twice.
     id: "042_weekly_digest",
-    statements: [
-      `ALTER TABLE clients ADD COLUMN digest_off boolean NOT NULL DEFAULT false`,
-      `ALTER TABLE clients ADD COLUMN digest_sent_at timestamptz`,
-    ],
+    statements: [`ALTER TABLE clients ADD COLUMN digest_off boolean NOT NULL DEFAULT false`, `ALTER TABLE clients ADD COLUMN digest_sent_at timestamptz`],
   },
   {
     // Batches: an exam course (CFA L1/L2, FRM) runs one Google class per sitting,
@@ -1381,10 +1388,7 @@ const MIGRATIONS: Migration[] = [
     // The owner's mock activity page: a finished attempt is news until the owner marks it seen.
     // Attempts already closed count as seen, so the badge starts at zero.
     id: "063_mock_seen",
-    statements: [
-      `ALTER TABLE mock_attempts ADD COLUMN seen_at timestamptz`,
-      `UPDATE mock_attempts SET seen_at = now() WHERE status = 'completed'`,
-    ],
+    statements: [`ALTER TABLE mock_attempts ADD COLUMN seen_at timestamptz`, `UPDATE mock_attempts SET seen_at = now() WHERE status = 'completed'`],
   },
   {
     // WhatsApp: "mock" when the owner gives a student a mock, "manual" for the owner's own messages.
@@ -1702,6 +1706,13 @@ const MIGRATIONS: Migration[] = [
         ADD COLUMN finished_at time,
         ADD COLUMN mock_scores jsonb CHECK (jsonb_typeof(mock_scores) = 'array'),
         ADD CONSTRAINT study_log_score_check CHECK ((attempted IS NULL) = (correct IS NULL) AND correct <= attempted)`,
+    ],
+  },
+  {
+    // WhatsApp groups a student turned off in the portal (WhatsAppChoices). Payment messages can't be turned off.
+    id: "080_whatsapp_choices",
+    statements: [
+      `ALTER TABLE clients ADD COLUMN whatsapp_muted text[] NOT NULL DEFAULT '{}' CHECK (whatsapp_muted <@ ARRAY['study', 'booking', 'class']::text[])`,
     ],
   },
 ];
