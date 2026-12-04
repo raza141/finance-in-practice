@@ -163,36 +163,30 @@ export function MockResults({
         <h1 id="score-heading" className="text-2xl font-normal italic">
           {title}
         </h1>
-        <dl className={`mt-5 grid gap-px overflow-hidden rounded-xl border border-line bg-line [&>div]:bg-surface [&>div]:p-4 ${classAverage ? "grid-cols-2 sm:grid-cols-4" : "grid-cols-3"}`}>
-          <div>
-            <dt className="text-xs text-muted">Score</dt>
-            <dd className="mt-1 font-mono text-2xl">
-              <CountUp value={grade.score} />/{grade.total}
-            </dd>
-          </div>
-          <div>
-            <dt className="text-xs text-muted">Percentage</dt>
-            <dd className={`mt-1 font-mono text-2xl ${pct >= 70 ? "text-emerald-300" : "text-gold"}`}>
-              <CountUp value={pct} suffix="%" />
-            </dd>
-          </div>
-          <div>
-            <dt className="text-xs text-muted">Time taken</dt>
-            <dd className="mt-1 font-mono text-2xl">{MockGrader.clock(seconds)}</dd>
-            {timed && paceSeconds !== null && (
-              <dd className="mt-1 text-xs text-muted">
-                {MockGrader.clock(questions.reduce((n, q) => n + q.seconds, 0) / questions.length)} a question; the pace is {MockGrader.clock(paceSeconds)}
-              </dd>
-            )}
-          </div>
-          {classAverage && (
-            <div>
-              <dt className="text-xs text-muted">Class average</dt>
-              <dd className="mt-1 font-mono text-2xl">{classAverage.percent}%</dd>
-              <dd className="mt-1 text-xs text-muted">{classAverage.students} students</dd>
-            </div>
+        {/* One headline (the percentage, with the score beside it), then time and class average on one quiet line: not equal boxes. */}
+        <p className="mt-5 flex flex-wrap items-baseline gap-x-4 gap-y-1">
+          <span className={`text-5xl font-semibold tabular-nums ${pct >= 70 ? "text-emerald-300" : "text-gold"}`}>
+            <CountUp value={pct} suffix="%" />
+          </span>
+          <span className="text-lg text-ink tabular-nums">
+            <CountUp value={grade.score} />/{grade.total} correct
+          </span>
+        </p>
+        <p className="mt-2 text-sm text-muted tabular-nums">
+          {MockGrader.clock(seconds)} taken
+          {timed && paceSeconds !== null && (
+            <>
+              {" "}
+              · {MockGrader.clock(questions.reduce((n, q) => n + q.seconds, 0) / questions.length)} a question against a pace of {MockGrader.clock(paceSeconds)}
+            </>
           )}
-        </dl>
+          {classAverage && (
+            <>
+              {" "}
+              · class average {classAverage.percent}% ({classAverage.students} students)
+            </>
+          )}
+        </p>
         <AnswerStrip
           questions={questions}
           current={q?.id}
@@ -231,7 +225,7 @@ export function MockResults({
           </p>
         )}
         <table className="mt-6 w-full text-sm">
-          <caption className="mb-2 text-left text-xs text-muted ">By topic</caption>
+          <caption className="mb-2 text-left text-xs text-muted">By book</caption>
           <thead className="text-left text-xs text-muted">
             <tr>
               <th className="py-2 font-normal">Topic</th>

@@ -3,6 +3,7 @@ import "server-only";
 import { Database, type Sql } from "@/core/db/Database";
 
 import type {
+  ChapterMark,
   AccessGrant,
   AccessGrantInput,
   AccessProduct,
@@ -778,6 +779,25 @@ export class MockRepository {
       ORDER BY a.submitted_at, a.id, min(i.number)
     `) as { id: string; title: string; submitted_at: Date; topic: string; total: number; correct: number }[];
     return rows.map((r) => ({ attemptId: r.id, title: r.title, at: r.submitted_at.toISOString(), topic: r.topic, correct: r.correct, total: r.total }));
+  }
+
+  /**
+   * Every closed end-of-chapter set's marks by book and chapter, oldest first: the practice half of Progress.
+   * Mistakes retakes stay out, as in `topicMarks`.
+   */
+  async chapterMarks(clientId: string): Promise<ChapterMark[]> {
+    const rows = (await this.sql`
+      SELECT a.id, e.title, a.submitted_at, q.topic, trim(q.chapter) AS chapter, count(*)::int AS total, count(*) FILTER (WHERE r.selected = q.correct)::int AS correct
+      FROM mock_attempts a
+      JOIN mock_exams e ON e.id = a.mock_id
+      JOIN mock_items i ON i.mock_id = a.mock_id
+      JOIN mock_questions q ON q.id = i.question_id
+      LEFT JOIN mock_responses r ON r.attempt_id = a.id AND r.question_id = q.id
+      WHERE a.client_id = ${clientId} AND a.status = 'completed' AND e.mock_type = 'chapter' AND a.question_ids IS NULL
+      GROUP BY a.id, e.title, a.submitted_at, q.topic, trim(q.chapter)
+      ORDER BY a.submitted_at, a.id
+    `) as { id: string; title: string; submitted_at: Date; topic: string; chapter: string; total: number; correct: number }[];
+    return rows.map((r) => ({ attemptId: r.id, title: r.title, at: r.submitted_at.toISOString(), topic: r.topic, chapter: r.chapter, correct: r.correct, total: r.total }));
   }
 
   /**

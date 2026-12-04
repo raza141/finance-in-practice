@@ -5,6 +5,7 @@ import { MockContract } from "./MockContract";
 import { MockGrader } from "./MockGrader";
 import { MockNotebook, type NotebookRow } from "./MockNotebook";
 import { MockProgress } from "./MockProgress";
+import { PracticeProgress } from "./PracticeProgress";
 
 const HEADER = "Number,Topic,Vignette (Optional),Question,Option_A,Option_B,Option_C,Correct_Option,Explanation (Optional)";
 
@@ -32,7 +33,10 @@ Revenue rose 12%, ""adjusted"" EBIT 40.",Calculate FCFF.,$142.5m,$158.0m,$164.2m
           correct: "B",
           explanation: "",
           why: ["", "", ""],
-          source: "", session: "", difficulty: "", kind: "",
+          source: "",
+          session: "",
+          difficulty: "",
+          kind: "",
         },
         {
           number: 2,
@@ -46,7 +50,10 @@ Revenue rose 12%, ""adjusted"" EBIT 40.",Calculate FCFF.,$142.5m,$158.0m,$164.2m
           correct: "A",
           explanation: "Convexity adds back $\\tfrac12 C (\\Delta y)^2$.",
           why: ["", "", ""],
-          source: "", session: "", difficulty: "", kind: "",
+          source: "",
+          session: "",
+          difficulty: "",
+          kind: "",
         },
       ],
     });
@@ -59,13 +66,7 @@ Revenue rose 12%, ""adjusted"" EBIT 40.",Calculate FCFF.,$142.5m,$158.0m,$164.2m
   });
 
   it("reports every invalid row with its line and reason, and saves nothing", () => {
-    const csv = [
-      HEADER,
-      "1,Ethics,,Q one,a,b,c,D,",
-      "x,,,Q two,a,,c,A,",
-      "3,Quant,,Q three,a,b,c,C,",
-      "3,Quant,,Q four,a,b,c,1,",
-    ].join("\n");
+    const csv = [HEADER, "1,Ethics,,Q one,a,b,c,D,", "x,,,Q two,a,,c,A,", "3,Quant,,Q three,a,b,c,C,", "3,Quant,,Q four,a,b,c,1,"].join("\n");
     expect(MockContract.parseSheet(csv)).toEqual({
       ok: false,
       errors: [
@@ -127,7 +128,14 @@ describe("bank tags", () => {
 });
 
 describe("MockContract.matches", () => {
-  const q = { topic: "Ethics", chapter: "Standards", vignette: "Delta Corp", question: "Which duty applies?", options: ["Loyalty", "Prudence", "Care"] as [string, string, string], explanation: "Standard III" };
+  const q = {
+    topic: "Ethics",
+    chapter: "Standards",
+    vignette: "Delta Corp",
+    question: "Which duty applies?",
+    options: ["Loyalty", "Prudence", "Care"] as [string, string, string],
+    explanation: "Standard III",
+  };
 
   it("needs every word, in any field, order or case; blank matches all", () => {
     expect(MockContract.matches(q, "")).toBe(true);
@@ -164,21 +172,88 @@ describe("MockContract.parsePool", () => {
     ];
     expect(MockContract.parsePool(form(entries))).toEqual({
       ok: true,
-      value: { quotas: [{ topic: "Fixed Income", count: 10 }, { topic: "FSA", count: 20 }], ids: [id], chapter: "Inventories", avoid: [], source: "", session: "", difficulty: "", kind: "" },
+      value: {
+        quotas: [
+          { topic: "Fixed Income", count: 10 },
+          { topic: "FSA", count: 20 },
+        ],
+        ids: [id],
+        chapter: "Inventories",
+        avoid: [],
+        source: "",
+        session: "",
+        difficulty: "",
+        kind: "",
+      },
     });
-    expect(MockContract.parsePool(form([["topic", "FSA"], ["count", ""], ["q", id]]))).toEqual({ ok: true, value: { quotas: [], ids: [id], chapter: "", avoid: [], source: "", session: "", difficulty: "", kind: "" } });
-    expect(MockContract.parsePool(form([["q", id], ["avoid", id], ["avoid", id], ["avoid", "x"]]))).toEqual({ ok: true, value: { quotas: [], ids: [id], chapter: "", avoid: [id], source: "", session: "", difficulty: "", kind: "" } });
+    expect(
+      MockContract.parsePool(
+        form([
+          ["topic", "FSA"],
+          ["count", ""],
+          ["q", id],
+        ]),
+      ),
+    ).toEqual({ ok: true, value: { quotas: [], ids: [id], chapter: "", avoid: [], source: "", session: "", difficulty: "", kind: "" } });
+    expect(
+      MockContract.parsePool(
+        form([
+          ["q", id],
+          ["avoid", id],
+          ["avoid", id],
+          ["avoid", "x"],
+        ]),
+      ),
+    ).toEqual({ ok: true, value: { quotas: [], ids: [id], chapter: "", avoid: [id], source: "", session: "", difficulty: "", kind: "" } });
   });
 
   it("needs a number or a tick, whole numbers, and at most 500", () => {
-    expect(MockContract.parsePool(form([["topic", "FSA"], ["count", "0"]]))).toEqual({ ok: false, error: "Give a topic a number of questions, or tick some." });
-    expect(MockContract.parsePool(form([["topic", "FSA"], ["count", "2.5"]])).ok).toBe(false);
-    expect(MockContract.parsePool(form([["topic", "FSA"], ["count", "-1"]])).ok).toBe(false);
-    expect(MockContract.parsePool(form([["topic", "FSA"], ["count", "300"], ["topic", "FI"], ["count", "201"]])).ok).toBe(false);
+    expect(
+      MockContract.parsePool(
+        form([
+          ["topic", "FSA"],
+          ["count", "0"],
+        ]),
+      ),
+    ).toEqual({ ok: false, error: "Give a topic a number of questions, or tick some." });
+    expect(
+      MockContract.parsePool(
+        form([
+          ["topic", "FSA"],
+          ["count", "2.5"],
+        ]),
+      ).ok,
+    ).toBe(false);
+    expect(
+      MockContract.parsePool(
+        form([
+          ["topic", "FSA"],
+          ["count", "-1"],
+        ]),
+      ).ok,
+    ).toBe(false);
+    expect(
+      MockContract.parsePool(
+        form([
+          ["topic", "FSA"],
+          ["count", "300"],
+          ["topic", "FI"],
+          ["count", "201"],
+        ]),
+      ).ok,
+    ).toBe(false);
   });
 
   it("Design form: the mock's own source (mockSource) is not the bank filter's source", () => {
-    const f = form([["title", "Econ drill"], ["mockType", "book"], ["mockSource", "Question bank"], ["durationMinutes", "30"], ["level", "1"], ["topic", "Economics"], ["count", "10"]]);
+    const f = form([
+      ["title", "Econ drill"],
+      ["mockType", "book"],
+      ["mockSource", "Question bank"],
+      ["durationMinutes", "30"],
+      ["level", "1"],
+      ["topic", "Economics"],
+      ["count", "10"],
+    ]);
     expect(MockContract.parsePool(f)).toMatchObject({ ok: true, value: { source: "" } });
     expect(MockContract.parseExam(f, "mockSource")).toMatchObject({ ok: true, value: { source: "Question bank" } });
   });
@@ -206,7 +281,10 @@ describe("MockContract.parseGrant", () => {
   it("refuses an unknown target, a missing start and an end before the start", () => {
     expect(MockContract.parseGrant(form({ target: "everything", startsAt: "2026-11-01" })).ok).toBe(false);
     expect(MockContract.parseGrant(form({ target: "mocks", startsAt: "" })).ok).toBe(false);
-    expect(MockContract.parseGrant(form({ target: "mocks", startsAt: "2026-11-02", endsAt: "2026-11-01" }))).toEqual({ ok: false, error: "The end date is before the start date." });
+    expect(MockContract.parseGrant(form({ target: "mocks", startsAt: "2026-11-02", endsAt: "2026-11-01" }))).toEqual({
+      ok: false,
+      error: "The end date is before the start date.",
+    });
   });
 });
 
@@ -235,12 +313,38 @@ describe("MockContract.parseQuestion", () => {
     for (const [k, v] of Object.entries(entries)) f.append(k, v);
     return f;
   };
-  const good = { number: "4", topic: " Fixed Income ", vignette: "Chart: Spot\n| Year | Rate |\n| 1 | 3.2 |\n| 2 | 3.6 |", question: "Q?", a: "x", b: "y", c: "z", correct: "b", explanation: "" };
+  const good = {
+    number: "4",
+    topic: " Fixed Income ",
+    vignette: "Chart: Spot\n| Year | Rate |\n| 1 | 3.2 |\n| 2 | 3.6 |",
+    question: "Q?",
+    a: "x",
+    b: "y",
+    c: "z",
+    correct: "b",
+    explanation: "",
+  };
 
   it("checks one question as a sheet row is checked", () => {
     expect(MockContract.parseQuestion(form(good))).toEqual({
       ok: true,
-      value: { number: 4, topic: "Fixed Income", chapter: "", usage: "mock", level: 1, vignette: good.vignette, question: "Q?", options: ["x", "y", "z"], correct: "B", explanation: "", why: ["", "", ""], source: "", session: "", difficulty: "", kind: "" },
+      value: {
+        number: 4,
+        topic: "Fixed Income",
+        chapter: "",
+        usage: "mock",
+        level: 1,
+        vignette: good.vignette,
+        question: "Q?",
+        options: ["x", "y", "z"],
+        correct: "B",
+        explanation: "",
+        why: ["", "", ""],
+        source: "",
+        session: "",
+        difficulty: "",
+        kind: "",
+      },
     });
     expect(MockContract.parseQuestion(form({ ...good, c: "", correct: "D", vignette: "Chart: Spot\n| Year | Rate |\n| 1 | n/a |" }))).toEqual({
       ok: false,
@@ -258,18 +362,46 @@ describe("MockContract.parseAccess", () => {
   const id = "11111111-1111-4111-8111-111111111111";
 
   it("keeps only the list the chosen audience uses", () => {
-    const ticks: [string, string][] = [["course", "CFA Level I"], ["course", "CFA Level I"], ["client", id], ["client", "x"]];
-    expect(MockContract.parseAccess(form([["audience", "course"], ...ticks]))).toEqual({ ok: true, value: { audience: "course", courses: ["CFA Level I"], clients: [], endsAt: null } });
-    expect(MockContract.parseAccess(form([["audience", "clients"], ...ticks]))).toEqual({ ok: true, value: { audience: "clients", courses: [], clients: [id], endsAt: null } });
-    expect(MockContract.parseAccess(form([["audience", "all"], ...ticks]))).toEqual({ ok: true, value: { audience: "all", courses: [], clients: [], endsAt: null } });
+    const ticks: [string, string][] = [
+      ["course", "CFA Level I"],
+      ["course", "CFA Level I"],
+      ["client", id],
+      ["client", "x"],
+    ];
+    expect(MockContract.parseAccess(form([["audience", "course"], ...ticks]))).toEqual({
+      ok: true,
+      value: { audience: "course", courses: ["CFA Level I"], clients: [], endsAt: null },
+    });
+    expect(MockContract.parseAccess(form([["audience", "clients"], ...ticks]))).toEqual({
+      ok: true,
+      value: { audience: "clients", courses: [], clients: [id], endsAt: null },
+    });
+    expect(MockContract.parseAccess(form([["audience", "all"], ...ticks]))).toEqual({
+      ok: true,
+      value: { audience: "all", courses: [], clients: [], endsAt: null },
+    });
   });
 
   it("refuses an unknown audience or an empty list", () => {
     expect(MockContract.parseAccess(form([["audience", "everyone"]])).ok).toBe(false);
     expect(MockContract.parseAccess(form([["audience", "course"]]))).toEqual({ ok: false, error: "Tick at least one course." });
     // Grant-only with nobody ticked is allowed: a product grant or a purchase opens it.
-    expect(MockContract.parseAccess(form([["audience", "clients"], ["client", "x"]]))).toEqual({ ok: true, value: { audience: "clients", courses: [], clients: [], endsAt: null } });
-    expect(MockContract.parseAccess(form([["audience", "all"], ["endsAt", "soon"]])).ok).toBe(false);
+    expect(
+      MockContract.parseAccess(
+        form([
+          ["audience", "clients"],
+          ["client", "x"],
+        ]),
+      ),
+    ).toEqual({ ok: true, value: { audience: "clients", courses: [], clients: [], endsAt: null } });
+    expect(
+      MockContract.parseAccess(
+        form([
+          ["audience", "all"],
+          ["endsAt", "soon"],
+        ]),
+      ).ok,
+    ).toBe(false);
   });
 });
 
@@ -303,7 +435,14 @@ const q = (id: string, topic: string, correct: "A" | "B" | "C"): MockQuestion =>
   why: ["", "", ""],
 });
 const QUESTIONS = [q("1", "FSA", "A"), q("2", "FSA", "B"), q("3", "Quant", "C"), q("4", "FSA", "C"), q("5", "Quant", "A")];
-const r = (questionId: string, selected: MockResponse["selected"], flagged = false, notes = ""): MockResponse => ({ questionId, selected, flagged, notes, seconds: 0, confidence: null });
+const r = (questionId: string, selected: MockResponse["selected"], flagged = false, notes = ""): MockResponse => ({
+  questionId,
+  selected,
+  flagged,
+  notes,
+  seconds: 0,
+  confidence: null,
+});
 
 describe("MockGrader", () => {
   it("scores one mark per correct answer, with the topic breakdown", () => {
@@ -369,7 +508,14 @@ describe("MockGrader.arrange", () => {
 });
 
 describe("MockProgress.build", () => {
-  const row = (attemptId: string, at: string, topic: string, correct: number, total: number) => ({ attemptId, title: `Mock ${attemptId}`, at, topic, correct, total });
+  const row = (attemptId: string, at: string, topic: string, correct: number, total: number) => ({
+    attemptId,
+    title: `Mock ${attemptId}`,
+    at,
+    topic,
+    correct,
+    total,
+  });
 
   it("makes each attempt a mark and each topic a trend, matching topics across uploads, weakest topic first", () => {
     const p = MockProgress.build([
@@ -409,7 +555,12 @@ describe("MockGrader.session", () => {
 describe("CFA levels", () => {
   it("reads a sheet's Level column in any common spelling, the upload's level for a blank, and refuses anything else", () => {
     const sheet = MockContract.parseSheet(
-      ["Topic,Level,Vignette,Question,Option_A,Option_B,Option_C,Correct_Option", "Ethics,L2,  Case A  ,Q1,a,b,c,A", "Ethics,,Case A,Q2,a,b,c,B", "Ethics,Level I,,Q3,a,b,c,C"].join("\n"),
+      [
+        "Topic,Level,Vignette,Question,Option_A,Option_B,Option_C,Correct_Option",
+        "Ethics,L2,  Case A  ,Q1,a,b,c,A",
+        "Ethics,,Case A,Q2,a,b,c,B",
+        "Ethics,Level I,,Q3,a,b,c,C",
+      ].join("\n"),
       "mock",
       2,
     );
@@ -431,7 +582,17 @@ describe("CFA levels", () => {
 });
 
 describe("Mistakes retake", () => {
-  const q = (id: string, correct: "A" | "B" | "C"): MockQuestion => ({ id, number: 1, topic: "T", vignette: "", question: id, options: ["a", "b", "c"], correct, explanation: "", why: ["", "", ""] });
+  const q = (id: string, correct: "A" | "B" | "C"): MockQuestion => ({
+    id,
+    number: 1,
+    topic: "T",
+    vignette: "",
+    question: id,
+    options: ["a", "b", "c"],
+    correct,
+    explanation: "",
+    why: ["", "", ""],
+  });
   const r = (questionId: string, selected: "A" | "B" | "C" | null, flagged = false, confidence: MockResponse["confidence"] = null): MockResponse => ({
     questionId,
     selected,
@@ -443,13 +604,9 @@ describe("Mistakes retake", () => {
 
   it("asks again what was wrong, unanswered, flagged or a guess, never a sure right answer", () => {
     const questions = [q("right", "A"), q("wrong", "A"), q("blank", "A"), q("lucky", "B"), q("silent", "C"), q("guessed", "A")];
-    expect(MockGrader.mistakes(questions, [r("right", "A", false, "sure"), r("wrong", "B"), r("lucky", "B", true), r("guessed", "A", false, "guess")])).toEqual([
-      "wrong",
-      "blank",
-      "lucky",
-      "silent",
-      "guessed",
-    ]);
+    expect(MockGrader.mistakes(questions, [r("right", "A", false, "sure"), r("wrong", "B"), r("lucky", "B", true), r("guessed", "A", false, "guess")])).toEqual(
+      ["wrong", "blank", "lucky", "silent", "guessed"],
+    );
   });
 
   it("keeps an attempt to its own questions", () => {
@@ -508,5 +665,42 @@ describe("MockGrader.classAverage", () => {
     expect(MockGrader.classAverage([])).toBeNull();
     expect(MockGrader.classAverage([50, 70])).toBeNull();
     expect(MockGrader.classAverage([50, 70, 61.1])).toEqual({ percent: 60, students: 3 });
+  });
+});
+
+describe("PracticeProgress.build", () => {
+  const row = (attemptId: string, at: string, topic: string, chapter: string, correct: number, total: number) => ({
+    attemptId,
+    title: `Set ${attemptId}`,
+    at,
+    topic,
+    chapter,
+    correct,
+    total,
+  });
+
+  it("groups end-of-chapter marks by book then chapter, weakest first, with the change since the first set", () => {
+    const p = PracticeProgress.build([
+      row("s1", "2026-11-01T10:00:00Z", "Fixed Income", "Duration", 3, 10),
+      row("s2", "2026-11-05T10:00:00Z", "Ethics", "Standards", 9, 10),
+      row("s3", "2026-11-09T10:00:00Z", "fixed income ", "duration", 7, 10),
+      row("s3", "2026-11-09T10:00:00Z", "Fixed Income", "", 5, 10),
+    ])!;
+    expect(p).toMatchObject({ sets: 3, questions: 40, pct: 60, change: 30 });
+    expect(p.books.map((b) => [b.name, b.pct, b.chapters.map((c) => [c.name, c.pct, c.sets, c.last.pct])])).toEqual([
+      [
+        "Fixed Income",
+        50,
+        [
+          ["Duration", 50, 2, 70],
+          ["Other", 50, 1, 50],
+        ],
+      ],
+      ["Ethics", 90, [["Standards", 90, 1, 90]]],
+    ]);
+  });
+
+  it("is null with no sets", () => {
+    expect(PracticeProgress.build([])).toBeNull();
   });
 });

@@ -9,7 +9,15 @@ import { StudyGoalContract } from "@/domains/accountability/services/StudyGoalCo
 import { StudyProgress } from "@/domains/accountability/services/StudyProgress";
 import type { LogEntry } from "@/domains/accountability/types";
 import { CalComClient, type CalBookingDetail } from "@/domains/booking/server/CalComClient";
-import { ClassFeedSidebar, ClassTopics, ClassNewRow, ClassTodoRows, LatestMockRow, ProgressPanel, type FeedResult } from "@/domains/classroom/components/ClassroomViews";
+import {
+  ClassFeedSidebar,
+  ClassTopics,
+  ClassNewRow,
+  ClassTodoRows,
+  LatestMockRow,
+  ProgressPanel,
+  type FeedResult,
+} from "@/domains/classroom/components/ClassroomViews";
 import { ClassroomSync } from "@/domains/classroom/server/ClassroomSync";
 import { AgreementRepository } from "@/domains/invoices/server/AgreementRepository";
 import { ClientRepository } from "@/domains/invoices/server/ClientRepository";
@@ -19,6 +27,7 @@ import { PackageRepository } from "@/domains/packages/server/PackageRepository";
 import { BuildOwnSet, MockLobby, TopicDrill } from "@/domains/mocks/components/MockLobby";
 import { MockRepository } from "@/domains/mocks/server/MockRepository";
 import { MockProgress } from "@/domains/mocks/services/MockProgress";
+import { PracticeProgress } from "@/domains/mocks/services/PracticeProgress";
 
 import { ClassroomRepository } from "../server/ClassroomRepository";
 import { TermsRepository } from "@/domains/settings/server/TermsRepository";
@@ -88,7 +97,32 @@ async function studyData(student: Student) {
 async function portalData(student: Student) {
   const classrooms = ClassroomRepository.fromEnv();
   const invoices = InvoiceRepository.fromEnv();
-  const [courses, booked, plan, classes, own, entries, documents, client, agreements, log, requests, termsAccepted, offers, pkg, packages, mocks, attempts, marks, exam, bank, builder, moves, study] = await Promise.all([
+  const [
+    courses,
+    booked,
+    plan,
+    classes,
+    own,
+    entries,
+    documents,
+    client,
+    agreements,
+    log,
+    requests,
+    termsAccepted,
+    offers,
+    pkg,
+    packages,
+    mocks,
+    attempts,
+    marks,
+    chapterMarks,
+    exam,
+    bank,
+    builder,
+    moves,
+    study,
+  ] = await Promise.all([
     safely("courses", async () => (await StudentRepository.fromEnv()?.bookableCourses(student)) ?? student.courses),
     safely("sessions", async (): Promise<CalBookingDetail[]> => {
       const [booked, waiting] = await Promise.all([
@@ -114,6 +148,7 @@ async function portalData(student: Student) {
     safely("mock exams", async () => (await MockRepository.fromEnv()?.published(student.id)) ?? []),
     safely("mock attempts", async () => (await MockRepository.fromEnv()?.history(student.id)) ?? []),
     safely("mock marks", async () => (await MockRepository.fromEnv()?.topicMarks(student.id)) ?? []),
+    safely("chapter marks", async () => (await MockRepository.fromEnv()?.chapterMarks(student.id)) ?? []),
     safely("next exam", async () => (await StudyPlanRepository.fromEnv()?.nextExam(student.id)) ?? null),
     safely("bank topics", async () => [...new Set(((await MockRepository.fromEnv()?.topicLevels()) ?? []).map((t) => t.topic))]),
     safely("set builder", async () => (await MockRepository.fromEnv()?.builderOptions(student.id)) ?? null),
@@ -161,12 +196,35 @@ async function portalData(student: Student) {
     moves,
     // Unknown (database hiccup): no card and no tab rather than an empty record.
     progress: marks && MockProgress.build(marks),
+    // Unknown (database hiccup) or no end-of-chapter set yet: no practice section.
+    practice: chapterMarks && PracticeProgress.build(chapterMarks),
   };
 }
 
 /** The signed-in student's portal; `readOnly`: an admin viewing it as them (nothing can be booked, changed or marked seen). */
 export async function Portal({ student, readOnly = false }: { student: Student; readOnly?: boolean }) {
-  const { courses, sessions, past, addresses, plan, exam, bankTopics, classes, own, account, termsAccepted, offers, pkg, mocks, attempts, progress, builder, moves, study } = await portalData(student);
+  const {
+    courses,
+    sessions,
+    past,
+    addresses,
+    plan,
+    exam,
+    bankTopics,
+    classes,
+    own,
+    account,
+    termsAccepted,
+    offers,
+    pkg,
+    mocks,
+    attempts,
+    progress,
+    practice,
+    builder,
+    moves,
+    study,
+  } = await portalData(student);
   const hasClassroom = classes.length + own.length > 0;
   // Only approved course classes and the student's own: the same ones they can open.
   const links = [...classes.flatMap((c) => (c.url ? [{ title: c.title, url: c.url }] : [])), ...own.map((c) => ({ title: c.title, url: c.url }))];
@@ -207,124 +265,135 @@ export async function Portal({ student, readOnly = false }: { student: Student; 
   );
 
   return (
-      <StudentPortal
-        readOnly={readOnly}
-        me={{ name: student.name, email: student.email }}
-        notices={notices}
-        // In the Me menu under Hours & payments, not above every tab.
-        pkg={pkg && <PackageCard current={pkg.current} requested={pkg.requested} requestedAt={pkg.requestedAt} packages={pkg.packages} readOnly={readOnly} />}
-        badges={{
-          sessions: (sessions ?? []).filter((s) => s.status === "pending").length,
-          plan: (plan ?? []).filter((p) => StudyDays.overdue(p, today)).length,
-        }}
-        name={student.name.split(" ")[0]}
-        courses={courses}
-        lengths={siteConfig.studentBooking.lengths}
-        sessions={sessions}
-        past={past}
-        addresses={addresses}
-        plan={
-          <div className="grid min-w-0 grid-cols-1 gap-6">
-            {study && (
-              <StudyPanel
-                progress={study.progress}
-                options={study.options}
-                log={study.log}
-                entries={study.entries}
-                planItems={plan}
-                today={today}
-                showCountdown={exam === null}
-                canPractise={hasMocks}
-                readOnly={readOnly}
-              />
-            )}
-            <StudyPlanTimeline items={plan} programmes={student.courses} exam={exam}
-              goalExam={study?.progress?.goal.examOn ? { course: study.progress.goal.course, date: study.progress.goal.examOn } : null}
-              sessions={[...past, ...(sessions ?? [])]} attempts={attempts ?? []} bankTopics={bankTopics} openMocks={(mocks ?? []).map((m) => m.id)}
-              readOnly={readOnly}
-              details={study?.progress && <StudyDetails progress={study.progress} />}
-              streak={study?.progress?.streak.current}
-              logs={study ? dayLogs(study.entries) : undefined}
-            />
-          </div>
-        }
-        mocks={hasMocks ? <MockLobby mocks={mocks} history={attempts} readOnly={readOnly} /> : null}
-        progress={progress && progress.mocks.length > 0 ? <ProgressPanel progress={progress} /> : null}
-        drill={
-          attempts?.some((a) => a.status === "completed") || builder ? (
-            <>
-              {attempts?.some((a) => a.status === "completed") && <TopicDrill readOnly={readOnly} />}
-              {builder && <BuildOwnSet options={builder} readOnly={readOnly} />}
-            </>
-          ) : null
-        }
-        addCourse={
-          moves && (
-            <AddCoursePanel
-              addable={NextSteps.addable(moves)}
-              waiting={moves.pending.filter((p) => !p.retake && !moves.enrolled.includes(p.course))}
+    <StudentPortal
+      readOnly={readOnly}
+      me={{ name: student.name, email: student.email }}
+      notices={notices}
+      // In the Me menu under Hours & payments, not above every tab.
+      pkg={pkg && <PackageCard current={pkg.current} requested={pkg.requested} requestedAt={pkg.requestedAt} packages={pkg.packages} readOnly={readOnly} />}
+      badges={{
+        sessions: (sessions ?? []).filter((s) => s.status === "pending").length,
+        plan: (plan ?? []).filter((p) => StudyDays.overdue(p, today)).length,
+      }}
+      name={student.name.split(" ")[0]}
+      courses={courses}
+      lengths={siteConfig.studentBooking.lengths}
+      sessions={sessions}
+      past={past}
+      addresses={addresses}
+      plan={
+        <div className="grid min-w-0 grid-cols-1 gap-6">
+          {study && (
+            <StudyPanel
+              progress={study.progress}
+              options={study.options}
+              log={study.log}
+              entries={study.entries}
+              planItems={plan}
+              today={today}
+              showCountdown={exam === null}
+              canPractise={hasMocks}
               readOnly={readOnly}
             />
-          )
-        }
-        account={<AccountPanel account={account} offers={offers} readOnly={readOnly} />}
-        overview={
-          <PortalOverview
-            name={student.name.split(" ")[0]}
-            sessions={sessions}
-            plan={plan}
-            // No batch: count down to the exam date in their study goal.
-            exam={exam ?? (study?.progress?.goal.examOn ? { course: study.progress.goal.course, date: study.progress.goal.examOn, hideCountdown: study.progress.goal.hideCountdown } : null)}
-            studyRows={study && <StudyHomeRows progress={study.progress} />}
-            accountRow={<AccountSummaryRow account={account} />}
-            mockRow={progress && (progress.mocks.length > 0 || (mocks?.length ?? 0) > 0) ? <LatestMockRow progress={progress} /> : null}
-            classTodo={
-              synced && (
-                <Suspense fallback={null}>
-                  <ClassTodoRows result={feed} />
-                </Suspense>
-              )
-            }
-            classNew={
-              synced && (
-                <Suspense fallback={null}>
-                  <ClassNewRow result={feed} />
-                </Suspense>
-              )
-            }
+          )}
+          <StudyPlanTimeline
+            items={plan}
+            programmes={student.courses}
+            exam={exam}
+            goalExam={study?.progress?.goal.examOn ? { course: study.progress.goal.course, date: study.progress.goal.examOn } : null}
+            sessions={[...past, ...(sessions ?? [])]}
+            attempts={attempts ?? []}
+            bankTopics={bankTopics}
+            openMocks={(mocks ?? []).map((m) => m.id)}
+            readOnly={readOnly}
+            details={study?.progress && <StudyDetails progress={study.progress} />}
+            streak={study?.progress?.streak.current}
+            logs={study ? dayLogs(study.entries) : undefined}
           />
-        }
-        // No Classroom yet (e.g. a single session): no tab, nothing to explain.
-        classroom={
-          hasClassroom ? (
-            // Classrooms then everything by topic is the work; latest posts fold into a rail from tablets up (as Study plan).
-            synced ? (
-              <SidePanel
-                label="New in your class"
-                rail={
-                  <span aria-hidden className="grid justify-items-center gap-1 border-t border-line pt-3 text-[10px]">
-                    <Megaphone strokeWidth={1.75} className="size-5 text-quant" />
-                    New
-                  </span>
-                }
-                main={
-                  <div className="grid min-w-0 gap-6">
-                    <ClassroomPanel classes={classes} own={own} email={student.email} readOnly={readOnly} />
-                    <Suspense fallback={null}>
-                      <ClassTopics result={feed} />
-                    </Suspense>
-                  </div>
-                }
-              >
-                <Suspense fallback={loading("what's new in your class")}>
-                  <ClassFeedSidebar result={feed} />
-                </Suspense>
-              </SidePanel>
-            ) : (
-              <ClassroomPanel classes={classes} own={own} email={student.email} readOnly={readOnly} />
+        </div>
+      }
+      mocks={hasMocks ? <MockLobby mocks={mocks} history={attempts} readOnly={readOnly} /> : null}
+      progress={(progress && progress.mocks.length > 0) || practice ? <ProgressPanel progress={progress} practice={practice} /> : null}
+      drill={
+        attempts?.some((a) => a.status === "completed") || builder ? (
+          <>
+            {attempts?.some((a) => a.status === "completed") && <TopicDrill readOnly={readOnly} />}
+            {builder && <BuildOwnSet options={builder} readOnly={readOnly} />}
+          </>
+        ) : null
+      }
+      addCourse={
+        moves && (
+          <AddCoursePanel
+            addable={NextSteps.addable(moves)}
+            waiting={moves.pending.filter((p) => !p.retake && !moves.enrolled.includes(p.course))}
+            readOnly={readOnly}
+          />
+        )
+      }
+      account={<AccountPanel account={account} offers={offers} readOnly={readOnly} />}
+      overview={
+        <PortalOverview
+          name={student.name.split(" ")[0]}
+          sessions={sessions}
+          plan={plan}
+          // No batch: count down to the exam date in their study goal.
+          exam={
+            exam ??
+            (study?.progress?.goal.examOn
+              ? { course: study.progress.goal.course, date: study.progress.goal.examOn, hideCountdown: study.progress.goal.hideCountdown }
+              : null)
+          }
+          studyRows={study && <StudyHomeRows progress={study.progress} />}
+          accountRow={<AccountSummaryRow account={account} />}
+          mockRow={progress && (progress.mocks.length > 0 || (mocks?.length ?? 0) > 0) ? <LatestMockRow progress={progress} /> : null}
+          classTodo={
+            synced && (
+              <Suspense fallback={null}>
+                <ClassTodoRows result={feed} />
+              </Suspense>
             )
-          ) : null
-        }
-      />
+          }
+          classNew={
+            synced && (
+              <Suspense fallback={null}>
+                <ClassNewRow result={feed} />
+              </Suspense>
+            )
+          }
+        />
+      }
+      // No Classroom yet (e.g. a single session): no tab, nothing to explain.
+      classroom={
+        hasClassroom ? (
+          // Classrooms then everything by topic is the work; latest posts fold into a rail from tablets up (as Study plan).
+          synced ? (
+            <SidePanel
+              label="New in your class"
+              rail={
+                <span aria-hidden className="grid justify-items-center gap-1 border-t border-line pt-3 text-[10px]">
+                  <Megaphone strokeWidth={1.75} className="size-5 text-quant" />
+                  New
+                </span>
+              }
+              main={
+                <div className="grid min-w-0 gap-6">
+                  <ClassroomPanel classes={classes} own={own} email={student.email} readOnly={readOnly} />
+                  <Suspense fallback={null}>
+                    <ClassTopics result={feed} />
+                  </Suspense>
+                </div>
+              }
+            >
+              <Suspense fallback={loading("what's new in your class")}>
+                <ClassFeedSidebar result={feed} />
+              </Suspense>
+            </SidePanel>
+          ) : (
+            <ClassroomPanel classes={classes} own={own} email={student.email} readOnly={readOnly} />
+          )
+        ) : null
+      }
+    />
   );
 }

@@ -193,6 +193,12 @@ export interface TopicMark {
   total: number;
 }
 
+/** An end-of-chapter set's marks for one book and chapter in one attempt (Progress → End-of-chapter practice). */
+export interface ChapterMark extends TopicMark {
+  /** "" when the question has no chapter. */
+  chapter: string;
+}
+
 /** A question in the student's mistakes notebook: wrong at least once, not yet right twice in a row since. */
 export interface NotebookEntry {
   /** The newest copy the student met. */

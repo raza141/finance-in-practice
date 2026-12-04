@@ -1,6 +1,7 @@
 import { ChartLine, GraduationCap } from "lucide-react";
 
 import { siteConfig } from "@/core/config/site";
+import type { PracticeSummary } from "@/domains/mocks/services/PracticeProgress";
 import { HomeRow } from "@/domains/students/components/HomeRow";
 import { BUTTON, CLASSROOM_BUTTON } from "@/domains/students/components/buttons";
 import { TabButton } from "@/domains/students/components/StudentPortal";
@@ -200,10 +201,10 @@ function Chart({ scores, W, className }: { scores: Score[]; W: number; className
 
 const BOOK = "inline-flex h-9 items-center rounded-md bg-gold px-3.5 text-sm font-semibold text-canvas hover:bg-gold-bright";
 
-/** Progress tab (MockProgress, from the portal's own mocks): every mock, opening into its topics, each with a way to book a review; then each topic's trend. */
-export function ProgressPanel({ progress: p }: { progress: Progress }) {
-  const { last, average, best, count } = p.overall;
-  if (!last) {
+/** Progress tab: mocks (MockProgress), each opening into its books, then each book's trend; then end-of-chapter practice (PracticeProgress). */
+export function ProgressPanel({ progress, practice = null }: { progress: Progress | null; practice?: PracticeSummary | null }) {
+  const mocksPanel = progress && progress.overall.last ? <MockProgressPanel progress={progress} /> : null;
+  if (!mocksPanel && !practice) {
     return (
       <section className={CARD}>
         <h2 className="text-2xl font-normal italic">Your progress</h2>
@@ -211,11 +212,19 @@ export function ProgressPanel({ progress: p }: { progress: Progress }) {
       </section>
     );
   }
-  const stats: [string, string][] = [
-    ["Average", average === null ? "—" : `${average}%`],
-    ["Best", best === null ? "—" : `${best}%`],
-    ["Mocks taken", String(count)],
-  ];
+  return (
+    <div className="grid gap-6">
+      {mocksPanel}
+      {practice && <PracticePanel practice={practice} />}
+    </div>
+  );
+}
+
+const points = (n: number) => `${Math.abs(n)} pt${Math.abs(n) === 1 ? "" : "s"}`;
+
+function MockProgressPanel({ progress: p }: { progress: Progress }) {
+  const { last, average, best, count } = p.overall;
+  if (!last) return null;
   const low = last.pct < TARGET;
   return (
     <div className="grid gap-6">
@@ -223,21 +232,19 @@ export function ProgressPanel({ progress: p }: { progress: Progress }) {
         <h2 id="progress-heading" className="text-2xl font-normal italic">
           Your progress
         </h2>
-        {/* One headline number against the target, the rest as a quiet line beside it: not four equal boxes. */}
-        <div className="mt-5 flex flex-wrap items-end gap-x-10 gap-y-5">
-          <div>
-            <p className="text-sm text-muted">Latest mock</p>
-            <p className={`text-5xl font-semibold tabular-nums ${low ? "text-gold" : "text-ink"}`}>{last.pct}%</p>
-          </div>
-          <dl className="flex divide-x divide-line pb-1.5">
-            {stats.map(([k, v]) => (
-              <div key={k} className="px-5 first:pl-0">
-                <dt className="text-xs text-muted">{k}</dt>
-                <dd className="text-xl font-semibold tabular-nums text-ink">{v}</dd>
-              </div>
-            ))}
-          </dl>
-        </div>
+        {/* One headline number, its change and its window (Stripe), then the rest on one quiet line: not equal boxes. */}
+        <p className="mt-5 text-sm text-muted">Latest mock</p>
+        <p className="flex flex-wrap items-baseline gap-x-4 gap-y-1">
+          <span className={`text-5xl font-semibold tabular-nums ${low ? "text-gold" : "text-ink"}`}>{last.pct}%</span>
+          {p.change !== null && p.change !== 0 && (
+            <span className={`text-sm ${p.change < 0 ? "text-red-300" : "text-muted"}`}>
+              {p.change > 0 ? "Up" : "Down"} {points(p.change)} since your first mock
+            </span>
+          )}
+        </p>
+        <p className="mt-2 text-sm text-muted tabular-nums">
+          Average {average ?? "–"}% · best {best ?? "–"}% · {count} mock{count === 1 ? "" : "s"}
+        </p>
         <div className="relative mt-5 h-2 rounded-full bg-line/60" role="img" aria-label={`Latest ${last.pct}% against a target of ${TARGET}%`}>
           <div className={`h-full rounded-full ${low ? "bg-gold" : "bg-quant"}`} style={{ width: `${Math.min(last.pct, 100)}%` }} />
           <span aria-hidden className="absolute -top-1 h-4 w-0.5 rounded bg-ink" style={{ left: `${TARGET}%` }} />
@@ -329,6 +336,68 @@ export function ProgressPanel({ progress: p }: { progress: Progress }) {
       ))}
       </div>
     </div>
+  );
+}
+
+/** End-of-chapter practice: one headline (accuracy and its change), then each book with its chapters, weakest first. */
+function PracticePanel({ practice: p }: { practice: PracticeSummary }) {
+  return (
+    <section aria-labelledby="practice-heading" className={CARD}>
+      <h2 id="practice-heading" className="text-2xl font-normal italic">
+        End-of-chapter practice
+      </h2>
+      <p className="mt-5 text-sm text-muted">Accuracy</p>
+      <p className="flex flex-wrap items-baseline gap-x-4 gap-y-1">
+        <span className={`text-5xl font-semibold tabular-nums ${p.pct < TARGET ? "text-gold" : "text-ink"}`}>{p.pct}%</span>
+        {p.change !== null && p.change !== 0 && (
+          <span className={`text-sm ${p.change < 0 ? "text-red-300" : "text-muted"}`}>
+            {p.change > 0 ? "Up" : "Down"} {points(p.change)} since your first set
+          </span>
+        )}
+      </p>
+      <p className="mt-2 text-sm text-muted tabular-nums">
+        {p.sets} set{p.sets === 1 ? "" : "s"} · {p.questions} questions · target {TARGET}%
+      </p>
+      {/* Books weakest first; each opens into its chapters, weakest first, like a question bank's by-topic view. */}
+      <div className="mt-6 divide-y divide-line/60">
+        {p.books.map((b, i) => (
+          <details key={b.name} open={i === 0} className="group py-1">
+            <summary className="flex cursor-pointer items-center justify-between gap-3 py-2.5 text-sm">
+              <span className="min-w-0 text-ink">
+                <span aria-hidden className="mr-2 inline-block text-muted transition-transform group-open:rotate-90">›</span>
+                <span className="font-semibold">{b.name}</span>
+                <span className="text-muted tabular-nums"> · {b.questions} questions</span>
+              </span>
+              <span className={`shrink-0 font-semibold tabular-nums ${b.pct < TARGET ? "text-gold" : "text-quant"}`}>{b.pct}%</span>
+            </summary>
+            <ul className="grid gap-3 pt-1 pb-4 pl-5">
+              {b.chapters.map((c) => (
+                <li key={c.name} className="grid gap-1.5">
+                  <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-sm">
+                    <span className="min-w-0 text-ink">
+                      {c.name}
+                      <span className="text-muted tabular-nums">
+                        {" "}
+                        · {c.questions} questions{c.sets > 1 ? ` in ${c.sets} sets` : ""}
+                      </span>
+                    </span>
+                    <span className="flex items-center gap-3">
+                      <span className={`font-semibold tabular-nums ${c.pct < TARGET ? "text-gold" : "text-quant"}`}>{c.pct}%</span>
+                      <a href={c.last.link} className={BUTTON}>
+                        Review
+                      </a>
+                    </span>
+                  </div>
+                  <div className="h-2 overflow-hidden rounded-full bg-ink/5" role="img" aria-label={`${c.name}: ${c.pct}% against a target of ${TARGET}%`}>
+                    <div className={`h-full rounded-full ${c.pct < TARGET ? "bg-gold" : "bg-quant"}`} style={{ width: `${Math.min(c.pct, 100)}%` }} />
+                  </div>
+                </li>
+              ))}
+            </ul>
+          </details>
+        ))}
+      </div>
+    </section>
   );
 }
 
