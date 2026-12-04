@@ -339,12 +339,12 @@ function MockProgressPanel({ progress: p }: { progress: Progress }) {
   );
 }
 
-/** End-of-chapter practice: one headline (accuracy and its change), then each book with its chapters, weakest first. */
+/** Practice sets (end of chapter and topic): one headline (accuracy and its change), then each book with its chapters, weakest first. */
 function PracticePanel({ practice: p }: { practice: PracticeSummary }) {
   return (
     <section aria-labelledby="practice-heading" className={CARD}>
       <h2 id="practice-heading" className="text-2xl font-normal italic">
-        End-of-chapter practice
+        Practice sets
       </h2>
       <p className="mt-5 text-sm text-muted">Accuracy</p>
       <p className="flex flex-wrap items-baseline gap-x-4 gap-y-1">

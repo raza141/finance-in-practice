@@ -228,7 +228,7 @@ export function MockResults({
           <caption className="mb-2 text-left text-xs text-muted">By book</caption>
           <thead className="text-left text-xs text-muted">
             <tr>
-              <th className="py-2 font-normal">Topic</th>
+              <th className="py-2 font-normal">Book</th>
               <th className="py-2 text-right font-normal">Correct</th>
               <th className="py-2 text-right font-normal">Accuracy</th>
             </tr>

@@ -196,7 +196,7 @@ async function portalData(student: Student) {
     moves,
     // Unknown (database hiccup): no card and no tab rather than an empty record.
     progress: marks && MockProgress.build(marks),
-    // Unknown (database hiccup) or no end-of-chapter set yet: no practice section.
+    // Unknown (database hiccup) or no practice set yet: no practice section.
     practice: chapterMarks && PracticeProgress.build(chapterMarks),
   };
 }

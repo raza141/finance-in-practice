@@ -30,7 +30,7 @@ export interface PracticeSummary {
 }
 
 /**
- * End-of-chapter practice for the Progress tab, by book then chapter (Kaplan's question bank view, without the boxes).
+ * Practice sets (end of chapter and topic) for the Progress tab, by book then chapter (Kaplan's question bank view, without the boxes).
  * Books and chapters match ignoring case and spaces at the ends, as in MockProgress. Pure.
  */
 export class PracticeProgress {

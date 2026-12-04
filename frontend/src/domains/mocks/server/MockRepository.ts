@@ -764,7 +764,7 @@ export class MockRepository {
 
   /**
    * Every closed attempt's marks by topic, oldest first: what the portal's Progress tab is built from.
-   * End-of-chapter sets and mistakes retakes stay out, so practice and revision don't skew it.
+   * Practice sets (end of chapter, topic) and mistakes retakes stay out, so practice and revision don't skew it.
    */
   async topicMarks(clientId: string): Promise<TopicMark[]> {
     const rows = (await this.sql`
@@ -774,7 +774,7 @@ export class MockRepository {
       JOIN mock_items i ON i.mock_id = a.mock_id
       JOIN mock_questions q ON q.id = i.question_id
       LEFT JOIN mock_responses r ON r.attempt_id = a.id AND r.question_id = q.id
-      WHERE a.client_id = ${clientId} AND a.status = 'completed' AND e.mock_type <> 'chapter' AND a.question_ids IS NULL AND e.owner_client IS NULL
+      WHERE a.client_id = ${clientId} AND a.status = 'completed' AND e.mock_type NOT IN ('chapter', 'topic') AND a.question_ids IS NULL AND e.owner_client IS NULL
       GROUP BY a.id, e.title, a.submitted_at, q.topic
       ORDER BY a.submitted_at, a.id, min(i.number)
     `) as { id: string; title: string; submitted_at: Date; topic: string; total: number; correct: number }[];
@@ -782,7 +782,7 @@ export class MockRepository {
   }
 
   /**
-   * Every closed end-of-chapter set's marks by book and chapter, oldest first: the practice half of Progress.
+   * Every closed practice set's marks (end of chapter and topic, MockContract.isPractice) by book and chapter, oldest first: the practice half of Progress.
    * Mistakes retakes stay out, as in `topicMarks`.
    */
   async chapterMarks(clientId: string): Promise<ChapterMark[]> {
@@ -793,7 +793,7 @@ export class MockRepository {
       JOIN mock_items i ON i.mock_id = a.mock_id
       JOIN mock_questions q ON q.id = i.question_id
       LEFT JOIN mock_responses r ON r.attempt_id = a.id AND r.question_id = q.id
-      WHERE a.client_id = ${clientId} AND a.status = 'completed' AND e.mock_type = 'chapter' AND a.question_ids IS NULL
+      WHERE a.client_id = ${clientId} AND a.status = 'completed' AND e.mock_type IN ('chapter', 'topic') AND a.question_ids IS NULL
       GROUP BY a.id, e.title, a.submitted_at, q.topic, trim(q.chapter)
       ORDER BY a.submitted_at, a.id
     `) as { id: string; title: string; submitted_at: Date; topic: string; chapter: string; total: number; correct: number }[];
