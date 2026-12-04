@@ -1,0 +1,11 @@
+topic,students,answers,pct_correct,pct_blank,avg_seconds,median_student_pct,lowest_student_pct,highest_student_pct,students_below_65
+Portfolio Management,4,114,64.0,1.8,47,59,0,68,3
+Economics,4,114,67.5,0.9,40,64,33,70,2
+Financial Statement Analysis,4,251,67.3,1.2,49,66,50,72,1
+Corporate Issuers,4,93,73.1,0.0,61,68,50,100,2
+Fixed Income,4,190,68.4,1.6,44,68,0,90,1
+Equity,4,211,70.6,4.3,41,72,30,93,1
+Ethics,4,204,77.9,0.0,34,72,10,100,2
+Quantitative Methods,4,189,69.8,0.0,45,76,53,89,1
+Derivatives,3,103,72.8,0.0,57,77,59,80,1
+Alternative Investments,4,51,76.5,0.0,66,91,60,100,1
