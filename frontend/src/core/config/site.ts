@@ -93,6 +93,7 @@ export const siteConfig = {
     googlePlaceId: "ChIJ--c18FZgi4oRdVkg5AP2olc",
     linkedinUrl: "https://www.linkedin.com/company/financeinpractice",
     instagramUrl: "https://www.instagram.com/ask.fip/",
+    youtubeUrl: "https://www.youtube.com/@financeinpracticeuae",
     /** Click-to-chat number in international format, digits only (wa.me). */
     whatsapp: {
       number: "971588070565",
