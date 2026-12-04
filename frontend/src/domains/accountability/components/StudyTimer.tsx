@@ -126,11 +126,11 @@ export function StudyTimer({ storageKey, loggedToday, defaultTarget, today, star
         <div className="flex items-center gap-2 text-sm" role="group" aria-label="Session goal">
           <span className="text-muted">Goal</span>
           <button type="button" onClick={() => changeTarget(-C.STEP_MIN)} aria-label="15 minutes less" className={`${BUTTON} size-9 px-0`}>
-            <Minus aria-hidden className="size-4" />
+            <Minus aria-hidden strokeWidth={2.25} className="size-5 shrink-0" />
           </button>
           <span className="min-w-20 text-center tabular-nums text-ink">{C.span(target)}</span>
           <button type="button" onClick={() => changeTarget(C.STEP_MIN)} aria-label="15 minutes more" className={`${BUTTON} size-9 px-0`}>
-            <Plus aria-hidden className="size-4" />
+            <Plus aria-hidden strokeWidth={2.25} className="size-5 shrink-0" />
           </button>
         </div>
       </div>
@@ -179,7 +179,8 @@ export function StudyTimer({ storageKey, loggedToday, defaultTarget, today, star
             className={`absolute inset-y-0 transition-[width] duration-700 ease-out motion-reduce:transition-none ${reached ? "bg-emerald-400" : "bg-quant"}`}
             style={{ left: pct(loggedToday), width: pct(sessionMin) }}
           />
-          {doneMin < dayGoal && <span aria-hidden className="absolute inset-y-0 w-0.5 bg-ink" style={{ left: `calc(${pct(dayGoal)} - 2px)` }} />}
+          {/* The goal marker only matters once today passes it; before that the bar's end is the goal. */}
+          {doneMin > dayGoal && <span aria-hidden className="absolute inset-y-0 w-0.5 bg-ink" style={{ left: `calc(${pct(dayGoal)} - 1px)` }} />}
         </div>
         <p className="mt-2 flex flex-wrap justify-between gap-x-4 gap-y-1 text-sm tabular-nums">
           <span className="text-muted">
