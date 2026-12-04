@@ -1,7 +1,7 @@
 import { CalendarDays, ChartLine, Check, ChevronRight, Flag, GraduationCap, type LucideIcon, Maximize2, Minus, Pause, Plus, Square, X } from "lucide-react";
 
 /** Small drawings of the real screens, with sample numbers: decoration, so hidden from screen readers. */
-const SHOT = "min-h-52 overflow-hidden border-b border-line bg-canvas p-5 text-[13px] sm:text-sm";
+const SHOT = "flex min-h-52 flex-col justify-center overflow-hidden border-b border-line bg-canvas p-5 text-[13px] sm:text-sm";
 
 const PALETTE = Array.from({ length: 20 }, (_, i) => i + 1);
 const FLAGGED = new Set([4, 9]);
