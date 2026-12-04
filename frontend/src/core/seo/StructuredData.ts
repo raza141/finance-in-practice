@@ -27,7 +27,7 @@ export class StructuredData {
         name: siteConfig.name,
         url: siteConfig.url,
         logo: { "@type": "ImageObject", url: `${siteConfig.url}/brand/fip-logo.png` },
-        sameAs: [siteConfig.contact.googleProfileUrl, siteConfig.contact.linkedinUrl],
+        sameAs: [siteConfig.contact.googleProfileUrl, siteConfig.contact.linkedinUrl, siteConfig.contact.instagramUrl],
         description: siteConfig.description,
         slogan: siteConfig.tagline,
         areaServed: [
