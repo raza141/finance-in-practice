@@ -16,6 +16,8 @@ const nextConfig: NextConfig = {
       },
       // Short bio link for Instagram (@ask.fip); temporary so the target can change without browsers caching it.
       { source: "/ig", destination: "/?utm_source=instagram&utm_medium=bio", permanent: false },
+      // Same for YouTube (channel links, video descriptions, end screens).
+      { source: "/yt", destination: "/?utm_source=youtube&utm_medium=video", permanent: false },
     ];
   },
   // Baseline hardening. HSTS comes from Vercel. No full CSP yet: inline scripts and the 3D scenes would need nonces.
