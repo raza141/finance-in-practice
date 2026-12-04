@@ -19,7 +19,7 @@ export const revalidate = 3600;
 export const metadata: Metadata = {
   title: { absolute: "CFA®, FRM® & Budgeting Classes in Abu Dhabi | Finance in Practice" },
   description:
-    "1-on-1 CFA® Level I & II, FRM® Part I, university finance and personal finance & budgeting classes in Abu Dhabi or online across the UAE. From AED 100/hour. Free 30-min diagnostic.",
+    "1-on-1 CFA® Level I & II, FRM® Part I, university finance and personal finance & budgeting classes in Abu Dhabi or online across the UAE. From AED 125/hour. Free 30-min diagnostic.",
   alternates: { canonical: "/" },
 };
 

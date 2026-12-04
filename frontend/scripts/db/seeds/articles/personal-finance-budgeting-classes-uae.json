@@ -42,7 +42,7 @@
     "ogDescription": "",
     "ogImage": "",
     "title": "Personal Finance & Budgeting Classes in the UAE (1-on-1)",
-    "description": "1-on-1 budgeting and personal finance classes in Abu Dhabi or online: a UAE budget, emergency fund, gratuity and a first portfolio. AED 100/hour."
+    "description": "1-on-1 budgeting and personal finance classes in Abu Dhabi or online: a UAE budget, emergency fund, gratuity and a first portfolio. AED 125/hour."
   },
   "sources": [
     {
@@ -126,7 +126,7 @@
       "id": "steps",
       "type": "text",
       "role": "steps",
-      "text": "Sessions are 1-on-1, at home in Abu Dhabi or live online anywhere in the UAE, at AED 100 an hour. We start with a free 30-minute diagnostic. A typical order is one session for the budget, one for savings and gratuity, then as many as you need to build and test an investment plan.\n\nWe teach; we do not sell financial products or take commission. Details are on our [courses page](/courses#personal-finance)."
+      "text": "Sessions are 1-on-1, at home in Abu Dhabi or live online anywhere in the UAE, at AED 125 an hour. We start with a free 30-minute diagnostic. A typical order is one session for the budget, one for savings and gratuity, then as many as you need to build and test an investment plan.\n\nWe teach; we do not sell financial products or take commission. Details are on our [courses page](/courses#personal-finance)."
     },
     {
       "id": "h-limits",
@@ -150,7 +150,7 @@
         },
         {
           "q": "How much do personal finance classes cost?",
-          "a": "AED 100 an hour, starting with a free 30-minute diagnostic."
+          "a": "AED 125 an hour, starting with a free 30-minute diagnostic."
         },
         {
           "q": "Do I need a finance background?",

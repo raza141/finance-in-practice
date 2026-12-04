@@ -118,7 +118,7 @@
       "id": "example",
       "type": "text",
       "role": "example",
-      "text": "Omar (not his real name) is a risk analyst in Dubai sitting FRM Part I in May 2027. GARP suggests around 240 hours of study, and he has about six months.\n\nHe runs the checks on two options. Option A is a recorded course with a monthly live Q&A: it fails checks 1, 6 and 8. Option B is [1-on-1 FRM Part I coaching](/courses/frm-part-1) online from Abu Dhabi: it passes all eight, at AED 150 an hour.\n\nFinancial Markets and Products and Valuation and Risk Models carry 60% of the marks between them, so he spends his live hours there and does Foundations by himself. Ten hours of coaching on the two heavy books costs AED 1,500. If he wants a teacher every week, monthly coaching is 30 hours for AED 3,000 ([all prices](/pricing))."
+      "text": "Omar (not his real name) is a risk analyst in Dubai sitting FRM Part I in May 2027. GARP suggests around 240 hours of study, and he has about six months.\n\nHe runs the checks on two options. Option A is a recorded course with a monthly live Q&A: it fails checks 1, 6 and 8. Option B is [1-on-1 FRM Part I coaching](/courses/frm-part-1) online from Abu Dhabi: it passes all eight, at AED 150 an hour.\n\nFinancial Markets and Products and Valuation and Risk Models carry 60% of the marks between them, so he spends his live hours there and does Foundations by himself. Ten hours of coaching on the two heavy books costs AED 1,500. If he wants a teacher every week, monthly coaching is 24 hours for AED 3,000 ([all prices](/pricing))."
     },
     {
       "id": "pitfalls",
@@ -150,7 +150,7 @@
         },
         {
           "q": "How much does FRM Part I coaching cost?",
-          "a": "AED 150 an hour, or AED 3,000 a month for 30 hours (AED 100 an hour). GARP exam fees are separate."
+          "a": "AED 150 an hour, or AED 3,000 a month for 24 hours. GARP exam fees are separate."
         },
         {
           "q": "Does FRM Part I use item sets like CFA Level II?",

@@ -120,11 +120,6 @@
       "description": "One live hour on the topic, problem set or script you choose, at your home in Abu Dhabi or online."
     },
     {
-      "title": "Exam & assignment sprint",
-      "fee": "AED 950 / 10 hours",
-      "description": "Ten hours before a midterm, final or case submission: AED 95 an hour."
-    },
-    {
       "title": "Monthly mentorship",
       "fee": "AED 2,000 / month",
       "description": "20 hours a month for several modules or a dissertation, on a flexible schedule."
@@ -141,7 +136,7 @@
     },
     {
       "question": "What are the fees?",
-      "answer": "AED 125 an hour, AED 950 for a 10-hour exam or assignment sprint, or AED 2,000 a month for 20 hours. Every option starts with a free 30-minute diagnostic."
+      "answer": "AED 125 an hour, or AED 2,000 a month for 20 hours. Every option starts with a free 30-minute diagnostic."
     },
     {
       "question": "Are sessions in person or online?",

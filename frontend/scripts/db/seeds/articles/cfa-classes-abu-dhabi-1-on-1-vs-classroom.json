@@ -91,7 +91,7 @@
       "type": "table",
       "role": "concept",
       "caption": "The three formats side by side",
-      "csv": ",Group class,Self-study,1-on-1 coaching\nPace,Set by the class plan,Yours,Yours and adjusted each session\nSchedule,Fixed class times,Any time,Booked around your work\nFeedback on your mistakes,Shared with the class,None,Every session\nAccountability,Classmates and attendance,Only yourself,Booked sessions and tracked scores\nCost,One course fee,Study materials only,AED 150 an hour or AED 3000 for 30 hours\nSuits,Candidates who want a routine,Disciplined readers,Working candidates with weak topics to fix",
+      "csv": ",Group class,Self-study,1-on-1 coaching\nPace,Set by the class plan,Yours,Yours and adjusted each session\nSchedule,Fixed class times,Any time,Booked around your work\nFeedback on your mistakes,Shared with the class,None,Every session\nAccountability,Classmates and attendance,Only yourself,Booked sessions and tracked scores\nCost,One course fee,Study materials only,AED 150 an hour or AED 3000 a month for 24 hours\nSuits,Candidates who want a routine,Disciplined readers,Working candidates with weak topics to fix",
       "source": "Finance in Practice. Our prices are on /pricing."
     },
     {
@@ -116,7 +116,7 @@
       "id": "example",
       "type": "text",
       "role": "example",
-      "text": "Sara (not her real name) works in a bank in Abu Dhabi and sits Level I in August 2027. That gives her about nine months at 8 to 10 hours a week, which is enough for the 300 hours.\n\nHer first timed test: above 70% on Ethics and Quantitative Methods, under 50% on Financial Statement Analysis and Fixed Income. A group class would take her through all ten topics at the same pace. Instead she:\n\n- reads the curriculum on her own for the topics she already scores well on;\n- books 10 hours of 1-on-1 coaching on FSA and Fixed Income: 10 × AED 150 = **AED 1,500**;\n- takes one month of coaching before the exam for mock reviews: 30 hours for **AED 3,000**, which works out at AED 100 an hour.\n\nHer total coaching cost is AED 4,500 for 40 hours, all of it on topics where she was losing marks. If her first test had been under 50% on most topics, a full group course or [monthly coaching](/courses/cfa-level-i) from the start would have made more sense."
+      "text": "Sara (not her real name) works in a bank in Abu Dhabi and sits Level I in August 2027. That gives her about nine months at 8 to 10 hours a week, which is enough for the 300 hours.\n\nHer first timed test: above 70% on Ethics and Quantitative Methods, under 50% on Financial Statement Analysis and Fixed Income. A group class would take her through all ten topics at the same pace. Instead she:\n\n- reads the curriculum on her own for the topics she already scores well on;\n- books 10 hours of 1-on-1 coaching on FSA and Fixed Income: 10 × AED 150 = **AED 1,500**;\n- takes one month of coaching before the exam for mock reviews: 24 hours for **AED 3,000**.\n\nHer total coaching cost is AED 4,500 for 34 hours, all of it on topics where she was losing marks. If her first test had been under 50% on most topics, a full group course or [monthly coaching](/courses/cfa-level-i) from the start would have made more sense."
     },
     {
       "id": "pitfalls",
@@ -148,7 +148,7 @@
         },
         {
           "q": "How much does 1-on-1 CFA coaching cost?",
-          "a": "AED 150 an hour, or AED 3,000 a month for 30 hours, which is AED 100 an hour. CFA Institute exam and registration fees are separate and paid to CFA Institute."
+          "a": "AED 150 an hour, or AED 3,000 a month for 24 hours. CFA Institute exam and registration fees are separate and paid to CFA Institute."
         },
         {
           "q": "Do I still need the CFA Institute curriculum?",

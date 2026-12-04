@@ -131,7 +131,7 @@
       "id": "how",
       "type": "text",
       "role": "steps",
-      "text": "Sessions are 1-on-1, in person in Abu Dhabi or live online, at AED 125 an hour (AED 950 for 10 hours, or AED 2,000 a month for 20 hours). Bring your lecture slides, problem sets and past papers. We start from your syllabus, work the problems live with you explaining each step, and finish with timed exam practice.\n\nFor capstones and theses we help with the research question, the data and the method. The writing and the submitted work stay yours."
+      "text": "Sessions are 1-on-1, in person in Abu Dhabi or live online, at AED 125 an hour, or AED 2,000 a month for 20 hours. Bring your lecture slides, problem sets and past papers. We start from your syllabus, work the problems live with you explaining each step, and finish with timed exam practice.\n\nFor capstones and theses we help with the research question, the data and the method. The writing and the submitted work stay yours."
     },
     {
       "id": "h-example",
@@ -187,7 +187,7 @@
         },
         {
           "q": "How much does university finance tutoring cost?",
-          "a": "AED 125 an hour, AED 950 for 10 hours, or AED 2,000 a month for 20 hours. The first 30-minute diagnostic is free."
+          "a": "AED 125 an hour, or AED 2,000 a month for 20 hours. The first 30-minute diagnostic is free."
         },
         {
           "q": "Will you do my assignment or capstone?",

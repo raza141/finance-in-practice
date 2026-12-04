@@ -15,6 +15,7 @@ describe("CourseView with the university-finance seed", () => {
   it("renders all eight modules and the fallback options", () => {
     const html = renderToStaticMarkup(createElement(CourseView, { course, testimonials: [], packages: [], booking: null }));
     for (const m of course.modules) expect(html).toContain(m.title.replace(/&/g, "&amp;"));
-    expect(html).toContain("AED 950 / 10 hours");
+    expect(html).toContain("AED 2,000 / month");
+    expect(html).not.toContain("AED 950");
   });
 });

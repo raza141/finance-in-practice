@@ -16,7 +16,7 @@ export const revalidate = 3600;
 export const metadata: Metadata = {
   title: "Instructor-Led CFA® & FRM® Courses in Abu Dhabi & UAE",
   description:
-    "Instructor-led 1-on-1 CFA®, FRM®, university finance and personal finance classes in Abu Dhabi or online across the UAE. AED 100–150/hour. Free 30-min diagnostic.",
+    "Instructor-led 1-on-1 CFA®, FRM®, university finance and personal finance classes in Abu Dhabi or online across the UAE. AED 125–150/hour. Free 30-min diagnostic.",
   alternates: { canonical: "/courses" },
 };
 
