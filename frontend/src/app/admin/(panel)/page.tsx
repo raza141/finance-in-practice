@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 
 import { DashboardMetrics } from "@/domains/admin/services/DashboardMetrics";
-import { IncomeChart, NeedsYou, Panel, StatCard } from "@/domains/admin/components/DashboardCards";
+import { IncomeChart, MoneySummary, NeedsYou, Panel } from "@/domains/admin/components/DashboardCards";
 import { PageHeader, PRIMARY_ACTION, SECONDARY_ACTION } from "@/domains/admin/components/PageHeader";
 import { AdminAuth } from "@/domains/admin/server/AdminAuth";
 import { AdminInbox } from "@/domains/admin/server/AdminInbox";
@@ -116,6 +116,7 @@ export default async function AdminDashboardPage() {
     { count: inReview, text: "articles in review", href: "/admin/journal?show=review" },
   ];
   const monthName = new Date(`${today}T12:00:00Z`).toLocaleDateString("en-GB", { timeZone: "UTC", month: "long" });
+  const lastMonthName = new Date(Date.UTC(Number(today.slice(0, 4)), Number(today.slice(5, 7)) - 2, 15)).toLocaleDateString("en-GB", { timeZone: "UTC", month: "long" });
 
   return (
     <div className="max-w-6xl">
@@ -162,47 +163,27 @@ export default async function AdminDashboardPage() {
         )}
       </section>
 
-      <h2 className="mt-10 text-sm text-muted">Money and clients</h2>
-      <ul className="mt-2 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-        <li>
-          <StatCard
-            label={`Income · ${monthName}`}
-            value={amounts((c) => c.paidThisMonthMinor)}
-            tone="quant"
-            href="/admin/invoices"
-            sub={
-              change === null
-                ? `Last month: ${amounts((c) => c.paidLastMonthMinor)}`
-                : `${change >= 0 ? "▲" : "▼"} ${Math.abs(change)}% vs last month (${amounts((c) => c.paidLastMonthMinor)})`
-            }
-          />
-        </li>
-        <li>
-          <StatCard
-            label="Awaiting payment"
-            value={amounts((c) => c.pendingMinor)}
-            href="/admin/invoices"
-            sub={`${pendingCount} issued invoice${pendingCount === 1 ? "" : "s"} unpaid`}
-          />
-        </li>
-        <li>
-          <StatCard
-            label="Overdue"
-            value={amounts((c) => c.overdueMinor)}
-            tone={overdueCount > 0 ? "gold" : "ink"}
-            href="/admin/invoices"
-            sub={overdueCount > 0 ? `${overdueCount} past the due date: follow up` : "Nothing overdue"}
-          />
-        </li>
-        <li>
-          <StatCard
-            label="Expected monthly"
-            value={DashboardMetrics.amounts((people?.expectedMonthly ?? []).map((e) => ({ currency: e.currency, minor: e.totalMinor })))}
-            href="/admin/clients"
-            sub={`From ${people?.byPlan.month ?? 0} client${people?.byPlan.month === 1 ? "" : "s"} on monthly plans`}
-          />
-        </li>
-      </ul>
+      <div className="mt-10">
+        <MoneySummary
+          income={amounts((c) => c.paidThisMonthMinor)}
+          month={monthName}
+          change={change}
+          lastMonth={amounts((c) => c.paidLastMonthMinor)}
+          lastMonthName={lastMonthName}
+          items={[
+            ...(pendingCount > 0 ? [{ text: `${amounts((c) => c.pendingMinor)} awaiting payment (${pendingCount})`, href: "/admin/invoices" }] : []),
+            ...(overdueCount > 0 ? [{ text: `${amounts((c) => c.overdueMinor)} overdue (${overdueCount})`, href: "/admin/invoices", attention: true }] : []),
+            ...((people?.byPlan.month ?? 0) > 0
+              ? [
+                  {
+                    text: `${DashboardMetrics.amounts((people?.expectedMonthly ?? []).map((e) => ({ currency: e.currency, minor: e.totalMinor })))} a month from ${people?.byPlan.month} monthly plan${people?.byPlan.month === 1 ? "" : "s"}`,
+                    href: "/admin/clients",
+                  },
+                ]
+              : []),
+          ]}
+        />
+      </div>
 
       <div className="mt-3 grid gap-3 lg:grid-cols-3">
         <Panel title="Income, last 6 months" className="lg:col-span-2">

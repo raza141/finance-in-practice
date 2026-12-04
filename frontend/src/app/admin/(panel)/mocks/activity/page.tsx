@@ -55,6 +55,13 @@ export default async function MockActivityPage({ searchParams }: PageProps<"/adm
     access: expired.length + nobody.length,
   };
 
+  const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
+  const summary: { text: string; tab: string; attention?: boolean }[] = [
+    ...(unseen > 0 ? [{ text: plural(unseen, "new finished mock", "new finished mocks"), tab: "finished", attention: true }] : []),
+    ...(long.length > 0 ? [{ text: plural(long.length, "open over a day", "open over a day"), tab: "progress", attention: true }] : []),
+    ...(open.length > long.length ? [{ text: plural(open.length - long.length, "in progress", "in progress"), tab: "progress" }] : []),
+    ...(assigned.length > 0 ? [{ text: plural(assigned.length, "assigned, not started", "assigned, not started"), tab: "assigned" }] : []),
+  ];
   return (
     <div className="max-w-6xl">
       <PageHeader
@@ -70,12 +77,21 @@ export default async function MockActivityPage({ searchParams }: PageProps<"/adm
         }
       />
 
-      <ul className="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-        <Stat label="New finished" value={unseen} gold={unseen > 0} />
-        <Stat label="In progress" value={open.length} />
-        <Stat label="Open over a day" value={long.length} gold={long.length > 0} />
-        <Stat label="Assigned, not started" value={assigned.length} />
-      </ul>
+      {/* Only what isn't zero, as one line (PatternFly status counts); the tabs below carry every count. */}
+      <p className="mt-6 text-sm">
+        {summary.length === 0 ? (
+          <span className="text-muted">All caught up: nothing new, nothing open, nothing waiting to start.</span>
+        ) : (
+          summary.map((item, i) => (
+            <span key={item.text}>
+              {i > 0 && <span className="text-muted"> · </span>}
+              <Link href={`/admin/mocks/activity?tab=${item.tab}`} className={`tabular-nums hover:underline ${item.attention ? "text-gold" : "text-ink"}`}>
+                {item.text}
+              </Link>
+            </span>
+          ))
+        )}
+      </p>
 
       <nav aria-label="Activity" className="mt-8 flex flex-wrap gap-2 border-b border-line">
         {TABS.map(([t, label]) => (
@@ -216,15 +232,6 @@ function Assigned({ rows }: { rows: MockAssignment[] }) {
         </tr>
       ))}
     </Table>
-  );
-}
-
-function Stat({ label, value, gold = false }: { label: string; value: number; gold?: boolean }) {
-  return (
-    <li className={`rounded-xl border p-4 ${gold ? "border-gold/35 bg-gold/[0.06]" : "border-line bg-surface"}`}>
-      <span className="block text-xs text-muted">{label}</span>
-      <span className={`tabular-data mt-1 block text-2xl ${gold ? "text-gold" : ""}`}>{value}</span>
-    </li>
   );
 }
 

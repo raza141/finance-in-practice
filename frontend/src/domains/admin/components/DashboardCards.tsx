@@ -8,27 +8,57 @@ import type { ChartBar } from "../services/DashboardMetrics";
 
 const LABEL = "block text-xs font-medium text-muted";
 
-/** One headline figure; the whole card links to where it is managed. */
-export function StatCard({
-  label,
-  value,
-  sub,
-  href,
-  tone = "ink",
-}: {
-  label: string;
-  value: ReactNode;
-  sub?: ReactNode;
+/** One figure in the money line: shown only when it isn't zero (PatternFly: status counts list non-zero items only). */
+export interface MoneyItem {
+  text: string;
   href: string;
-  tone?: "ink" | "gold" | "quant";
+  /** Money that needs action (overdue): gold, as on the Needs-you row. */
+  attention?: boolean;
+}
+
+/**
+ * The month's money as one headline and one quiet line, not four equal boxes (docs/brand.md §7, "one headline number").
+ * Like Stripe's home: the figure, its change and the period it covers, then the rest.
+ */
+export function MoneySummary({
+  income,
+  month,
+  change,
+  lastMonth,
+  lastMonthName,
+  items,
+}: {
+  income: string;
+  month: string;
+  change: number | null;
+  lastMonth: string;
+  lastMonthName: string;
+  items: MoneyItem[];
 }) {
-  const color = { ink: "text-ink", gold: "text-gold", quant: "text-quant" }[tone];
+  const trend = change === null ? `${lastMonthName}: ${lastMonth}` : change === 0 ? `Same as ${lastMonthName} (${lastMonth})` : `${change > 0 ? "Up" : "Down"} ${Math.abs(change)}% on ${lastMonthName} (${lastMonth})`;
   return (
-    <Link href={href} className="block h-full rounded-xl border border-line bg-surface p-5 transition-colors hover:border-quant/50">
-      <span className={LABEL}>{label}</span>
-      <span className={`tabular-data mt-2 block text-2xl leading-tight ${color}`}>{value}</span>
-      {sub && <span className="mt-1.5 block text-xs text-muted">{sub}</span>}
-    </Link>
+    <section aria-labelledby="money-heading" className="rounded-xl border border-line bg-surface p-5 sm:p-6">
+      <h2 id="money-heading" className="text-sm text-muted">
+        Income in {month}
+      </h2>
+      <p className="mt-1 flex flex-wrap items-baseline gap-x-4 gap-y-1">
+        <Link href="/admin/invoices" className="tabular-data text-3xl leading-tight text-ink hover:text-quant">
+          {income}
+        </Link>
+        <span className={`text-sm ${change !== null && change < 0 ? "text-red-300" : "text-muted"}`}>{trend}</span>
+      </p>
+      {items.length > 0 && (
+        <ul className="mt-4 flex flex-wrap gap-x-5 gap-y-2 border-t border-line pt-4 text-sm">
+          {items.map((item) => (
+            <li key={item.text}>
+              <Link href={item.href} className={`tabular-nums hover:underline ${item.attention ? "text-gold" : "text-ink/90"}`}>
+                {item.text}
+              </Link>
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
   );
 }
 
