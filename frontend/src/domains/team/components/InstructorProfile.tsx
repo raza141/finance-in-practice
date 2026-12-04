@@ -1,6 +1,6 @@
 import Image from "next/image";
 
-import { LINKEDIN_GLYPH, LinkedInFollow } from "@/core/components/ui/LinkedInFollow";
+import { InstagramFollow, LINKEDIN_GLYPH, LinkedInFollow } from "@/core/components/ui/LinkedInFollow";
 
 import type { Instructor } from "../types";
 
@@ -107,6 +107,7 @@ export function InstructorProfile({ instructor, index, total }: InstructorProfil
               ),
             )}
             <LinkedInFollow />
+            <InstagramFollow className="self-center" />
           </div>
         </div>
       </div>

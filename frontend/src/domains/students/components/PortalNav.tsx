@@ -20,7 +20,7 @@ import Link from "next/link";
 
 import { Logo } from "@/core/components/layout/Logo";
 import { PaletteToggle } from "@/core/components/layout/PortalTheme";
-import { LINKEDIN_GLYPH } from "@/core/components/ui/LinkedInFollow";
+import { InstagramGlyph, LINKEDIN_GLYPH } from "@/core/components/ui/LinkedInFollow";
 import { siteConfig } from "@/core/config/site";
 
 import { signOutStudent } from "../actions/session";
@@ -317,6 +317,10 @@ export function PortalBar({
                 <path d={LINKEDIN_GLYPH} />
               </svg>
               Follow us on LinkedIn
+            </a>
+            <a href={siteConfig.contact.instagramUrl} target="_blank" rel="noreferrer" className={MENU_ITEM}>
+              <InstagramGlyph className="size-4 text-muted" />
+              Follow us on Instagram
             </a>
           </div>
           {!readOnly && (

@@ -1,7 +1,7 @@
 import Link from "next/link";
 
 import { CookieSettingsButton } from "@/core/components/layout/SiteAnalytics";
-import { LinkedInFollow } from "@/core/components/ui/LinkedInFollow";
+import { InstagramFollow, LinkedInFollow } from "@/core/components/ui/LinkedInFollow";
 import { siteConfig, type NavItem } from "@/core/config/site";
 
 import { Logo } from "./Logo";
@@ -43,7 +43,10 @@ export function Footer() {
           <div>
             <Logo height={40} />
             <p className="mt-4 text-sm leading-relaxed text-muted">Financial theory taught by a practitioner who builds the models.</p>
-            <LinkedInFollow variant="pill" className="mt-6" />
+            <div className="mt-6 flex flex-wrap gap-2">
+              <LinkedInFollow variant="pill" />
+              <InstagramFollow />
+            </div>
           </div>
 
           <nav aria-label="Footer" className="grid grid-cols-2 gap-x-10 gap-y-10 sm:grid-cols-3 lg:gap-x-20">

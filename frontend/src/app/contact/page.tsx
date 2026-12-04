@@ -3,7 +3,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 
 import { ButtonLink } from "@/core/components/ui/ButtonLink";
-import { LinkedInFollow } from "@/core/components/ui/LinkedInFollow";
+import { InstagramFollow, LinkedInFollow } from "@/core/components/ui/LinkedInFollow";
 import { siteConfig } from "@/core/config/site";
 
 export const metadata: Metadata = {
@@ -101,6 +101,7 @@ export default function ContactPage() {
               {siteConfig.navCta.label}
             </ButtonLink>
             <LinkedInFollow />
+            <InstagramFollow />
           </div>
         </div>
       </div>
