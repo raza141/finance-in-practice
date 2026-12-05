@@ -30,12 +30,12 @@ export default async function CoursesPage() {
   return (
     <>
       <header className="page-container pt-10 lg:pt-12">
-        <h1 className="max-w-3xl text-4xl leading-tight font-semibold sm:text-5xl">
+        <h1 className="text-4xl leading-tight font-semibold text-balance sm:text-5xl">
           CFA<sup className="text-[0.4em]">®</sup>, FRM
           <sup className="text-[0.4em]">®</sup> &amp; university finance courses, 1-on-1
         </h1>
         <p className="mt-4 max-w-2xl text-lg leading-relaxed text-muted">
-          In person in Abu Dhabi or live online across the UAE. Every course starts with a free 30-minute diagnostic.
+          In person in Abu Dhabi or live online across the UAE. Every course starts with a free <span className="whitespace-nowrap">30-minute</span> diagnostic.
         </p>
       </header>
 

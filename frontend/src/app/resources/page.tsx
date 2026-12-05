@@ -30,7 +30,7 @@ export default async function ResourcesPage() {
   return (
     <>
       <section className="page-container pt-10 pb-8 lg:pt-12">
-        <h1 className="max-w-3xl text-4xl leading-tight font-semibold sm:text-5xl">Study smarter for CFA® and FRM®</h1>
+        <h1 className="text-4xl leading-tight font-semibold text-balance sm:text-5xl">Study smarter for CFA® and FRM®</h1>
       </section>
 
       <section aria-label="Free downloads" className="page-container grid gap-6 pb-12">

@@ -3,6 +3,7 @@ import "katex/dist/katex.min.css";
 import Link from "next/link";
 
 import { ButtonLink } from "@/core/components/ui/ButtonLink";
+import { keepHyphenated } from "@/core/components/ui/KeepHyphenated";
 import { LinkedInFollow } from "@/core/components/ui/LinkedInFollow";
 import { siteConfig } from "@/core/config/site";
 
@@ -44,19 +45,6 @@ export interface ArticleViewProps {
 /** Reading column + rail; the header and body share it so their edges line up. */
 const COLUMNS =
   "grid gap-12 lg:grid-cols-[minmax(0,1fr)_20rem] xl:grid-cols-[minmax(0,1fr)_22rem] xl:gap-16 2xl:grid-cols-[minmax(0,72rem)_24rem] 2xl:gap-20 2xl:justify-between";
-
-/** Keeps hyphenated words ("1-on-1") on one line so headings never break after a hyphen. */
-function keepHyphenated(text: string) {
-  return text.split(/(\S*\w-\w\S*)/).map((part, i) =>
-    i % 2 ? (
-      <span key={i} className="whitespace-nowrap">
-        {part}
-      </span>
-    ) : (
-      part
-    ),
-  );
-}
 
 export async function ArticleView({ doc, authorName, datePublished, dateModified, related, url }: ArticleViewProps) {
   const cites: CitationIndex = new Map(doc.sources.map((s, i) => [s.id, i + 1]));

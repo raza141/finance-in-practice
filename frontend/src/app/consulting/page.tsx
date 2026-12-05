@@ -16,7 +16,7 @@ export default function ConsultingPage() {
   return (
     <>
       <section className="page-container pt-10 pb-8 lg:pt-12">
-        <h1 className="max-w-3xl text-4xl leading-tight font-semibold sm:text-5xl">
+        <h1 className="text-4xl leading-tight font-semibold text-balance sm:text-5xl">
           Personal tuition, built around your exam date or deadline
         </h1>
 

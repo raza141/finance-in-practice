@@ -22,7 +22,7 @@ export default async function AboutPage() {
     <>
       <JsonLd data={StructuredData.instructors(instructors)} />
       <section aria-labelledby="about-heading" className="page-container pt-10 lg:pt-12">
-        <h1 id="about-heading" className="max-w-3xl text-4xl leading-tight font-normal tracking-tight text-balance italic sm:text-5xl">
+        <h1 id="about-heading" className="text-4xl leading-tight font-normal tracking-tight text-balance italic sm:text-5xl">
           Learn finance from someone who builds the models
         </h1>
       </section>

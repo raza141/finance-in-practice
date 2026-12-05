@@ -1,5 +1,6 @@
 import Image from "next/image";
 
+import { keepHyphenated } from "@/core/components/ui/KeepHyphenated";
 import { InstagramFollow, LINKEDIN_GLYPH, LinkedInFollow } from "@/core/components/ui/LinkedInFollow";
 
 import type { Instructor } from "../types";
@@ -66,7 +67,7 @@ export function InstructorProfile({ instructor, index, total }: InstructorProfil
             </div>
             <div>
               <h3 className="text-sm font-semibold text-muted">Background</h3>
-              <p className="mt-3 text-sm leading-relaxed text-ink/90">{instructor.background}</p>
+              <p className="mt-3 text-sm leading-relaxed text-ink/90">{keepHyphenated(instructor.background)}</p>
             </div>
           </div>
 
@@ -88,14 +89,14 @@ export function InstructorProfile({ instructor, index, total }: InstructorProfil
                   target="_blank"
                   rel="noopener noreferrer"
                   aria-label={`${instructor.name} on LinkedIn`}
-                  className="group inline-flex items-center gap-3 rounded-xl bg-linkedin py-2.5 pr-5 pl-2.5 text-white shadow-[0_10px_34px_-12px_rgb(10_102_194/0.9)] transition hover:-translate-y-0.5 hover:bg-linkedin-dark focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-quant"
+                  className="group inline-flex h-12 items-center gap-3 rounded-btn bg-linkedin pr-5 pl-2 text-white shadow-[0_10px_34px_-12px_rgb(10_102_194/0.9)] transition hover:-translate-y-0.5 hover:bg-linkedin-dark focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-quant"
                 >
-                  <span className="grid h-9 w-9 place-items-center rounded-lg bg-white">
-                    <svg viewBox="0 0 24 24" width="20" height="20" className="fill-linkedin" aria-hidden>
+                  <span className="grid size-8 place-items-center rounded-md bg-white">
+                    <svg viewBox="0 0 24 24" width="18" height="18" className="fill-linkedin" aria-hidden>
                       <path d={LINKEDIN_GLYPH} />
                     </svg>
                   </span>
-                  <span className="text-sm font-semibold">Connect on LinkedIn</span>
+                  <span className="text-[15px] font-semibold whitespace-nowrap">Connect on LinkedIn</span>
                 </a>
               ) : (
                 <a key={link.href} href={link.href} target="_blank" rel="noreferrer" className="self-center text-sm text-quant underline decoration-ink/30 underline-offset-4 hover:decoration-current">
@@ -104,7 +105,7 @@ export function InstructorProfile({ instructor, index, total }: InstructorProfil
               ),
             )}
             <LinkedInFollow />
-            <InstagramFollow className="self-center" />
+            <InstagramFollow />
           </div>
         </div>
       </div>

@@ -76,7 +76,7 @@ export default async function JournalPage({ searchParams }: PageProps<"/journal"
   return (
     <>
       <section data-plain-page className="page-container pt-10 pb-8 lg:pt-12">
-        <h1 className="max-w-3xl text-4xl leading-tight font-semibold sm:text-5xl">Notes from the trading desk of theory</h1>
+        <h1 className="text-4xl leading-tight font-semibold text-balance sm:text-5xl">Notes from the trading desk of theory</h1>
         <p className="mt-5 max-w-2xl text-lg leading-relaxed text-muted">
           Worked explanations of exam topics, risk models, markets and the Python behind them. Every chart carries its source and date.
         </p>

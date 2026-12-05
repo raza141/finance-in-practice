@@ -15,56 +15,57 @@ export function InstagramGlyph({ className = "size-4" }: { className?: string })
   );
 }
 
-/** "Follow us on Instagram": a neutral outline pill that sits beside the LinkedIn one. */
+/** "Follow us on Instagram": a neutral outline button, the same height and radius as ButtonLink lg and the LinkedIn button. */
 export function InstagramFollow({ className = "" }: { className?: string }) {
   return (
     <a
       href={siteConfig.contact.instagramUrl}
       target="_blank"
       rel="noopener noreferrer"
-      className={`inline-flex items-center gap-2 rounded-full border border-line px-3 py-1.5 text-sm text-ink transition-colors hover:bg-ink/5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-quant ${className}`}
+      className={`inline-flex h-12 items-center gap-2 rounded-btn border border-line px-5 text-[15px] font-semibold whitespace-nowrap text-ink transition-colors hover:bg-ink/5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-quant ${className}`}
     >
-      <InstagramGlyph className="size-[15px]" />
+      <InstagramGlyph className="size-5" />
       Follow us on Instagram
     </a>
   );
 }
 
 /**
- * "Follow Finance in Practice" on the company LinkedIn page. `button`: the
- * blue LinkedIn card (same look as an instructor's Connect button); `pill`: a
- * compact outline link for footers and secondary spots.
+ * "Follow Finance in Practice" on the company LinkedIn page: the blue LinkedIn
+ * button, the same height as ButtonLink lg and the instructor's Connect button.
  */
-export function LinkedInFollow({ variant = "button", className = "" }: { variant?: "button" | "pill"; className?: string }) {
+export function LinkedInFollow({ className = "" }: { className?: string }) {
   const href = siteConfig.contact.linkedinUrl;
-  if (variant === "pill") {
-    return (
-      <a
-        href={href}
-        target="_blank"
-        rel="noopener noreferrer"
-        className={`inline-flex items-center gap-2 rounded-full border border-linkedin/60 bg-linkedin/10 px-3 py-1.5 text-sm text-ink transition-colors hover:bg-linkedin/25 ${className}`}
-      >
-        <svg viewBox="0 0 24 24" width="15" height="15" fill="#0A66C2" aria-hidden className="rounded-[3px] bg-white">
-          <path d={LINKEDIN_GLYPH} />
-        </svg>
-        Follow us on LinkedIn
-      </a>
-    );
-  }
   return (
     <a
       href={href}
       target="_blank"
       rel="noopener noreferrer"
-      className={`group inline-flex items-center gap-3 rounded-xl bg-linkedin py-2.5 pr-5 pl-2.5 text-white shadow-[0_10px_34px_-12px_rgb(10_102_194/0.9)] transition hover:-translate-y-0.5 hover:bg-linkedin-dark focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-quant ${className}`}
+      className={`group inline-flex h-12 items-center gap-3 rounded-btn bg-linkedin pr-5 pl-2 text-white shadow-[0_10px_34px_-12px_rgb(10_102_194/0.9)] transition hover:-translate-y-0.5 hover:bg-linkedin-dark focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-quant ${className}`}
     >
-      <span className="grid h-9 w-9 place-items-center rounded-lg bg-white">
-        <svg viewBox="0 0 24 24" width="20" height="20" fill="#0A66C2" aria-hidden>
+      <span className="grid size-8 place-items-center rounded-md bg-white">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="#0A66C2" aria-hidden>
           <path d={LINKEDIN_GLYPH} />
         </svg>
       </span>
-      <span className="text-sm font-semibold">Follow {siteConfig.name}</span>
+      <span className="text-[15px] font-semibold whitespace-nowrap">Follow {siteConfig.name}</span>
     </a>
+  );
+}
+
+/** Footer: LinkedIn and Instagram as two logo buttons side by side (brand logos keep their marks; each has an aria-label). */
+export function SocialIcons({ className = "" }: { className?: string }) {
+  const link = "grid size-11 place-items-center rounded-btn border border-line text-muted transition-colors hover:bg-ink/5 hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-quant";
+  return (
+    <div className={`flex gap-2 ${className}`}>
+      <a href={siteConfig.contact.linkedinUrl} target="_blank" rel="noopener noreferrer" aria-label={`${siteConfig.name} on LinkedIn`} className={link}>
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden>
+          <path d={LINKEDIN_GLYPH} />
+        </svg>
+      </a>
+      <a href={siteConfig.contact.instagramUrl} target="_blank" rel="noopener noreferrer" aria-label={`${siteConfig.name} on Instagram`} className={link}>
+        <InstagramGlyph className="size-5" />
+      </a>
+    </div>
   );
 }

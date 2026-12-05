@@ -97,7 +97,7 @@ Keep the raised bevel, the glow and the tilt: they are part of the brand. No arr
 
 - **One set: Lucide** (24px, 1.5–2px round stroke, outline). It's what Notion, Linear, Vercel and shadcn use, so the shapes are already familiar.
 - No emoji as icons in UI (the brand test checks).
-- An icon always sits next to a label, except the avatar, close and slider arrow (‹ ›) buttons, which carry an `aria-label`.
+- An icon always sits next to a label, except the avatar, close and slider arrow (‹ ›) buttons and the footer's LinkedIn and Instagram logos (`SocialIcons`), which carry an `aria-label`.
 - Same meaning, same icon, everywhere:
 
 | Meaning | Icon |

@@ -53,7 +53,7 @@ export default function ContactPage() {
     <section aria-labelledby="contact-heading">
       <div className="page-container pt-10 pb-12 lg:pt-12 lg:pb-16">
         <div>
-          <h1 id="contact-heading" className="max-w-2xl text-5xl leading-[1.05] font-normal tracking-tight italic sm:text-6xl">
+          <h1 id="contact-heading" className="text-5xl leading-[1.05] font-normal tracking-tight text-balance italic sm:text-6xl">
             Let&rsquo;s talk about where you want to be
           </h1>
 
@@ -93,11 +93,11 @@ export default function ContactPage() {
             </li>
           </ul>
           <div className="mt-8 flex flex-wrap items-center gap-4">
-            <ButtonLink href={siteConfig.navCta.href} size="lg">
+            <ButtonLink href={siteConfig.navCta.href} size="lg" className="w-full sm:w-auto">
               {siteConfig.navCta.label}
             </ButtonLink>
-            <LinkedInFollow />
-            <InstagramFollow />
+            <LinkedInFollow className="w-full justify-center sm:w-auto" />
+            <InstagramFollow className="w-full justify-center sm:w-auto" />
           </div>
         </div>
       </div>
