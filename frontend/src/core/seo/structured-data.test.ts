@@ -55,6 +55,13 @@ describe("StructuredData", () => {
     expect(byType(site, "WebSite").publisher).toEqual({ "@id": StructuredData.ORG_ID });
   });
 
+  it("gives an own-CSV Dataset a typed Organization creator (Search Console rejects a bare @id)", () => {
+    const base = JournalFramework.newDocument("Explainer", "rent-data");
+    const src = { id: "rent", title: "Rent data", publisher: "FIP", url: "https://financeinpractice.me/data/rent.csv", accessedAt: "2026-12-01", citation: "" };
+    const data = StructuredData.article({ id: "a2", doc: { ...base, sources: [src] }, authorName: "A", datePublished: "2026-12-01T00:00:00.000Z", dateModified: "2026-12-01T00:00:00.000Z" } as PublishedArticle);
+    expect(byType(data, "Dataset").creator).toMatchObject({ "@type": "Organization", "@id": StructuredData.ORG_ID, name: expect.any(String) });
+  });
+
   it("marks up a journal article from its visible fields, with real dates and author", () => {
     const doc = { ...JournalFramework.newDocument("Explainer", "three-ways-to-compute-var"), title: "Three ways to compute VaR", excerpt: "Summary.", tags: ["Risk", "FRM"] };
     const article: PublishedArticle = {

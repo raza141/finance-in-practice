@@ -89,7 +89,8 @@ export class StructuredData {
         name: s.title,
         description: doc.excerpt,
         url,
-        creator: { "@id": StructuredData.ORG_ID },
+        // Dataset needs a typed creator; a bare @id to the layout's org node fails Search Console's Dataset check.
+        creator: { "@type": "Organization", "@id": StructuredData.ORG_ID, name: siteConfig.name, url: siteConfig.url },
         license: "https://creativecommons.org/licenses/by/4.0/",
         isAccessibleForFree: true,
         dateModified: article.dateModified,
