@@ -35,7 +35,7 @@ export function InstagramFollow({ className = "" }: { className?: string }) {
  * blue LinkedIn card (same look as an instructor's Connect button); `pill`: a
  * compact outline link for footers and secondary spots.
  */
-export function LinkedInFollow({ variant = "button", note = "Exam tips, articles and new courses", className = "" }: { variant?: "button" | "pill"; note?: string; className?: string }) {
+export function LinkedInFollow({ variant = "button", className = "" }: { variant?: "button" | "pill"; className?: string }) {
   const href = siteConfig.contact.linkedinUrl;
   if (variant === "pill") {
     return (
@@ -64,10 +64,7 @@ export function LinkedInFollow({ variant = "button", note = "Exam tips, articles
           <path d={LINKEDIN_GLYPH} />
         </svg>
       </span>
-      <span className="flex flex-col leading-tight">
-        <span className="text-sm font-semibold">Follow {siteConfig.name}</span>
-        <span className="text-xs text-white/75">{note}</span>
-      </span>
+      <span className="text-sm font-semibold">Follow {siteConfig.name}</span>
     </a>
   );
 }

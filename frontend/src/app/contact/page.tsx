@@ -19,7 +19,6 @@ export default function ContactPage() {
     label: string;
     icon: LucideIcon;
     value: string;
-    note?: string;
     href: string;
     external: boolean;
   }[] = [
@@ -27,7 +26,6 @@ export default function ContactPage() {
       label: "WhatsApp",
       icon: MessageCircle,
       value: whatsapp.display,
-      note: whatsapp.owner,
       href: `https://wa.me/${whatsapp.number}?text=${encodeURIComponent(whatsapp.greeting)}`,
       external: true,
     },
@@ -77,7 +75,6 @@ export default function ContactPage() {
                   <span className="min-w-0 flex-1">
                     <span className="block text-xs text-muted">{channel.label}</span>
                     <span className="block truncate text-ink">{channel.value}</span>
-                    {channel.note && <span className="block text-xs text-muted">{channel.note}</span>}
                   </span>
                   <ChevronRight aria-hidden className="size-4 shrink-0 text-muted transition-transform group-hover:translate-x-0.5" />
                 </Link>
@@ -92,7 +89,6 @@ export default function ContactPage() {
                 <span className="block text-ink">
                   {siteConfig.delivery.onsiteCity} · {siteConfig.delivery.onsiteArea}
                 </span>
-                <span className="block text-xs text-muted">At your home, or live online across the UAE</span>
               </span>
             </li>
           </ul>

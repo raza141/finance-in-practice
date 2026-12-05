@@ -19,13 +19,12 @@ interface Choice {
   course: string;
   slug: string;
   label: string;
-  hint: string;
   group: CourseGroup;
 }
 
 const SUBJECTS: readonly Choice[] = [
-  { key: "university", course: OTHER, slug: "university", label: "University subject", hint: "Hourly or monthly", group: "university" },
-  { key: "other", course: OTHER, slug: "other", label: "Something else", hint: "A custom plan", group: "other" },
+  { key: "university", course: OTHER, slug: "university", label: "University subject", group: "university" },
+  { key: "other", course: OTHER, slug: "other", label: "Something else", group: "other" },
 ];
 
 /** One line of the summary: label, dotted leader, value. */
@@ -75,7 +74,6 @@ export function PackagePicker({
       course: c.title,
       slug: c.slug,
       label: c.title,
-      hint: { exam: "Exam preparation", university: "Coursework & dissertations" }[PackageTable.groupOf(c) as string] ?? c.category,
       group: PackageTable.groupOf(c),
     })),
     ...SUBJECTS,
@@ -158,7 +156,6 @@ export function PackagePicker({
                 }`}
               >
                 <span className="text-sm font-semibold text-balance">{c.label}</span>
-                <span className={`text-xs ${on ? "text-quant/80" : "text-muted"}`}>{c.hint}</span>
               </button>
             );
           })}
@@ -265,7 +262,7 @@ export function PackagePicker({
           className="grid scroll-mt-24 overflow-hidden rounded-3xl border border-white/10 bg-canvas/60 md:grid-cols-[minmax(0,22rem)_1fr]"
         >
           <div className="grid content-start gap-6 border-b border-white/10 p-6 sm:p-8 md:border-r md:border-b-0">
-            <h2 id="checkout-heading" className="text-2xl font-normal italic">
+            <h2 id="checkout-heading" className="text-2xl font-normal">
               Your choice
             </h2>
             <dl className="grid gap-3">

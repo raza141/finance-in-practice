@@ -41,7 +41,7 @@ export function StudyPortalSection() {
                 {card.shot}
               </div>
               <div>
-                <h3 className="font-serif text-2xl font-normal italic sm:text-3xl">{card.title}</h3>
+                <h3 className="font-serif text-2xl font-normal sm:text-3xl">{card.title}</h3>
                 <ul className="mt-5 grid gap-3 text-muted">
                   {card.points.map((p) => (
                     <li key={p} className="flex gap-3">

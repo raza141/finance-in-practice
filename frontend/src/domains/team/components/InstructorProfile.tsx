@@ -41,7 +41,7 @@ export function InstructorProfile({ instructor, index, total }: InstructorProfil
               />
             ) : (
               <div className="grid h-full place-items-center">
-                <span className="font-serif text-7xl font-normal text-muted italic">{initials(instructor.name)}</span>
+                <span className="font-serif text-7xl font-normal text-muted">{initials(instructor.name)}</span>
               </div>
             )}
           </div>
@@ -49,7 +49,7 @@ export function InstructorProfile({ instructor, index, total }: InstructorProfil
 
         <div className="rounded-3xl border border-line bg-surface p-6 sm:p-8">
           {total > 1 && <p className="mb-4 text-sm text-muted">Instructor {counter}</p>}
-          <h2 id={headingId} className="text-4xl leading-[1.05] font-normal tracking-tight italic sm:text-6xl">
+          <h2 id={headingId} className="text-4xl leading-[1.05] font-normal tracking-tight sm:text-6xl">
             {instructor.name}
           </h2>
           <p className="mt-3 text-base text-muted">{instructor.role}</p>
@@ -95,10 +95,7 @@ export function InstructorProfile({ instructor, index, total }: InstructorProfil
                       <path d={LINKEDIN_GLYPH} />
                     </svg>
                   </span>
-                  <span className="flex flex-col leading-tight">
-                    <span className="text-sm font-semibold">Connect on LinkedIn</span>
-                    <span className="text-xs text-white/75">{link.href.replace(/^https:\/\/(www\.)?/, "").replace(/\/$/, "")}</span>
-                  </span>
+                  <span className="text-sm font-semibold">Connect on LinkedIn</span>
                 </a>
               ) : (
                 <a key={link.href} href={link.href} target="_blank" rel="noreferrer" className="self-center text-sm text-quant underline decoration-ink/30 underline-offset-4 hover:decoration-current">

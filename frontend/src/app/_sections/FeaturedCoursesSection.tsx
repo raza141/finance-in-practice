@@ -37,7 +37,7 @@ export async function FeaturedCoursesSection() {
   const courses = await examCourses();
   return (
     <section aria-labelledby="featured-heading" className="page-container py-12 lg:py-16">
-      <SectionHeading id="featured-heading" title="Pick your exam or degree track. We'll get you through it." />
+      <SectionHeading id="featured-heading" title="Pick your exam or degree track" />
 
       <ul className="mt-8 grid gap-6 md:grid-cols-2">
         {courses.map((course) => {

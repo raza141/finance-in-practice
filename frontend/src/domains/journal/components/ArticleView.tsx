@@ -385,7 +385,7 @@ export async function ArticleView({ doc, authorName, datePublished, dateModified
           {/* Readers who aren't ready to book can still follow for the next article. */}
           <div className="mt-6 space-y-4 rounded-xl border border-linkedin/40 bg-linkedin/10 p-5">
             <p className="text-sm text-ink/90">New articles and exam tips, on LinkedIn.</p>
-            <LinkedInFollow note="Get the next article in your feed" className="w-full" />
+            <LinkedInFollow className="w-full" />
           </div>
         </aside>
       </div>

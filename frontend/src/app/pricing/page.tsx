@@ -28,7 +28,7 @@ export default async function PricingPage({ searchParams }: PageProps<"/pricing"
   const query = await searchParams;
   const { courses, packages } = (await safely("pricing", load)) ?? { courses: [], packages: [] };
   const slug = typeof query.course === "string" ? query.course : "";
-  const key = slug === "other" || slug === "university" ? slug : (courses.find((c) => c.slug === slug)?.title ?? "");
+  const key = slug === "other" || slug === "university" ? slug : (courses.find((c) => c.slug === slug) ?? courses.find((c) => c.title === "CFA Level I"))?.title ?? "";
 
   return (
     <div className="page-container pt-10 pb-16 lg:pt-12 lg:pb-24">

@@ -29,7 +29,7 @@ export async function AboutTeaserSection() {
             />
           ) : (
             <div className="grid h-full place-items-center">
-              <span className="font-serif text-7xl font-normal text-muted italic">{initials}</span>
+              <span className="font-serif text-7xl font-normal text-muted">{initials}</span>
             </div>
           )}
         </div>

@@ -139,10 +139,7 @@ export function Navbar() {
             <span className="grid h-9 w-9 place-items-center rounded-md [corner-shape:squircle] bg-surface-raised text-quant transition-colors group-hover:bg-quant group-hover:text-canvas">
               <LockKeyhole aria-hidden strokeWidth={1.75} className="size-4" />
             </span>
-            <span className="flex flex-col leading-tight">
-              <span className="text-[13px] font-semibold text-ink">Student portal</span>
-              <span className="text-[11px] text-muted">Sign in</span>
-            </span>
+            <span className="text-sm font-semibold text-ink">Student portal</span>
           </Link>
           <MobileNav />
         </div>
