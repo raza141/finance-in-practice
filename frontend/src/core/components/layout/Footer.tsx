@@ -25,7 +25,7 @@ const groups = siteConfig.footerGroups.map((g) =>
         links: [
           g.links[0],
           {
-            label: `WhatsApp ${whatsapp.display}`,
+            label: `WhatsApp ${whatsapp.display.replaceAll(" ", "\u00a0")}`, // the number never splits across lines
             href: `https://wa.me/${whatsapp.number}`,
           },
           ...g.links.slice(1),

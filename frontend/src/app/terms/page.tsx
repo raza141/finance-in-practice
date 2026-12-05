@@ -144,7 +144,7 @@ export default async function TermsPage() {
       heading: "Contact and changes",
       body: (
         <p>
-          Questions about these terms? WhatsApp <a href={`https://wa.me/${whatsapp.number}`}>{whatsapp.display}</a>. We may update these
+          Questions about these terms? WhatsApp <a href={`https://wa.me/${whatsapp.number}`} className="whitespace-nowrap">{whatsapp.display}</a>. We may update these
           terms; the version on this page, with the date at the top, is the one that applies to new bookings.
         </p>
       ),

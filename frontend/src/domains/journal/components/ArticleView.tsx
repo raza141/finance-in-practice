@@ -118,8 +118,8 @@ export async function ArticleView({ doc, authorName, datePublished, dateModified
         );
       case "formula":
         return (
-          <figure key={block.id} className="my-8 rounded-xl border border-line bg-surface/50 px-5 py-4">
-            <div className="overflow-x-auto py-2 text-lg" dangerouslySetInnerHTML={{ __html: texToHtml(block.tex, true) }} />
+          <figure key={block.id} className="my-8 rounded-xl border border-line bg-surface/50 px-4 py-4 sm:px-5">
+            <div className="overflow-x-auto py-2 text-xs sm:text-lg" dangerouslySetInnerHTML={{ __html: texToHtml(block.tex, true) }} />
             {block.explanation && (
               <figcaption>
                 <RichText text={block.explanation} cites={cites} className="mt-2 border-t border-line pt-3 text-sm text-muted" />
@@ -214,7 +214,7 @@ export async function ArticleView({ doc, authorName, datePublished, dateModified
                 .filter((i) => i.q && i.a)
                 .map((item, i) => (
                   <details key={i} className="group py-4">
-                    <summary className="cursor-pointer font-semibold text-ink marker:text-quant">{item.q}</summary>
+                    <summary className="cursor-pointer pl-5 -indent-5 font-semibold text-ink marker:text-quant">{item.q}</summary>
                     <RichText text={item.a} cites={cites} className="mt-3 text-ink/85" />
                   </details>
                 ))}

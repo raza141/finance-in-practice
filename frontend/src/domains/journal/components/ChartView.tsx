@@ -138,8 +138,8 @@ export function ChartView({ block }: { block: ChartBlock }) {
             </g>
           ))}
           {chart.x.map((label, i) =>
-            // Every nth label, always the last, and none crowding the last.
-            (i % labelEvery === 0 && n - 1 - i >= labelEvery / 2) || i === n - 1 ? (
+            // Every nth label, always the last, and none within a full step of it (the last is end-anchored, so it reaches a whole label leftwards).
+            (i % labelEvery === 0 && n - 1 - i >= labelEvery) || i === n - 1 ? (
               <text
                 key={i}
                 x={g.xOf(i)}

@@ -1,4 +1,5 @@
 import { Check, ChevronRight } from "lucide-react";
+import { keepHyphenated } from "@/core/components/ui/KeepHyphenated";
 import Link from "next/link";
 
 import { ButtonLink } from "@/core/components/ui/ButtonLink";
@@ -77,7 +78,7 @@ export async function FeaturedCoursesSection() {
                     {savers.map((line) => (
                       <li key={line} className="flex gap-2.5">
                         <Check aria-hidden className="mt-0.5 size-4 shrink-0 text-quant" />
-                        {line}
+                        <span>{keepHyphenated(line)}</span>
                       </li>
                     ))}
                   </ul>
@@ -91,7 +92,7 @@ export async function FeaturedCoursesSection() {
                     {university && <> · AED 2,000 / month</>}
                   </p>
                 ) : null}
-                <ButtonLink href={`/courses/${course.slug}`} variant="secondary">
+                <ButtonLink href={`/courses/${course.slug}`} variant="secondary" className="ml-auto">
                   Learn more
                 </ButtonLink>
               </div>

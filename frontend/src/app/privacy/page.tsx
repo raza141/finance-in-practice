@@ -16,7 +16,7 @@ export default function PrivacyPage() {
   const { email, whatsapp } = siteConfig.contact;
   const reach = (
     <>
-      WhatsApp <a href={`https://wa.me/${whatsapp.number}`}>{whatsapp.display}</a>
+      WhatsApp <a href={`https://wa.me/${whatsapp.number}`} className="whitespace-nowrap">{whatsapp.display}</a>
       {email && (
         <>
           {" "}

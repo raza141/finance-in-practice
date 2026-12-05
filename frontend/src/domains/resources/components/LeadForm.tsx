@@ -70,7 +70,7 @@ export function LeadForm({ resource, source }: { resource: FreeResource; source:
           autoComplete="email"
           inputMode="email"
           placeholder="you@email.com"
-          className="h-12 min-w-0 flex-1 rounded-md border border-line bg-canvas px-4 text-ink placeholder:text-muted/70 focus:border-quant"
+          className="h-12 min-w-0 shrink-0 rounded-md sm:flex-1 border border-line bg-canvas px-4 text-ink placeholder:text-muted/70 focus:border-quant"
         />
         <button
           type="submit"
