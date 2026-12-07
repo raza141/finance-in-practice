@@ -1,11 +1,12 @@
 "use client";
 
-import { Flag, PanelLeft, Pause, Play, Timer } from "lucide-react";
+import { Calculator, Flag, PanelLeft, Pause, Play, Timer } from "lucide-react";
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 
 import { RAISED_GOLD, RAISED_PLAIN, RAISED_QUANT } from "@/core/components/ui/buttonStyles";
 import { BackToPortal } from "@/domains/students/components/BackToPortal";
 import { ThemeToggle } from "@/core/components/layout/PortalTheme";
+import { CalculatorDock } from "@/domains/calculator";
 
 import { MockGrader } from "../services/MockGrader";
 import { playerCall } from "./playerCall";
@@ -104,6 +105,7 @@ export function MockPlayer({
   const [confirming, setConfirming] = useState(false);
   // The numbered palette: open beside the question on wide screens, closed on phones (it would push the question down).
   const [palette, setPalette] = useState(true);
+  const [calcOpen, setCalcOpen] = useState(false);
   const [state, setState] = useState<"working" | "submitting" | "pausing" | "resuming" | "error">("working");
   // The last autosave failed: the student is told, and the answers wait in localStorage for the next one.
   const [unsaved, setUnsaved] = useState(false);
@@ -373,7 +375,7 @@ export function MockPlayer({
   useEffect(() => {
     if (paused || taken !== null) return;
     const onKey = (e: KeyboardEvent) => {
-      if (e.altKey || e.ctrlKey || e.metaKey || e.shiftKey || (e.target as HTMLElement).closest("input, textarea, select, [contenteditable]")) return;
+      if (e.altKey || e.ctrlKey || e.metaKey || e.shiftKey || (e.target as HTMLElement).closest("input, textarea, select, [contenteditable], [data-calc]")) return;
       const step = e.key === "ArrowRight" ? 1 : e.key === "ArrowLeft" ? -1 : 0;
       if (!step) return;
       e.preventDefault();
@@ -474,6 +476,18 @@ export function MockPlayer({
             {MockGrader.clock(left)}
           </p>
           <ThemeToggle />
+          {!paused && (
+            <button
+              type="button"
+              onClick={() => setCalcOpen(!calcOpen)}
+              aria-expanded={calcOpen}
+              aria-controls="mock-calculator"
+              className={`rounded-btn px-3 py-1.5 text-xs font-semibold ${RAISED_PLAIN}`}
+            >
+              <Calculator aria-hidden className="mr-1 inline size-3.5 align-[-2px]" />
+              Calculator
+            </button>
+          )}
           {paused && (
             <BackToPortal href={exitHref} label={preview ? "Exit" : "Back to portal"} />
           )}
@@ -525,7 +539,7 @@ export function MockPlayer({
         )}
       </header>
 
-      <div className={`grid flex-1 gap-4 p-4 sm:p-6 ${palette ? "lg:grid-cols-[13rem_1fr]" : ""}`}>
+      <div className={`grid flex-1 gap-4 p-4 sm:p-6 ${palette ? "lg:grid-cols-[13rem_1fr]" : ""} ${calcOpen && !paused ? (palette ? "xl:grid-cols-[13rem_minmax(0,1fr)_auto]" : "xl:grid-cols-[minmax(0,1fr)_auto]") : ""}`}>
         {palette && (
           <nav id="mock-palette" aria-label="Questions" className="lg:sticky lg:top-24 lg:max-h-[calc(100vh-11rem)] lg:self-start lg:overflow-y-auto">
             <div className="mb-2 flex items-center justify-between">
@@ -568,7 +582,7 @@ export function MockPlayer({
           </nav>
         )}
 
-        <main className="grid min-w-0 content-start gap-4">
+        <main className="@container grid min-w-0 content-start gap-4">
           {paused ? (
             <section aria-label="Paused" className="grid place-items-center gap-3 rounded-xl border border-gold/40 bg-surface-raised px-5 py-20 text-center">
               <p className="font-serif text-2xl font-bold">Mock paused</p>
@@ -591,7 +605,7 @@ export function MockPlayer({
             </section>
           ) : (
           <>
-          <div className={`grid items-start gap-4 ${q.vignette ? "lg:grid-cols-2" : ""}`}>
+          <div className={`grid items-start gap-4 ${q.vignette ? (calcOpen ? "@[56rem]:grid-cols-2" : "lg:grid-cols-2") : ""}`}>
             {q.vignette && (
               // Pinned beside the question: a Level II item set's four questions all read from it, and its scroll stays put between them.
               <section aria-label="Case" className="max-h-[70vh] overflow-y-auto overscroll-contain rounded-xl border border-line bg-surface/60 p-5 lg:sticky lg:top-20 lg:max-h-[calc(100vh-7rem)]">
@@ -702,6 +716,7 @@ export function MockPlayer({
           </>
           )}
         </main>
+        {calcOpen && !paused && <CalculatorDock id="mock-calculator" onClose={() => setCalcOpen(false)} />}
       </div>
 
       <footer className="sticky bottom-0 z-30 border-t border-line bg-canvas/95 backdrop-blur-md">

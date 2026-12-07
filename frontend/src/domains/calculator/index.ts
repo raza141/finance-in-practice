@@ -3,3 +3,4 @@ export { CalcError } from "./services/CalcError";
 export { CalculatorMachine } from "./services/CalculatorMachine";
 export { FinancialCalculator, type CalculatorMode } from "./components/FinancialCalculator";
 export type { CalcState, CalcView, TapeLine } from "./types";
+export { CalculatorDock } from "./components/CalculatorDock";

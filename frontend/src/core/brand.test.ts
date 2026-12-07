@@ -44,7 +44,7 @@ describe("brand lock", () => {
 
   it("writes tints as ink, not white, in the portal (they must work in the light theme)", () => {
     const bad = sources
-      .filter((f) => /^(domains\/(students|mocks)|app\/student)\//.test(f.path))
+      .filter((f) => /^(domains\/(students|mocks|calculator)|app\/student)\//.test(f.path))
       .flatMap((f) => [...f.text.matchAll(/\b(?:bg|border)-white\/[\d[]/g)].map((m) => `${f.path}: ${m[0]}`));
     expect(bad).toEqual([]);
   });
