@@ -15,9 +15,9 @@ const CODE_ROWS = new Set(["Account number", "IBAN", "SWIFT / BIC"]);
 
 const THANKS: Record<"invoice" | "quote" | "credit_note", (business: string) => string> = {
   invoice: (business) =>
-    `Thank you for choosing ${business}. Questions about this invoice and bookings for the next session are handled by WhatsApp or email.`,
-  quote: (business) => `Thank you for considering ${business}. Questions about it are handled by WhatsApp or email.`,
-  credit_note: () => "This credit note reduces the balance of the invoice shown in the details. Questions are handled by WhatsApp or email.",
+    `Thank you for choosing ${business}. Questions or your next booking: message us on WhatsApp.`,
+  quote: (business) => `Thank you for considering ${business}. Questions: message us on WhatsApp.`,
+  credit_note: () => "This credit note reduces the balance of the invoice shown in the details.",
 };
 
 /**
@@ -153,7 +153,7 @@ export function InvoiceDocument({ invoice, settings }: { invoice: Invoice; setti
 
       {/* Totals stay with the lines; everything after them sits on the footer when printed, so extra lines grow into the gap. */}
       <div className="mt-8 flex justify-end print:mt-4">
-        <dl className="grid w-full break-inside-avoid grid-cols-[1fr_auto] sm:w-[19rem] print:w-[19rem] gap-x-6 gap-y-3 rounded-md border border-slate-200 border-l-4 border-l-gold bg-slate-50 p-6 text-sm tabular-nums print:gap-y-2 print:p-4">
+        <dl className="grid w-full break-inside-avoid grid-cols-[1fr_auto] sm:w-[19rem] print:w-[19rem] gap-x-6 gap-y-2 rounded-md border border-slate-200 border-l-4 border-l-gold bg-slate-50 px-5 py-4 text-sm tabular-nums print:gap-y-1 print:px-4 print:py-2.5">
           <dt className="text-slate-500">Subtotal</dt>
           <dd className="text-right text-slate-500">{money(invoice.subtotalMinor)}</dd>
           {invoice.discountMinor > 0 && (
@@ -186,7 +186,7 @@ export function InvoiceDocument({ invoice, settings }: { invoice: Invoice; setti
               )}
             </>
           )}
-          <div className="col-span-2 mt-1 flex items-center justify-between gap-4 border-t border-slate-200 pt-4 print:pt-3">
+          <div className="col-span-2 mt-1 flex items-center justify-between gap-4 border-t border-slate-200 pt-3 print:pt-2">
             <dt className=" text-xs font-semibold whitespace-nowrap text-slate-900 ">
               {isInvoice
                 ? remaining < 0
@@ -198,7 +198,7 @@ export function InvoiceDocument({ invoice, settings }: { invoice: Invoice; setti
                   ? "Quote total"
                   : "Credit total"}
             </dt>
-            <dd className="font-serif text-2xl font-bold whitespace-nowrap text-canvas">
+            <dd className="font-serif text-2xl font-bold whitespace-nowrap text-canvas print:text-xl">
               {money(isInvoice ? Math.abs(remaining) : invoice.totalMinor)}
             </dd>
           </div>
@@ -258,7 +258,7 @@ export function InvoiceDocument({ invoice, settings }: { invoice: Invoice; setti
           </section>
         )}
         <TextBlock title="Notes" text={invoice.notes} />
-        <ThankYou firstName={InvoiceEmails.firstName(invoice.clientName)} message={THANKS[docType](settings.business.name)} settings={settings} />
+        <ThankYou firstName={InvoiceEmails.firstName(invoice.clientName)} message={THANKS[docType](settings.business.name)} />
         <TermsBlock text={settings.documents[docType].terms} omit={paid ? "Payment" : undefined} />
       </div>
     </DocumentFrame>

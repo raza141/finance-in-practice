@@ -66,10 +66,9 @@ export function ReceiptDocument({ receipt, settings }: { receipt: Invoice; setti
           firstName={InvoiceEmails.firstName(receipt.clientName)}
           message={
             receipt.relatedNumber
-              ? `Payment received with thanks. ${settings.business.name} confirms the amount above as received against invoice ${receipt.relatedNumber}.`
-              : `Payment received with thanks. ${settings.business.name} confirms the amount above as paid for the service listed.`
+              ? `Payment received with thanks against invoice ${receipt.relatedNumber}.`
+              : "Payment received with thanks."
           }
-          settings={settings}
         />
         <TermsBlock text={settings.documents.receipt.terms} />
       </div>

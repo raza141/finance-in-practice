@@ -1,7 +1,6 @@
 import type { ReactNode } from "react";
 
 import { Logo } from "@/core/components/layout/Logo";
-import { WHATSAPP_GLYPH } from "@/core/components/ui/WhatsAppButton";
 import { siteConfig } from "@/core/config/site";
 import { SettingsContract } from "@/domains/settings/services/SettingsContract";
 import type { BillingSettings } from "@/domains/settings/types";
@@ -64,7 +63,7 @@ export function DocumentFrame({
       <footer className="grid gap-1.5 border-t-4 border-gold bg-canvas bg-grid-lines px-8 py-6 text-center sm:px-12 print:py-3">
         {/* Name and tagline are in the header logo; address and phone are in the body. */}
         <p className=" text-xs font-semibold text-gold ">{siteConfig.letterhead.courses}</p>
-        {business.website && <p className="text-xs text-slate-300">{business.website}</p>}
+        <p className="text-xs text-slate-300">{[business.phone && `WhatsApp ${business.phone}`, business.website && `Book at ${business.website}`].filter(Boolean).join(" · ")}</p>
       </footer>
     </article>
   );
@@ -88,22 +87,14 @@ export function FromBlock({ settings, trn }: { settings: BillingSettings; trn: s
   );
 }
 
-/** "Thank you, Khawla." callout beside the WhatsApp and booking rows. */
-export function ThankYou({ firstName, message, settings }: { firstName: string; message: string; settings: BillingSettings }) {
+/** "Thank you, Khawla." and one short line; WhatsApp and booking sit in the footer. */
+export function ThankYou({ firstName, message }: { firstName: string; message: string }) {
   return (
-    <section className="mt-10 grid break-inside-avoid gap-8 border-t border-slate-200 pt-8 print:mt-3 print:gap-4 print:pt-3 sm:grid-cols-[1fr_auto] print:grid-cols-[1fr_auto]">
+    <section className="mt-8 break-inside-avoid border-t border-slate-200 pt-6 print:mt-3 print:pt-3">
       <div className="border-l-4 border-gold pl-5">
-        <h2 className="font-serif text-xl font-semibold text-canvas">Thank you{firstName ? `, ${firstName}` : ""}.</h2>
-        <p className="mt-2 max-w-md text-sm leading-relaxed text-slate-500">{message}</p>
+        <h2 className="font-serif text-xl font-semibold text-canvas print:text-lg">Thank you{firstName ? `, ${firstName}` : ""}.</h2>
+        <p className="mt-1 text-sm text-slate-500">{message}</p>
       </div>
-      <dl className="grid h-fit grid-cols-[1.25rem_auto_1fr] items-center gap-x-4 gap-y-3 text-sm">
-        <Icon path={WHATSAPP_GLYPH} fill />
-        <dt className={ROW_LABEL}>WhatsApp</dt>
-        <dd className="font-semibold text-slate-900">{settings.business.phone}</dd>
-        <Icon path="M8 2v4M16 2v4M3 10h18M5 4h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2Z" />
-        <dt className={ROW_LABEL}>Book</dt>
-        <dd className="font-semibold text-slate-900">{settings.business.website}</dd>
-      </dl>
     </section>
   );
 }
@@ -138,18 +129,3 @@ export function TextBlock({ title, text, className = "mt-8 print:mt-5" }: { titl
   );
 }
 
-/** An 18px icon in the contact rows: WhatsApp is a filled glyph, the rest are outline icons. */
-function Icon({ path, fill = false }: { path: string; fill?: boolean }) {
-  return (
-    <svg
-      viewBox="0 0 24 24"
-      width="18"
-      height="18"
-      aria-hidden
-      className="text-slate-900"
-      {...(fill ? { fill: "currentColor" } : { fill: "none", stroke: "currentColor", strokeWidth: 1.8, strokeLinecap: "round", strokeLinejoin: "round" })}
-    >
-      <path d={path} />
-    </svg>
-  );
-}
