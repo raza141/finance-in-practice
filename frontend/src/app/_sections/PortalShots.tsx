@@ -1,4 +1,4 @@
-import { CalendarDays, ChartLine, Check, ChevronRight, Flag, GraduationCap, GripVertical, type LucideIcon, Maximize2, Minus, Pause, Plus, Square, X } from "lucide-react";
+import { CalendarDays, ChartLine, Check, ChevronRight, Flag, GraduationCap, GripVertical, ListOrdered, type LucideIcon, Maximize2, Minus, Moon, Pause, PictureInPicture2, Plus, Square, Sun, X } from "lucide-react";
 
 /** Small drawings of the real screens, with sample numbers: decoration, so hidden from screen readers. */
 const SHOT = "flex min-h-52 flex-col justify-center overflow-hidden border-b border-line bg-canvas p-5 text-[13px] sm:text-sm";
@@ -315,6 +315,11 @@ export function TimerShot() {
 }
 
 const KEYS: [string, string][] = [
+  ["QUIT", "CPT"],
+  ["SET", "ENTER"],
+  ["DEL", "↑"],
+  ["INS", "↓"],
+  ["", "ON|OFF"],
   ["", "2ND"],
   ["", "CF"],
   ["", "NPV"],
@@ -325,9 +330,17 @@ const KEYS: [string, string][] = [
   ["AMORT", "PV"],
   ["BGN", "PMT"],
   ["CLR TVM", "FV"],
+  ["eˣ", "LN"],
+  ["DATA", "7"],
+  ["STAT", "8"],
+  ["BOND", "9"],
+  ["nPr", "−"],
 ];
 
-/** The financial calculator: CF worksheet with every value in view, the numbered keystrokes, and the resize grip. */
+/**
+ * The financial calculator as the panel looks: its toolbar (Light, Float), the CF worksheet with every value in view,
+ * the numbered keystrokes, and the same calculator floating in light colours over them.
+ */
 export function CalculatorShot() {
   const values: [string, string][] = [
     ["CF0", "−7,000.00"],
@@ -341,52 +354,94 @@ export function CalculatorShot() {
   const lines: [string[], string][] = [
     [["CF", "2ND", "CLR WORK", "7000", "+|−", "ENTER", "↓", "3000", "ENTER", "…"], ""],
     [["NPV", "20", "ENTER", "↓", "CPT"], "7,266.44"],
-    [["IRR", "CPT"], "52.71%"],
+    [["IRR", "CPT"], "52.71"],
   ];
   const cap = "rounded border border-line bg-surface-raised px-1 text-[11px] font-semibold";
+  const tool = "inline-flex items-center gap-1 rounded-md border border-line px-2 py-1 text-[11px] font-semibold";
   return (
-    <div aria-hidden className={`${SHOT} gap-3 sm:flex-row sm:items-center`}>
-      <div className="flex rounded-xl border border-line bg-surface sm:w-[55%]">
-        <span className="grid w-3 shrink-0 place-items-center border-r border-line text-muted">
-          <GripVertical className="size-3.5" strokeWidth={1.5} />
+    <div aria-hidden className={`${SHOT} gap-3`}>
+      <div className="flex items-center gap-2">
+        <span className="font-serif font-semibold">Calculator</span>
+        <span className="ml-auto inline-flex items-center gap-1 px-1 text-[11px] font-semibold text-muted max-sm:hidden">
+          <ListOrdered className="size-3.5" />
+          Keystrokes
         </span>
-        <div className="min-w-0 flex-1 p-2.5">
-          <div className="rounded-lg border border-line bg-canvas px-3 py-2">
-            <span className="text-[11px] font-semibold text-muted">ENTER ↑↓ DEL INS</span>
-            <div className="flex items-baseline justify-between">
-              <span className="font-semibold text-muted">C03=</span>
-              <span className="text-xl font-bold tabular-nums">5,000.00</span>
+        <span className={`${tool} text-ink max-sm:ml-auto`}>
+          <Sun className="size-3.5" />
+          Light
+        </span>
+        <span className={`${tool} border-gold text-gold max-sm:hidden`}>
+          <PictureInPicture2 className="size-3.5" />
+          Float
+        </span>
+      </div>
+      <div className="grid gap-3 sm:grid-cols-[55%_minmax(0,1fr)]">
+        <div className="flex rounded-xl border border-line bg-surface">
+          <span className="grid w-3 shrink-0 place-items-center border-r border-line text-muted">
+            <GripVertical className="size-3.5" strokeWidth={1.5} />
+          </span>
+          <div className="min-w-0 flex-1 p-2.5">
+            <div className="rounded-lg border border-line bg-canvas px-3 py-2">
+              <span className="text-[11px] font-semibold text-muted">ENTER ↑↓ DEL INS</span>
+              <div className="flex items-baseline justify-between">
+                <span className="font-semibold text-muted">C03=</span>
+                <span className="text-xl font-bold tabular-nums">5,000.00</span>
+              </div>
+              <div className="mt-1.5 grid grid-cols-4 gap-1 border-t border-line pt-1.5 text-[11px] tabular-nums">
+                {values.map(([k, v]) => (
+                  <span key={k} className={`min-w-0 rounded px-1 ${k === "C03" ? "bg-surface-raised ring-1 ring-gold" : ""}`}>
+                    <span className={`block font-semibold ${k === "C03" ? "text-gold" : "text-muted"}`}>{k}</span>
+                    <span className="block truncate">{v}</span>
+                  </span>
+                ))}
+              </div>
             </div>
-            <div className="mt-1.5 grid grid-cols-4 gap-1 border-t border-line pt-1.5 text-[11px] tabular-nums">
-              {values.map(([k, v]) => (
-                <span key={k} className={`min-w-0 rounded px-1 ${k === "C03" ? "bg-surface-raised ring-1 ring-gold" : ""}`}>
-                  <span className={`block font-semibold ${k === "C03" ? "text-gold" : "text-muted"}`}>{k}</span>
-                  <span className="block truncate">{v}</span>
+            <div className="mt-2 grid grid-cols-5 gap-x-1.5 gap-y-0.5 text-center text-[11px] font-semibold">
+              {KEYS.map(([second, k], i) => (
+                <span key={k} className={`grid ${i >= 15 ? "max-sm:hidden" : ""}`}>
+                  <span className="h-3.5 text-[9px] leading-3.5 text-gold/80">{second}</span>
+                  <span className={`rounded-md border border-line py-1.5 ${/^\d$/.test(k) ? "bg-surface-raised" : "bg-surface"} ${k === "2ND" ? "text-gold" : ""}`}>{k}</span>
                 </span>
               ))}
             </div>
           </div>
-          <div className="mt-2 grid grid-cols-5 gap-x-1.5 gap-y-0.5 text-center text-[11px] font-semibold">
-            {KEYS.map(([second, k]) => (
-              <span key={k} className="grid">
-                <span className="h-3.5 text-[9px] leading-3.5 text-gold/80">{second}</span>
-                <span className={`rounded-md border border-line bg-surface py-1.5 ${k === "2ND" ? "text-gold" : ""}`}>{k}</span>
-              </span>
-            ))}
+        </div>
+        <div className="hidden min-w-0 flex-col justify-between gap-3 sm:flex">
+          <div className="rounded-xl border border-line bg-surface p-2.5">
+            <span className="font-serif font-semibold">Keystrokes</span>
+            <ol className="mt-1.5 grid gap-1.5">
+              {lines.map(([keys, result], i) => (
+                <li key={i} className="flex flex-wrap items-center gap-1 border-b border-line/60 pb-1.5 last:border-0">
+                  <span className="w-4 text-[11px] text-muted tabular-nums">{i + 1}.</span>
+                  {keys.map((k, j) => (/^[\d.]+$|^…$/.test(k) ? <span key={j} className="text-[11px] tabular-nums">{k}</span> : <span key={j} className={cap}>{k}</span>))}
+                  {result && <span className="ml-auto font-semibold text-gold tabular-nums">{result}</span>}
+                </li>
+              ))}
+            </ol>
+          </div>
+          {/* Floated, in light colours: the calculator's own light palette (globals.css, [data-calc][data-theme="light"]). */}
+          <div data-calc data-theme="light" className="ml-auto w-[85%] rounded-xl border border-line bg-surface p-2 text-ink shadow-lg">
+            <div className="flex items-center gap-1.5 text-[11px] font-semibold text-muted">
+              <PictureInPicture2 className="size-3.5" />
+              Floating window
+              <Moon className="ml-auto size-3.5" />
+              <X className="size-3.5" />
+            </div>
+            <div className="mt-1.5 rounded-lg border border-line bg-canvas px-2.5 py-1.5">
+              <div className="flex items-baseline justify-between">
+                <span className="font-semibold text-muted">IRR=</span>
+                <span className="text-lg font-bold tabular-nums">52.71</span>
+              </div>
+            </div>
+            <div className="mt-1.5 grid grid-cols-5 gap-1 text-center text-[11px] font-semibold">
+              {["2ND", "CF", "NPV", "IRR", "→"].map((k) => (
+                <span key={k} className={`rounded-md border border-line bg-surface-raised py-1 ${k === "2ND" ? "text-gold" : ""}`}>
+                  {k}
+                </span>
+              ))}
+            </div>
           </div>
         </div>
-      </div>
-      <div className="min-w-0 flex-1 rounded-xl border border-line bg-surface p-2.5">
-        <span className="font-serif font-semibold">Keystrokes</span>
-        <ol className="mt-1.5 grid gap-1.5">
-          {lines.map(([keys, result], i) => (
-            <li key={i} className="flex flex-wrap items-center gap-1 border-b border-line/60 pb-1.5 last:border-0">
-              <span className="w-4 text-[11px] text-muted tabular-nums">{i + 1}.</span>
-              {keys.map((k, j) => (/^[\d.]+$|^…$/.test(k) ? <span key={j} className="text-[11px] tabular-nums">{k}</span> : <span key={j} className={cap}>{k}</span>))}
-              {result && <span className="ml-auto font-semibold text-gold tabular-nums">{result}</span>}
-            </li>
-          ))}
-        </ol>
       </div>
     </div>
   );
