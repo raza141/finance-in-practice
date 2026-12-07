@@ -48,7 +48,7 @@ export function DocumentFrame({
       data-invoice
       className="mx-auto w-full max-w-3xl overflow-hidden bg-white font-sans text-slate-800 shadow-xl [-webkit-print-color-adjust:exact] [print-color-adjust:exact] print:flex print:min-h-[296mm] print:max-w-none print:flex-col print:shadow-none"
     >
-      <header className="flex flex-wrap items-center justify-between gap-6 border-b-4 border-gold bg-canvas bg-grid-lines px-8 py-7 sm:px-12 print:py-5">
+      <header className="flex flex-wrap items-center justify-between gap-6 border-b-4 border-gold bg-canvas bg-grid-lines px-8 py-7 sm:px-12 print:py-4">
         <Logo height={44} />
         <div className="text-right">
           <h1 className="font-serif text-3xl font-semibold text-white ">{title}</h1>
@@ -60,8 +60,8 @@ export function DocumentFrame({
           </div>
         </div>
       </header>
-      <div className="px-8 py-10 sm:px-12 print:flex print:flex-1 print:flex-col print:py-6">{children}</div>
-      <footer className="grid gap-1.5 border-t-4 border-gold bg-canvas bg-grid-lines px-8 py-6 text-center sm:px-12 print:py-4">
+      <div className="px-8 py-10 sm:px-12 print:flex print:flex-1 print:flex-col print:py-5">{children}</div>
+      <footer className="grid gap-1.5 border-t-4 border-gold bg-canvas bg-grid-lines px-8 py-6 text-center sm:px-12 print:py-3">
         {/* Name and tagline are in the header logo; address and phone are in the body. */}
         <p className=" text-xs font-semibold text-gold ">{siteConfig.letterhead.courses}</p>
         {business.website && <p className="text-xs text-slate-300">{business.website}</p>}
@@ -91,7 +91,7 @@ export function FromBlock({ settings, trn }: { settings: BillingSettings; trn: s
 /** "Thank you, Khawla." callout beside the WhatsApp and booking rows. */
 export function ThankYou({ firstName, message, settings }: { firstName: string; message: string; settings: BillingSettings }) {
   return (
-    <section className="mt-10 grid break-inside-avoid gap-8 border-t border-slate-200 pt-8 print:mt-5 print:pt-4 sm:grid-cols-[1fr_auto] print:grid-cols-[1fr_auto]">
+    <section className="mt-10 grid break-inside-avoid gap-8 border-t border-slate-200 pt-8 print:mt-3 print:gap-4 print:pt-3 sm:grid-cols-[1fr_auto] print:grid-cols-[1fr_auto]">
       <div className="border-l-4 border-gold pl-5">
         <h2 className="font-serif text-xl font-semibold text-canvas">Thank you{firstName ? `, ${firstName}` : ""}.</h2>
         <p className="mt-2 max-w-md text-sm leading-relaxed text-slate-500">{message}</p>
@@ -114,7 +114,7 @@ export function TermsBlock({ text, omit }: { text: string; omit?: string }) {
   const terms = SettingsContract.terms(text).filter(([title]) => !omit || title.toLowerCase() !== omit.toLowerCase());
   if (terms.length === 0) return null;
   return (
-    <section className="mt-10 break-inside-avoid print:mt-6">
+    <section className="mt-10 break-inside-avoid print:mt-3">
       <h2 className={LABEL}>Terms</h2>
       <ol className="mt-3 grid list-decimal gap-1.5 pl-5 print:mt-2 print:gap-1 text-xs leading-relaxed text-slate-500 marker:text-slate-500">
         {terms.map(([title, body], index) => (

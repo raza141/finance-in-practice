@@ -129,7 +129,7 @@ export function InvoiceDocument({ invoice, settings }: { invoice: Invoice; setti
                 <td className="px-3 py-4 print:py-2 font-mono text-slate-500">{String(index + 1).padStart(2, "0")}</td>
                 <td className="px-3 py-4 print:py-2">
                   <p className="font-semibold text-slate-900">{item.description}</p>
-                  {item.detail && <p className="mt-0.5 text-slate-500">{item.detail}</p>}
+                  {item.detail && <p className="mt-0.5 text-slate-500 print:text-xs print:leading-snug">{item.detail}</p>}
                 </td>
                 {hasPeriod && (
                   <td className="px-3 py-4 print:py-2 whitespace-nowrap text-slate-900">{item.period ? InvoiceEmails.period(item.period) : "—"}</td>
