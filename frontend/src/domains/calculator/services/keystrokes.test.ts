@@ -1,0 +1,98 @@
+import { describe, expect, it } from "vitest";
+
+import { CalculatorMachine } from "./CalculatorMachine";
+
+// Classic problems keyed exactly as on a BA II Plus; answers from the TI guidebook or reference-cases.test.ts.
+const run = (keys: string, setup?: (m: CalculatorMachine) => void) => {
+  const m = new CalculatorMachine();
+  setup?.(m);
+  m.pressAll(keys);
+  return m;
+};
+const dec2 = (m: CalculatorMachine) => m.pressAll("2nd dot 2 enter 2nd cpt");
+
+describe("keystrokes", () => {
+  it("TVM: 10 N 6 I/Y 1000 +|− PV CPT FV", () => {
+    const m = run("1 0 n 6 iy 1 0 0 0 neg pv cpt fv", dec2);
+    expect(m.view()).toMatchObject({ label: "FV", value: "1,790.85", equals: true, computed: true });
+    expect(m.tapeText()).toContain("10 [N] 6 [I/Y] 1000 [+|−] [PV] [CPT] [FV] = 1,790.85");
+  });
+
+  it("BGN mode annuity PV, with BGN on the display", () => {
+    const m = run("2nd pmt 2nd enter 2nd cpt 1 0 n 1 0 iy 2 0 0 0 0 neg pmt cpt pv", dec2);
+    expect(m.view().flags.bgn).toBe(true);
+    expect(m.view().value).toBe("135,180.48");
+  });
+
+  it("P/Y = 12 sets C/Y too; xP/Y gives N", () => {
+    const m = run("2nd iy 1 2 enter 2nd cpt 3 0 2nd n n 5 dot 5 iy 7 5 0 0 0 pv 0 fv cpt pmt", dec2);
+    expect(m.state.cy).toBe(12);
+    expect(m.state.tvm.n).toBe(360);
+    expect(m.view().value).toBe("-425.84");
+  });
+
+  it("2ND CLR TVM zeroes the registers, CE|C does not", () => {
+    const m = run("1 0 0 pv ce ce");
+    expect(m.state.tvm.pv).toBe(100);
+    m.pressAll("2nd fv");
+    expect(m.state.tvm.pv).toBe(0);
+  });
+
+  it("Error 5 shows the code and the reason, CE|C clears it", () => {
+    const m = run("1 0 n 1 0 0 neg pv 2 0 0 neg fv 0 pmt cpt iy");
+    expect(m.view().value).toBe("Error 5");
+    expect(m.view().error?.reason).toMatch(/negative/);
+    m.press("5");
+    expect(m.view().value).toBe("Error 5");
+    m.press("ce");
+    expect(m.view().error).toBeNull();
+  });
+
+  it("CF worksheet: uneven flows, NPV and IRR", () => {
+    const m = run("cf 2nd ce 7 0 0 0 neg enter down 3 0 0 0 enter down down 4 0 0 0 enter down down 5 0 0 0 enter down 4 enter", dec2);
+    m.pressAll("npv 2 0 enter down cpt");
+    expect(m.view()).toMatchObject({ label: "NPV", value: "7,266.44", computed: true });
+    m.pressAll("irr cpt");
+    expect(m.view().value).toBe("52.71");
+  });
+
+  it("AMORT after a mortgage payment, at DEC 2", () => {
+    const m = run("2nd iy 1 2 enter 2nd cpt 3 6 0 n 6 dot 1 2 5 iy 1 2 0 0 0 0 pv 0 fv cpt pmt", dec2);
+    m.pressAll("2nd pv 1 enter down 9 enter down");
+    expect(m.view()).toMatchObject({ label: "BAL", value: "118,928.63" });
+    m.pressAll("down");
+    expect(m.view().value).toBe("-1,071.37");
+    m.pressAll("down");
+    expect(m.view().value).toBe("-5,490.80");
+  });
+
+  it("ICONV: nominal 12% monthly to effective", () => {
+    const m = run("2nd 2 1 2 enter down down 1 2 enter up cpt", dec2);
+    expect(m.view()).toMatchObject({ label: "EFF", value: "12.68" });
+  });
+
+  it("BOND: semiannual 30/360 price and accrued interest", () => {
+    const m = run("2nd 9 6 dot 1 2 0 4 enter down 7 enter down 1 2 dot 3 1 0 5 enter down down 2nd enter down down 8 enter down cpt", (c) => c.pressAll("2nd dot 4 enter 2nd cpt"));
+    expect(m.view()).toMatchObject({ label: "PRI", value: "98.5627" });
+    m.press("down");
+    expect(m.view()).toMatchObject({ label: "AI", value: "3.1500" });
+  });
+
+  it("Chn vs AOS: 3 + 2 × 4 =", () => {
+    expect(run("3 add 2 mul 4 eq").view().value).toBe("20.0000");
+    expect(run("2nd dot down down down down 2nd enter 2nd cpt 3 add 2 mul 4 eq").view().value).toBe("11.0000");
+  });
+
+  it("brackets, STO/RCL, √ and yˣ", () => {
+    expect(run("lp 2 add 3 rp mul 4 eq").view().value).toBe("20.0000");
+    expect(run("1 dot 0 5 pow 1 0 eq sto 3 ce rcl 3").view().value).toBe("1.6289");
+    expect(run("1 6 sqrt").view().value).toBe("4.0000");
+  });
+
+  it("state survives a save and reload", () => {
+    const m = run("1 2 3 pv");
+    const again = new CalculatorMachine(JSON.parse(JSON.stringify(m.state)));
+    expect(again.state.tvm.pv).toBe(123);
+    expect(new CalculatorMachine({ junk: true }).state.tvm.pv).toBe(0);
+  });
+});

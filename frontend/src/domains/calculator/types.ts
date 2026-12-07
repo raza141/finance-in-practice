@@ -1,0 +1,67 @@
+import type { ErrorCode } from "./services/CalcError";
+import type { CashFlow } from "./services/CashFlows";
+
+export type BinaryOp = "add" | "sub" | "mul" | "div" | "pow" | "npr" | "ncr";
+export type WorksheetId = "py" | "bgn" | "cf" | "npv" | "irr" | "amort" | "iconv" | "bond" | "format" | "reset";
+
+/** One keystroke on the tape: a number as typed, or a key (shown as a keycap). */
+export interface TapeToken {
+  text: string;
+  key: boolean;
+}
+
+/** A run of keystrokes, closed by the answer it produced. */
+export interface TapeLine {
+  tokens: TapeToken[];
+  result?: string;
+}
+
+/** Everything the calculator remembers. Plain JSON, so it survives localStorage and moving between views. */
+export interface CalcState {
+  v: 1;
+  x: number;
+  entry: string | null;
+  second: boolean;
+  inv: boolean;
+  vals: number[];
+  ops: (BinaryOp | "(")[];
+  afterOp: boolean;
+  armed: "cpt" | "sto" | "rcl" | null;
+  error: ErrorCode | null;
+  /** Standard-mode label after a TVM key (e.g. "PV"), and whether its value was keyed or computed. */
+  label: string | null;
+  shown: "assigned" | "computed" | null;
+  ans: number;
+  mem: number[];
+  tvm: { n: number; iy: number; pv: number; pmt: number; fv: number };
+  py: number;
+  cy: number;
+  bgn: boolean;
+  cf0: number;
+  flows: CashFlow[];
+  npvRate: number;
+  npv: number;
+  irr: number;
+  amort: { p1: number; p2: number };
+  iconv: { nom: number; eff: number; cy: number };
+  bond: { sdt: number; cpn: number; rdt: number; rv: number; act: boolean; freq: 1 | 2; yld: number; pri: number };
+  fmt: { dec: number; aos: boolean; rad: boolean; eurDate: boolean; eurSep: boolean };
+  ws: { id: WorksheetId; at: number } | null;
+  /** Worksheet variable last computed: shows the asterisk until an input changes. */
+  computed: string | null;
+  tape: TapeLine[];
+}
+
+/** What the display shows: everything the component needs, no math. */
+export interface CalcView {
+  label: string;
+  value: string;
+  equals: boolean;
+  computed: boolean;
+  error: { code: ErrorCode; reason: string } | null;
+  flags: { second: boolean; inv: boolean; bgn: boolean; compute: boolean; enter: boolean; set: boolean; up: boolean; down: boolean; del: boolean; ins: boolean; rad: boolean };
+  registers: { key: string; label: string; value: string }[];
+  py: number;
+  cy: number;
+  aos: boolean;
+}
