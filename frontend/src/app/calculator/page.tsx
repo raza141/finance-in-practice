@@ -110,17 +110,17 @@ export default function CalculatorPage() {
         <h2 id="faq" className="text-2xl font-semibold">
           Questions
         </h2>
-        <dl className="mt-4 divide-y divide-line border-y border-line">
+        <div className="mt-4 divide-y divide-line border-y border-line">
           {FAQ.map((f) => (
-            <div key={f.question} className="py-4">
-              <dt className="font-semibold">{f.question}</dt>
-              <dd className="mt-1 text-muted">{f.answer}</dd>
-            </div>
+            <details key={f.question} className="py-4">
+              <summary className="cursor-pointer pl-5 -indent-5 font-semibold text-ink marker:text-quant">{f.question}</summary>
+              <p className="mt-2 text-muted">{f.answer}</p>
+            </details>
           ))}
-        </dl>
+        </div>
       </section>
 
-      <section aria-labelledby="next" className="mt-16 max-w-3xl">
+      <section aria-labelledby="next" className="mt-16">
         <h2 id="next" className="text-2xl font-semibold">
           Practise with real exam questions
         </h2>

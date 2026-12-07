@@ -42,10 +42,10 @@ export function CalcDisplay({ view, registers = true }: { view: CalcView; regist
         {view.error ? "" : `${view.label} ${view.value}`}
       </span>
       {registers && (
-        <dl className="mt-2 grid grid-cols-5 gap-1 border-t border-line pt-2 text-xs tabular-nums">
+        <dl aria-label="Values" className="mt-2 grid max-h-28 grid-cols-5 gap-1 overflow-y-auto border-t border-line pt-2 text-xs tabular-nums">
           {view.registers.map((r) => (
-            <div key={r.key} className="min-w-0">
-              <dt className="font-semibold text-muted">{r.label}</dt>
+            <div key={r.key} aria-current={r.current || undefined} className={`min-w-0 rounded px-1 ${r.current ? "bg-surface-raised ring-1 ring-gold" : ""}`}>
+              <dt className={`truncate font-semibold ${r.current ? "text-gold" : "text-muted"}`}>{r.label}</dt>
               <dd className="truncate text-ink" title={r.value}>
                 {r.value}
               </dd>

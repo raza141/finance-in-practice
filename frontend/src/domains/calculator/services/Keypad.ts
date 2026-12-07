@@ -7,8 +7,6 @@ export interface KeyFace {
 export interface KeyDef extends KeyFace {
   /** The 2ND function printed above the key. */
   second?: KeyFace;
-  /** Operator column keys sit half a row lower, as on the BA II Plus. */
-  operator?: boolean;
   /** Physical keyboard shortcut shown in the key's tooltip. */
   kbd?: string;
 }
@@ -20,17 +18,17 @@ const k = (id: string, label: string, second?: [string, string], extra: Partial<
   ...extra,
 });
 
-/** BA II Plus key layout, 9 rows × 5, read from TI's product photo; row 9 column 5 is empty. */
+/** BA II Plus key layout, 9 rows × 5; the = key also fills row 9 column 5. */
 export class Keypad {
   static readonly ROWS: readonly (readonly (KeyDef | null)[])[] = [
     [k("cpt", "CPT", ["quit", "QUIT"], { kbd: "C" }), k("enter", "ENTER", ["set", "SET"]), k("up", "↑", ["del", "DEL"], { kbd: "↑" }), k("down", "↓", ["ins", "INS"], { kbd: "↓" }), k("onoff", "ON|OFF")],
     [k("2nd", "2ND", undefined, { kbd: "S" }), k("cf", "CF"), k("npv", "NPV"), k("irr", "IRR"), k("back", "→", undefined, { kbd: "Backspace" })],
     [k("n", "N", ["xpy", "xP/Y"], { kbd: "N" }), k("iy", "I/Y", ["py", "P/Y"], { kbd: "I" }), k("pv", "PV", ["amort", "AMORT"], { kbd: "P" }), k("pmt", "PMT", ["bgn", "BGN"], { kbd: "M" }), k("fv", "FV", ["clrtvm", "CLR TVM"], { kbd: "F" })],
-    [k("pct", "%", ["k", "K"], { kbd: "%" }), k("sqrt", "√x"), k("sq", "x²"), k("recip", "1/x"), k("div", "÷", ["rand", "RAND"], { operator: true, kbd: "/" })],
-    [k("inv", "INV", ["hyp", "HYP"]), k("lp", "(", ["sin", "SIN"], { kbd: "(" }), k("rp", ")", ["cos", "COS"], { kbd: ")" }), k("pow", "yˣ", ["tan", "TAN"], { kbd: "^" }), k("mul", "×", ["fact", "x!"], { operator: true, kbd: "*" })],
-    [k("ln", "LN", ["exp", "eˣ"]), k("7", "7", ["data", "DATA"]), k("8", "8", ["stat", "STAT"]), k("9", "9", ["bond", "BOND"]), k("sub", "−", ["npr", "nPr"], { operator: true, kbd: "-" })],
-    [k("sto", "STO", ["round", "ROUND"]), k("4", "4", ["depr", "DEPR"]), k("5", "5", ["dpct", "Δ%"]), k("6", "6", ["brkevn", "BRKEVN"]), k("add", "+", ["ncr", "nCr"], { operator: true, kbd: "+" })],
-    [k("rcl", "RCL"), k("1", "1", ["date", "DATE"]), k("2", "2", ["iconv", "ICONV"]), k("3", "3", ["profit", "PROFIT"]), k("eq", "=", ["ans", "ANS"], { operator: true, kbd: "=" })],
+    [k("pct", "%", ["k", "K"], { kbd: "%" }), k("sqrt", "√x"), k("sq", "x²"), k("recip", "1/x"), k("div", "÷", ["rand", "RAND"], { kbd: "/" })],
+    [k("inv", "INV", ["hyp", "HYP"]), k("lp", "(", ["sin", "SIN"], { kbd: "(" }), k("rp", ")", ["cos", "COS"], { kbd: ")" }), k("pow", "yˣ", ["tan", "TAN"], { kbd: "^" }), k("mul", "×", ["fact", "x!"], { kbd: "*" })],
+    [k("ln", "LN", ["exp", "eˣ"]), k("7", "7", ["data", "DATA"]), k("8", "8", ["stat", "STAT"]), k("9", "9", ["bond", "BOND"]), k("sub", "−", ["npr", "nPr"], { kbd: "-" })],
+    [k("sto", "STO", ["round", "ROUND"]), k("4", "4", ["depr", "DEPR"]), k("5", "5", ["dpct", "Δ%"]), k("6", "6", ["brkevn", "BRKEVN"]), k("add", "+", ["ncr", "nCr"], { kbd: "+" })],
+    [k("rcl", "RCL"), k("1", "1", ["date", "DATE"]), k("2", "2", ["iconv", "ICONV"]), k("3", "3", ["profit", "PROFIT"]), k("eq", "=", ["ans", "ANS"], { kbd: "=" })],
     [k("ce", "CE|C", ["clrwork", "CLR WORK"], { kbd: "Esc" }), k("0", "0", ["mem", "MEM"]), k("dot", ".", ["format", "FORMAT"]), k("neg", "+|−", ["reset", "RESET"]), null],
   ];
 

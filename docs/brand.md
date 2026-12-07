@@ -26,6 +26,7 @@ Screens that copy another product's look on purpose (the Google review card, the
 - Plain and short. Say what the thing is: "Book a session", not "Start your journey".
 - No secondary lines, anywhere: no taglines, eyebrows, helper text or "this means…" notes under a field, heading or button. A field gets its label and nothing else (e.g. "Pick your exam day" + date + Save; never "Your portal stays open until…"). Rules the student doesn't act on stay out of the UI.
 - **One exception: calculator errors (Dec 2026).** An error shows its code as the device does ("Error 5") plus one short line under the display saying why and what to do. It clears with CE|C.
+- **Calculator gold (Dec 2026).** On the calculator only, gold also marks the 2ND key, the second-function labels above the keys (printed yellow on the real device; labels this calculator doesn't offer stay grey), and the value on screen in the values row under the display.
 - Numbers over adjectives: "Exam in 29 days · 1 of 5 topics done".
 - Exam brands are always written with ® on first use (CFA®, FRM®) and never as if we are them.
 

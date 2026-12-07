@@ -524,10 +524,30 @@ export class CalculatorMachine {
     return text.replace(/[.,]/g, (c) => (c === "." ? "," : "."));
   }
 
+  /** Outside a worksheet: N I/Y PV PMT FV. Inside one: each of its values (CF0, C01, F01, …), the one on screen marked. */
+  private registers(): CalcView["registers"] {
+    const s = this.state;
+    if (!s.ws) return TVM_KEYS.map((key) => ({ key, label: TVM_LABEL[key], value: this.format(s.tvm[key]), current: s.label === TVM_LABEL[key] }));
+    const ws = Worksheets.ALL[s.ws.id];
+    const at = this.currentVar()?.key;
+    return ws.vars(s).map((v) => {
+      let value = "";
+      if (v.kind !== "set") {
+        try {
+          const raw = ws.get(s, v.key);
+          value = v.kind === "date" ? this.formatDate(raw) : this.format(raw);
+        } catch {
+          value = "–";
+        }
+      }
+      return { key: v.key, label: v.label, value, current: v.key === at };
+    });
+  }
+
   view(): CalcView {
     const s = this.state;
     const flags = { second: s.second, inv: s.inv, bgn: s.bgn, compute: s.armed === "cpt", enter: false, set: false, up: false, down: false, del: false, ins: false, rad: s.fmt.rad };
-    const registers = TVM_KEYS.map((key) => ({ key, label: TVM_LABEL[key], value: this.format(s.tvm[key]) }));
+    const registers = this.registers();
     const base = { flags, registers, py: s.py, cy: s.cy, aos: s.fmt.aos };
     if (s.error !== null) return { ...base, label: "", value: `Error ${s.error}`, equals: false, computed: false, error: { code: s.error, reason: CalcError.MESSAGES[s.error] } };
 

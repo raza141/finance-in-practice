@@ -60,7 +60,8 @@ export interface CalcView {
   computed: boolean;
   error: { code: ErrorCode; reason: string } | null;
   flags: { second: boolean; inv: boolean; bgn: boolean; compute: boolean; enter: boolean; set: boolean; up: boolean; down: boolean; del: boolean; ins: boolean; rad: boolean };
-  registers: { key: string; label: string; value: string }[];
+  /** The values that belong with what is on screen: the five TVM keys, or every value of the open worksheet. */
+  registers: { key: string; label: string; value: string; current: boolean }[];
   py: number;
   cy: number;
   aos: boolean;
