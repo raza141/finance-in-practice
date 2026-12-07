@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 
 import { Logo } from "@/core/components/layout/Logo";
+import { WHATSAPP_GLYPH } from "@/core/components/ui/WhatsAppButton";
 import { siteConfig } from "@/core/config/site";
 import { SettingsContract } from "@/domains/settings/services/SettingsContract";
 import type { BillingSettings } from "@/domains/settings/types";
@@ -63,7 +64,20 @@ export function DocumentFrame({
       <footer className="grid gap-1.5 border-t-4 border-gold bg-canvas bg-grid-lines px-8 py-6 text-center sm:px-12 print:py-3">
         {/* Name and tagline are in the header logo; address and phone are in the body. */}
         <p className=" text-xs font-semibold text-gold ">{siteConfig.letterhead.courses}</p>
-        <p className="text-xs text-slate-300">{[business.phone && `WhatsApp ${business.phone}`, business.website && `Book at ${business.website}`].filter(Boolean).join(" · ")}</p>
+        <p className="flex flex-wrap items-center justify-center gap-x-5 gap-y-1 text-xs text-slate-300">
+          {business.phone && (
+            <span className="inline-flex items-center gap-1.5">
+              <Icon path={WHATSAPP_GLYPH} fill />
+              {business.phone}
+            </span>
+          )}
+          {business.website && (
+            <span className="inline-flex items-center gap-1.5">
+              <Icon path={CALENDAR} />
+              {business.website}
+            </span>
+          )}
+        </p>
       </footer>
     </article>
   );
@@ -129,3 +143,21 @@ export function TextBlock({ title, text, className = "mt-8 print:mt-5" }: { titl
   );
 }
 
+
+/** Lucide calendar, for the booking link. */
+const CALENDAR = "M8 2v4M16 2v4M3 10h18M5 4h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2Z";
+
+/** A 14px footer icon in the text colour: WhatsApp is a filled glyph, the calendar an outline. */
+function Icon({ path, fill = false }: { path: string; fill?: boolean }) {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      width="14"
+      height="14"
+      aria-hidden
+      {...(fill ? { fill: "currentColor" } : { fill: "none", stroke: "currentColor", strokeWidth: 1.8, strokeLinecap: "round", strokeLinejoin: "round" })}
+    >
+      <path d={path} />
+    </svg>
+  );
+}
