@@ -82,7 +82,7 @@ export default function CalculatorPage() {
             name: "Financial calculator for CFA® and FRM®",
             path: "/calculator",
             description: DESCRIPTION,
-            features: ["Time value of money (N, I/Y, PV, PMT, FV) with P/Y, C/Y and BGN", "Uneven cash flows: NPV and IRR", "Amortization", "Interest conversion", "Bond price, yield and accrued interest", "Keystroke tape"],
+            features: ["Time value of money (N, I/Y, PV, PMT, FV) with P/Y, C/Y and BGN", "Uneven cash flows: NPV and IRR", "Amortization", "Interest conversion", "Bond price, yield and accrued interest", "Statistics and regression (LIN, Ln, EXP, PWR, 1-V)", "Depreciation (SL, SYD, DB, DBX)", "Keystroke tape"],
           }),
           { ...StructuredData.faq(FAQ), "@context": undefined },
           StructuredData.breadcrumbs([{ name: "Financial calculator", path: "/calculator" }]),

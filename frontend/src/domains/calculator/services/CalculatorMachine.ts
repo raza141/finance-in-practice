@@ -1,12 +1,14 @@
 import type { BinaryOp, CalcState, CalcView, WorksheetId } from "../types";
 import { CalcError, type ErrorCode } from "./CalcError";
+import { CashFlows } from "./CashFlows";
 import { Keypad } from "./Keypad";
+import { Statistics } from "./Statistics";
 import { Worksheets, type WsVar } from "./Worksheets";
 
 const TVM_KEYS = ["n", "iy", "pv", "pmt", "fv"] as const;
 type TvmKey = (typeof TVM_KEYS)[number];
 const TVM_LABEL: Record<TvmKey, string> = { n: "N", iy: "I/Y", pv: "PV", pmt: "PMT", fv: "FV" };
-const OPENERS: Record<string, WorksheetId> = { cf: "cf", npv: "npv", irr: "irr", py: "py", bgn: "bgn", amort: "amort", iconv: "iconv", bond: "bond", format: "format", reset: "reset" };
+const OPENERS: Record<string, WorksheetId> = { cf: "cf", npv: "npv", irr: "irr", py: "py", bgn: "bgn", amort: "amort", iconv: "iconv", bond: "bond", format: "format", reset: "reset", data: "data", stat: "stat", depr: "depr" };
 const BINARY: Record<string, BinaryOp> = { add: "add", sub: "sub", mul: "mul", div: "div", pow: "pow", npr: "npr", ncr: "ncr" };
 const TAPE_LINES = 50;
 const MAX_DIGITS = 10;
@@ -19,7 +21,8 @@ export class CalculatorMachine {
   readonly state: CalcState;
 
   constructor(saved?: unknown) {
-    this.state = CalculatorMachine.isState(saved) ? structuredClone(saved) : CalculatorMachine.fresh();
+    // Saved before a worksheet existed: its fields start at their defaults.
+    this.state = CalculatorMachine.isState(saved) ? structuredClone({ ...CalculatorMachine.fresh(), ...saved }) : CalculatorMachine.fresh();
   }
 
   static fresh(keep?: Pick<CalcState, "tape">): CalcState {
@@ -50,6 +53,9 @@ export class CalculatorMachine {
       amort: { p1: 1, p2: 1 },
       iconv: { nom: 0, eff: 0, cy: 1 },
       bond: Worksheets.defaultBond(),
+      data: [],
+      stat: { mode: "lin", xp: 0, yp: 0 },
+      depr: Worksheets.defaultDepr(),
       fmt: { ...Worksheets.DEFAULT_FORMAT },
       ws: null,
       computed: null,
@@ -410,14 +416,17 @@ export class CalculatorMachine {
     if (s.ws && v?.kind === "set") Worksheets.ALL[s.ws.id].toggle?.(s, v.key);
   }
 
+  /** DEL / INS a cash flow (CF) or a data pair (DATA). */
   private editFlows(key: "del" | "ins"): void {
     const s = this.state;
     const v = this.currentVar();
-    if (s.ws?.id !== "cf" || !v || v.key === "cf0") return;
+    if (!s.ws || !v || v.key === "cf0" || (s.ws.id !== "cf" && s.ws.id !== "data")) return;
     const j = Number(v.key.slice(1)) - 1;
-    if (key === "del" && j < s.flows.length) s.flows.splice(j, 1);
-    if (key === "ins" && s.flows.length < 24 && j <= s.flows.length) s.flows.splice(j, 0, { amount: 0, count: 1 });
-    s.ws.at = 1 + 2 * j;
+    const cf = s.ws.id === "cf";
+    const list: unknown[] = cf ? s.flows : s.data;
+    if (key === "del" && j < list.length) list.splice(j, 1);
+    if (key === "ins" && list.length < (cf ? CashFlows.MAX_FLOWS : Statistics.MAX_POINTS) && j <= list.length) list.splice(j, 0, cf ? { amount: 0, count: 1 } : { x: 0, y: 1 });
+    s.ws.at = cf ? 1 + 2 * j : 2 * j;
   }
 
   // ---- errors and tape ----
@@ -561,8 +570,8 @@ export class CalculatorMachine {
         set: v.kind === "set",
         up: count > 1,
         down: count > 1,
-        del: s.ws.id === "cf" && v.key !== "cf0",
-        ins: s.ws.id === "cf" && v.key !== "cf0",
+        del: (s.ws.id === "cf" && v.key !== "cf0") || s.ws.id === "data",
+        ins: (s.ws.id === "cf" && v.key !== "cf0") || s.ws.id === "data",
       });
       if (v.kind === "set") return { ...base, label: v.label, value: "", equals: false, computed: false, error: null };
       if (s.entry !== null) return { ...base, label: v.label, value: this.formatEntry(s.entry), equals: false, computed: false, error: null };

@@ -3,7 +3,9 @@ import { Amortization } from "./Amortization";
 import { BondMath, type BondInputs } from "./BondMath";
 import { CalcError } from "./CalcError";
 import { CashFlows } from "./CashFlows";
+import { Depreciation } from "./Depreciation";
 import { InterestConversion } from "./InterestConversion";
+import { Statistics, type StatSummary } from "./Statistics";
 import { TimeValue } from "./TimeValue";
 
 /**
@@ -37,6 +39,35 @@ const periodCount = (x: number) => {
   if (!Number.isInteger(x) || x < 1 || x > 9999) throw new CalcError(4);
   return x;
 };
+const two = (n: number) => String(n).padStart(2, "0");
+const finite = (x: number) => {
+  if (!Number.isFinite(x)) throw new CalcError(1);
+  return x;
+};
+const next = <T,>(list: readonly T[], at: T) => list[(list.indexOf(at) + 1) % list.length];
+/** STAT keys → summary fields; 1-V shows only the X ones. */
+const STAT_ONE: [string, string, keyof StatSummary][] = [
+  ["n", "n", "n"],
+  ["xm", "x̄", "xMean"],
+  ["sx", "Sx", "sx"],
+  ["ox", "σx", "ox"],
+];
+const STAT_TWO: [string, string, keyof StatSummary][] = [
+  ["ym", "ȳ", "yMean"],
+  ["sy", "Sy", "sy"],
+  ["oy", "σy", "oy"],
+  ["a", "a", "a"],
+  ["b", "b", "b"],
+  ["r", "r", "r"],
+];
+const STAT_SUMS: [string, string, keyof StatSummary][] = [
+  ["sumx", "Σx", "sumX"],
+  ["sumx2", "Σx²", "sumX2"],
+  ["sumy", "Σy", "sumY"],
+  ["sumy2", "Σy²", "sumY2"],
+  ["sumxy", "Σxy", "sumXY"],
+];
+const STAT_FIELD = new Map([...STAT_ONE, ...STAT_TWO, ...STAT_SUMS].map(([key, , field]) => [key, field]));
 const tvmInputs = (s: CalcState) => ({ ...s.tvm, py: s.py, cy: s.cy, bgn: s.bgn });
 const bondInputs = (s: CalcState): BondInputs => ({ sdt: s.bond.sdt, rdt: s.bond.rdt, cpn: s.bond.cpn, rv: s.bond.rv, act: s.bond.act, freq: s.bond.freq });
 
@@ -197,12 +228,99 @@ export class Worksheets {
         s.fmt = { ...Worksheets.DEFAULT_FORMAT };
       },
     },
+    data: {
+      vars: (s) => {
+        const list = s.data.flatMap((_, j) => [v(`x${j + 1}`, `X${two(j + 1)}`, "enter"), v(`y${j + 1}`, `Y${two(j + 1)}`, "enter")]);
+        if (s.data.length < Statistics.MAX_POINTS) list.push(v(`x${s.data.length + 1}`, `X${two(s.data.length + 1)}`, "enter"));
+        return list;
+      },
+      get: (s, key) => {
+        const point = s.data[Number(key.slice(1)) - 1];
+        return key[0] === "x" ? (point?.x ?? 0) : (point?.y ?? 1);
+      },
+      // A new X starts its Y at 1, so one-variable data needs no Y keyed.
+      set: (s, key, x) => {
+        const j = Number(key.slice(1)) - 1;
+        if (key[0] === "y") s.data[j].y = x;
+        else if (j === s.data.length) s.data.push({ x, y: 1 });
+        else s.data[j].x = x;
+      },
+      clear: (s) => {
+        s.data = [];
+      },
+    },
+    stat: {
+      vars: (s) => {
+        const one = s.stat.mode === "1v";
+        return [
+          v("mode", Statistics.LABEL[s.stat.mode], "set"),
+          ...STAT_ONE.map(([key, label]) => v(key, label, "auto")),
+          ...(one ? [] : [...STAT_TWO.map(([key, label]) => v(key, label, "auto")), v("xp", "X'", "both"), v("yp", "Y'", "both")]),
+          ...STAT_SUMS.slice(0, one ? 2 : 5).map(([key, label]) => v(key, label, "auto")),
+        ];
+      },
+      get: (s, key) => {
+        if (key === "mode") return 0;
+        if (key === "xp" || key === "yp") return s.stat[key];
+        return finite(Statistics.summary(s.data, s.stat.mode)[STAT_FIELD.get(key)!]);
+      },
+      set: (s, key, x) => {
+        s.stat[key as "xp" | "yp"] = x;
+      },
+      compute: (s, key) => {
+        const sum = Statistics.summary(s.data, s.stat.mode);
+        if (key === "yp") return (s.stat.yp = finite(Statistics.predictY(sum, s.stat.mode, s.stat.xp)));
+        return (s.stat.xp = finite(Statistics.predictX(sum, s.stat.mode, s.stat.yp)));
+      },
+      toggle: (s) => {
+        s.stat.mode = next(Statistics.MODES, s.stat.mode);
+      },
+      clear: (s) => {
+        s.stat = { mode: s.stat.mode, xp: 0, yp: 0 };
+      },
+    },
+    depr: {
+      vars: (s) => [
+        v("method", Depreciation.LABEL[s.depr.method], "set"),
+        v("life", "LIFE", "enter"),
+        v("m01", "M01", "enter"),
+        ...(s.depr.method === "db" || s.depr.method === "dbx" ? [v("db", "DB", "enter")] : []),
+        v("cst", "CST", "enter"),
+        v("sal", "SAL", "enter"),
+        // CPT on YR moves on to the next year.
+        v("yr", "YR", "both"),
+        v("dep", "DEP", "auto"),
+        v("rbv", "RBV", "auto"),
+        v("rdv", "RDV", "auto"),
+      ],
+      get: (s, key) => {
+        if (key === "dep" || key === "rbv" || key === "rdv") return Depreciation.year(s.depr)[key];
+        return key === "method" ? 0 : s.depr[key as "life" | "m01" | "db" | "cst" | "sal" | "yr"];
+      },
+      set: (s, key, x) => {
+        if (key === "yr") s.depr.yr = periodCount(x);
+        else if (key === "life" || key === "db") s.depr[key] = positive(x);
+        else if (key === "m01" && !(x >= 1 && x < 13)) throw new CalcError(4);
+        else s.depr[key as "m01" | "cst" | "sal"] = x;
+      },
+      compute: (s) => (s.depr.yr += 1),
+      toggle: (s) => {
+        s.depr.method = next(Depreciation.METHODS, s.depr.method);
+      },
+      clear: (s) => {
+        s.depr = Worksheets.defaultDepr();
+      },
+    },
     reset: {
       vars: () => [v("rst", "RST ?", "enter")],
       get: () => 0,
       clear: () => {},
     },
   };
+
+  static defaultDepr(): CalcState["depr"] {
+    return { method: "sl", db: 200, life: 1, m01: 1, cst: 0, sal: 0, yr: 1 };
+  }
 
   static defaultBond(): CalcState["bond"] {
     return { sdt: BOND_DEFAULT_DATE, cpn: 0, rdt: BOND_DEFAULT_DATE, rv: 100, act: true, freq: 2, yld: 0, pri: 0 };

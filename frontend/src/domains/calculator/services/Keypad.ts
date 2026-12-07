@@ -33,7 +33,7 @@ export class Keypad {
   ];
 
   /** 2ND functions this calculator does not offer yet: the label stays for muscle memory, the key does nothing. */
-  static readonly INERT = new Set(["k", "hyp", "sin", "cos", "tan", "data", "stat", "depr", "dpct", "brkevn", "profit", "date", "mem"]);
+  static readonly INERT = new Set(["k", "hyp", "sin", "cos", "tan", "dpct", "brkevn", "profit", "date", "mem"]);
 
   private static readonly byId = new Map(
     Keypad.ROWS.flat()

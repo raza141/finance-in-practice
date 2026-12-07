@@ -1,8 +1,10 @@
 import type { ErrorCode } from "./services/CalcError";
 import type { CashFlow } from "./services/CashFlows";
+import type { DeprInputs } from "./services/Depreciation";
+import type { DataPoint, StatMode } from "./services/Statistics";
 
 export type BinaryOp = "add" | "sub" | "mul" | "div" | "pow" | "npr" | "ncr";
-export type WorksheetId = "py" | "bgn" | "cf" | "npv" | "irr" | "amort" | "iconv" | "bond" | "format" | "reset";
+export type WorksheetId = "py" | "bgn" | "cf" | "npv" | "irr" | "amort" | "iconv" | "bond" | "format" | "reset" | "data" | "stat" | "depr";
 
 /** One keystroke on the tape: a number as typed, or a key (shown as a keycap). */
 export interface TapeToken {
@@ -45,6 +47,9 @@ export interface CalcState {
   amort: { p1: number; p2: number };
   iconv: { nom: number; eff: number; cy: number };
   bond: { sdt: number; cpn: number; rdt: number; rv: number; act: boolean; freq: 1 | 2; yld: number; pri: number };
+  data: DataPoint[];
+  stat: { mode: StatMode; xp: number; yp: number };
+  depr: Omit<DeprInputs, "yr"> & { yr: number };
   fmt: { dec: number; aos: boolean; rad: boolean; eurDate: boolean; eurSep: boolean };
   ws: { id: WorksheetId; at: number } | null;
   /** Worksheet variable last computed: shows the asterisk until an input changes. */
