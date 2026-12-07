@@ -3,6 +3,7 @@ import { Amortization } from "./Amortization";
 import { BondMath, type BondInputs } from "./BondMath";
 import { CalcError } from "./CalcError";
 import { CashFlows } from "./CashFlows";
+import { DateMath } from "./DateMath";
 import { Depreciation } from "./Depreciation";
 import { InterestConversion } from "./InterestConversion";
 import { Statistics, type StatSummary } from "./Statistics";
@@ -18,6 +19,8 @@ export interface WsVar {
   key: string;
   label: string;
   kind: VarKind;
+  /** A keyed date that CPT can also compute (DATE worksheet). */
+  cpt?: boolean;
 }
 
 export interface Worksheet {
@@ -311,12 +314,41 @@ export class Worksheets {
         s.depr = Worksheets.defaultDepr();
       },
     },
+    date: {
+      vars: (s) => [
+        { ...v("dt1", "DT1", "date"), cpt: true },
+        { ...v("dt2", "DT2", "date"), cpt: true },
+        v("dbd", "DBD", "both"),
+        v("dc", s.date.act ? "ACT" : "360", "set"),
+      ],
+      get: (s, key) => s.date[key as "dt1" | "dt2" | "dbd"],
+      set: (s, key, x) => {
+        if (key === "dbd") s.date.dbd = x;
+        else s.date[key as "dt1" | "dt2"] = BondMath.parseDate(x, s.fmt.eurDate);
+      },
+      compute: (s, key) => {
+        const d = s.date;
+        if (key === "dbd") return (d.dbd = DateMath.days(d.dt1, d.dt2, d.act));
+        if (key === "dt2") return (d.dt2 = DateMath.shift(d.dt1, d.dbd, d.act));
+        return (d.dt1 = DateMath.shift(d.dt2, -d.dbd, d.act));
+      },
+      toggle: (s) => {
+        s.date.act = !s.date.act;
+      },
+      clear: (s) => {
+        s.date = Worksheets.defaultDate();
+      },
+    },
     reset: {
       vars: () => [v("rst", "RST ?", "enter")],
       get: () => 0,
       clear: () => {},
     },
   };
+
+  static defaultDate(): CalcState["date"] {
+    return { dt1: BOND_DEFAULT_DATE, dt2: BOND_DEFAULT_DATE, dbd: 0, act: true };
+  }
 
   static defaultDepr(): CalcState["depr"] {
     return { method: "sl", db: 200, life: 1, m01: 1, cst: 0, sal: 0, yr: 1 };

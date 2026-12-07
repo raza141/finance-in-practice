@@ -78,7 +78,7 @@ export class BondMath {
   }
 
   /** 30/360 day count as the BA II Plus applies it. */
-  private static days360(from: number, to: number): number {
+  static days360(from: number, to: number): number {
     const a = new Date(from);
     const b = new Date(to);
     const d1 = Math.min(a.getUTCDate(), 30);

@@ -1,5 +1,6 @@
 import type { BinaryOp, CalcState, CalcView, WorksheetId } from "../types";
 import { CalcError, type ErrorCode } from "./CalcError";
+import { BondMath } from "./BondMath";
 import { CashFlows } from "./CashFlows";
 import { Keypad } from "./Keypad";
 import { Statistics } from "./Statistics";
@@ -8,7 +9,7 @@ import { Worksheets, type WsVar } from "./Worksheets";
 const TVM_KEYS = ["n", "iy", "pv", "pmt", "fv"] as const;
 type TvmKey = (typeof TVM_KEYS)[number];
 const TVM_LABEL: Record<TvmKey, string> = { n: "N", iy: "I/Y", pv: "PV", pmt: "PMT", fv: "FV" };
-const OPENERS: Record<string, WorksheetId> = { cf: "cf", npv: "npv", irr: "irr", py: "py", bgn: "bgn", amort: "amort", iconv: "iconv", bond: "bond", format: "format", reset: "reset", data: "data", stat: "stat", depr: "depr" };
+const OPENERS: Record<string, WorksheetId> = { cf: "cf", npv: "npv", irr: "irr", py: "py", bgn: "bgn", amort: "amort", iconv: "iconv", bond: "bond", format: "format", reset: "reset", data: "data", stat: "stat", depr: "depr", date: "date" };
 const BINARY: Record<string, BinaryOp> = { add: "add", sub: "sub", mul: "mul", div: "div", pow: "pow", npr: "npr", ncr: "ncr" };
 const TAPE_LINES = 50;
 const MAX_DIGITS = 10;
@@ -53,6 +54,7 @@ export class CalculatorMachine {
       amort: { p1: 1, p2: 1 },
       iconv: { nom: 0, eff: 0, cy: 1 },
       bond: Worksheets.defaultBond(),
+      date: Worksheets.defaultDate(),
       data: [],
       stat: { mode: "lin", xp: 0, yp: 0 },
       depr: Worksheets.defaultDepr(),
@@ -394,12 +396,18 @@ export class CalculatorMachine {
     const s = this.state;
     const v = this.currentVar();
     const ws = s.ws && Worksheets.ALL[s.ws.id];
-    if (!ws?.compute || !v || (v.kind !== "compute" && v.kind !== "both" && !(s.ws?.id === "amort" && (v.key === "p1" || v.key === "p2")))) return;
+    if (!ws?.compute || !v || (v.kind !== "compute" && v.kind !== "both" && !v.cpt && !(s.ws?.id === "amort" && (v.key === "p1" || v.key === "p2")))) return;
     s.entry = null;
     const value = ws.compute(s, v.key);
-    s.x = value;
     s.computed = v.key;
-    this.result(value, v.label);
+    if (v.kind === "date") {
+      // A date leaves its keyed form (MM.DDYY) in the display, as when it was typed.
+      s.x = BondMath.keyDate(value, s.fmt.eurDate);
+      this.closeLine(`${v.label} = ${this.formatDate(value)}`);
+    } else {
+      s.x = value;
+      this.result(value, v.label);
+    }
   }
 
   private move(step: 1 | -1): void {
@@ -566,7 +574,7 @@ export class CalculatorMachine {
       const count = ws.vars(s).length;
       Object.assign(flags, {
         enter: v.kind === "enter" || v.kind === "both" || v.kind === "date",
-        compute: v.kind === "compute" || v.kind === "both",
+        compute: v.kind === "compute" || v.kind === "both" || !!v.cpt,
         set: v.kind === "set",
         up: count > 1,
         down: count > 1,

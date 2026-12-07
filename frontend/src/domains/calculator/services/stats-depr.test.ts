@@ -115,3 +115,25 @@ describe("DATA, STAT and DEPR keystrokes", () => {
     expect(m.view()).toMatchObject({ label: "DEP", value: "31,746.03" });
   });
 });
+
+// DATE: day counts checked by hand (calendar) and with the 30/360 rule.
+describe("DATE worksheet", () => {
+  it("days between, ACT and 360, then DT2 from DT1 + DBD", () => {
+    const m = new CalculatorMachine();
+    m.pressAll("2nd 1 2nd ce 1 dot 0 1 2 6 enter down 3 dot 0 1 2 6 enter down cpt");
+    expect(m.view()).toMatchObject({ label: "DBD", value: "59.0000" });
+    m.pressAll("down 2nd enter up cpt");
+    expect(m.view()).toMatchObject({ label: "DBD", value: "60.0000" });
+    m.pressAll("down 2nd enter up 9 0 enter up cpt");
+    expect(m.view()).toMatchObject({ label: "DT2", value: "04-01-2026" });
+    expect(m.tapeText()).toContain("DT2 = 04-01-2026");
+    m.pressAll("2nd cpt");
+    expect(m.state.x).toBe(4.0126);
+  });
+
+  it("DT1 back from DT2 and DBD; leap years count", () => {
+    const m = new CalculatorMachine();
+    m.pressAll("2nd 1 2nd ce down 3 dot 0 1 2 4 enter down 3 1 enter up up cpt");
+    expect(m.view()).toMatchObject({ label: "DT1", value: "01-30-2024" });
+  });
+});

@@ -4,6 +4,8 @@ import { ListOrdered, Moon, PictureInPicture2, Sun, X } from "lucide-react";
 import { useEffect, useRef, useState, useSyncExternalStore, type KeyboardEvent } from "react";
 import { createPortal } from "react-dom";
 
+import { Logo } from "@/core/components/layout/Logo";
+
 import { Keypad } from "../services/Keypad";
 import { CalcDisplay } from "./CalcDisplay";
 import { CalcKeypad } from "./CalcKeypad";
@@ -80,8 +82,8 @@ export function FinancialCalculator({ mode, onClose, autoFocus = false }: { mode
               setTapeOpen={setFloatTape}
               autoFocus
               brand={
-                <a href="https://financeinpractice.me" target="_blank" rel="noopener" className="px-1 text-xs font-semibold text-muted hover:text-ink">
-                  Finance in Practice
+                <a href="https://financeinpractice.me" target="_blank" rel="noopener" aria-label="Finance in Practice website" className="rounded px-1 focus-visible:outline-2 focus-visible:outline-quant">
+                  <Logo height={22} />
                 </a>
               }
             />
