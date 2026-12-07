@@ -49,6 +49,7 @@ export const siteConfig = {
         { label: "Pricing", href: "/pricing" },
         { label: "Question Bank", href: "/cfa/questions" },
         { label: "Free diagnostic test", href: "/cfa/diagnostic" },
+        { label: "Financial calculator", href: "/calculator" },
         { label: "Resources", href: "/resources" },
         { label: "Blog", href: "/journal" },
       ],

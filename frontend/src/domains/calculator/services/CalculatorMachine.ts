@@ -479,7 +479,7 @@ export class CalculatorMachine {
   /** The tape as plain text, one calculation per line: "10 [N] 6 [I/Y] … [CPT] [FV] = 1,790.85". */
   tapeText(): string {
     return this.state.tape
-      .map((l) => `${l.tokens.map((t) => (t.key ? `[${t.text}]` : t.text)).join(" ")}${l.result ? ` = ${l.result}` : ""}`)
+      .map((l) => `${l.tokens.map((t) => (t.key ? `[${t.text}]` : t.text)).join(" ")}${l.result ? (l.result.includes("=") ? ` → ${l.result}` : ` = ${l.result}`) : ""}`)
       .join("\n");
   }
 

@@ -210,6 +210,24 @@ export class StructuredData {
     ]);
   }
 
+  /** A free in-browser tool (the calculator), offered by us. */
+  static webApplication(tool: { name: string; path: string; description: string; features: readonly string[] }): JsonLdNode {
+    return {
+      "@type": "WebApplication",
+      "@id": `${siteConfig.url}${tool.path}#app`,
+      name: tool.name,
+      url: `${siteConfig.url}${tool.path}`,
+      description: tool.description,
+      applicationCategory: "FinanceApplication",
+      operatingSystem: "Any",
+      browserRequirements: "Requires JavaScript",
+      isAccessibleForFree: true,
+      offers: { "@type": "Offer", price: "0", priceCurrency: "USD" },
+      featureList: tool.features,
+      provider: { "@type": "Organization", "@id": StructuredData.ORG_ID, name: siteConfig.name, url: siteConfig.url },
+    };
+  }
+
   /** A page's visible FAQ, word for word (Google ignores FAQ markup that isn't on the page). */
   static faq(items: readonly { question: string; answer: string }[]): JsonLdNode {
     return {
