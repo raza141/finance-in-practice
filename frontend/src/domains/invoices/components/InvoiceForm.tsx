@@ -109,6 +109,30 @@ export function InvoiceForm({
   const errors = previewErrors ?? state.errors ?? {};
   const message = previewErrors ? "Fix the highlighted fields to preview." : state.message;
   const today = new ZonedCalendar(InvoiceContract.DEFAULT_TIME_ZONE).today();
+  // Group line: N students share one hourly rate; the detail shows the per-student share.
+  const [group, setGroup] = useState<{ size: string; rate: string } | null>(null);
+  const groupRow = (): Row | null => {
+    const size = Number(group?.size);
+    const rateMinor = InvoiceMath.parseMajor(group?.rate ?? "");
+    if (!Number.isInteger(size) || size < 2 || !rateMinor) return null;
+    const base = [...rows].reverse().find((r) => r.description)?.description.replace(/ \(group, \d+ students\)$/, "") || "Tutoring";
+    return toRow({
+      description: `${base} (group, ${size} students)`,
+      detail: `Group rate ${InvoiceMath.money(rateMinor, currency)}/hour for ${size} students (${InvoiceMath.money(Math.round(rateMinor / size), currency)} per student)`,
+      unit: "hour",
+      quantity: 1,
+      unitMinor: rateMinor,
+      pricingSource: "manual",
+    });
+  };
+  const addGroupLine = () => {
+    const row = groupRow();
+    if (!row) return;
+    // Replace a blank starter line rather than leaving it empty above.
+    setRows((list) => [...list.filter((r) => r.description || r.unitPrice), row]);
+    setGroup(null);
+  };
+
   const update = (key: number, patch: Partial<Row>) => setRows((list) => list.map((r) => (r.key === key ? { ...r, ...patch } : r)));
   const serviceOf = (r: Row) => services.find((s) => s.id === r.serviceId);
   const lineDate = (r: Row) => LinePricing.periodStart(r.period) ?? today;
@@ -458,14 +482,48 @@ export function InvoiceForm({
             {errors.items}
           </p>
         )}
-        <button
-          type="button"
-          disabled={rows.length >= InvoiceContract.LIMITS.items}
-          onClick={() => setRows((list) => [...list, toRow()])}
-          className="mt-3 text-sm text-quant underline decoration-ink/30 underline-offset-4 hover:decoration-current disabled:opacity-40"
-        >
-          + Add line
-        </button>
+        <div className="mt-3 flex flex-wrap items-center gap-x-5 gap-y-2">
+          <button
+            type="button"
+            disabled={rows.length >= InvoiceContract.LIMITS.items}
+            onClick={() => setRows((list) => [...list, toRow()])}
+            className="text-sm text-quant underline decoration-ink/30 underline-offset-4 hover:decoration-current disabled:opacity-40"
+          >
+            + Add line
+          </button>
+          <button
+            type="button"
+            disabled={rows.length >= InvoiceContract.LIMITS.items}
+            onClick={() => setGroup((g) => (g ? null : { size: "2", rate: "" }))}
+            className="text-sm text-quant underline decoration-ink/30 underline-offset-4 hover:decoration-current disabled:opacity-40"
+          >
+            + Add group line
+          </button>
+        </div>
+        {group && (
+          <div
+            className="mt-3 flex flex-wrap items-end gap-3"
+            onKeyDown={(e) => {
+              if (e.key === "Enter") {
+                e.preventDefault();
+                addGroupLine();
+              }
+            }}
+          >
+            <Field label="Students">
+              <input inputMode="numeric" value={group.size} onChange={(e) => setGroup({ ...group, size: e.target.value })} className={`${FIELD} w-24`} />
+            </Field>
+            <Field label={`Group rate per hour (${currency})`}>
+              <input autoFocus inputMode="decimal" value={group.rate} onChange={(e) => setGroup({ ...group, rate: e.target.value })} className={`${FIELD} w-40`} />
+            </Field>
+            <button type="button" onClick={addGroupLine} disabled={!groupRow()} className="rounded-btn border border-line px-4 py-2 text-sm hover:bg-surface-raised disabled:opacity-40">
+              Add
+            </button>
+            <button type="button" onClick={() => setGroup(null)} className="px-2 py-2 text-sm text-muted hover:text-ink">
+              Cancel
+            </button>
+          </div>
+        )}
       </fieldset>
 
       {layout === "consultancy" && (
