@@ -73,7 +73,7 @@ describe("brand lock", () => {
     }
     // The portal's light theme (§0): its own values, and nowhere but the portal.
     for (const [token, value] of Object.entries({ canvas: "#e8ecf2", ink: "#0b1120", gold: "#7a5d00", quant: "#0b1120" })) {
-      expect(css).toMatch(new RegExp(`html\\[data-theme="light"\\] \\{[^}]*--color-${token}: ${value};`));
+      expect(css).toMatch(new RegExp(`html\\[data-theme="light"\\][^{]*\\{[^}]*--color-${token}: ${value};`));
     }
     // Oxford (§3): the portal-only palette a student can pick.
     for (const [token, value] of Object.entries({ canvas: "#0e1628", ink: "#f6f3ee", gold: "#c45a74" })) {

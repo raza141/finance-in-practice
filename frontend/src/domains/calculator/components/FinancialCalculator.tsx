@@ -1,7 +1,7 @@
 "use client";
 
-import { ListOrdered, PictureInPicture2, X } from "lucide-react";
-import { useEffect, useRef, useState, type KeyboardEvent } from "react";
+import { ListOrdered, Moon, PictureInPicture2, Sun, X } from "lucide-react";
+import { useEffect, useRef, useState, useSyncExternalStore, type KeyboardEvent } from "react";
 import { createPortal } from "react-dom";
 
 import { Keypad } from "../services/Keypad";
@@ -10,6 +10,40 @@ import { CalcKeypad } from "./CalcKeypad";
 import { KeystrokeTape } from "./KeystrokeTape";
 import { useCalculator } from "./useCalculator";
 import { usePopOut } from "./usePopOut";
+
+const THEME_KEY = "fip-calc-theme";
+const themeListeners = new Set<() => void>();
+
+/** Light or dark for the calculator alone, kept on the device and shared by every open calculator. */
+function useCalcTheme() {
+  const light = useSyncExternalStore(
+    (listener) => {
+      themeListeners.add(listener);
+      window.addEventListener("storage", listener);
+      return () => {
+        themeListeners.delete(listener);
+        window.removeEventListener("storage", listener);
+      };
+    },
+    () => {
+      try {
+        return localStorage.getItem(THEME_KEY) === "light";
+      } catch {
+        return false;
+      }
+    },
+    () => false,
+  );
+  const toggle = () => {
+    try {
+      localStorage.setItem(THEME_KEY, light ? "dark" : "light");
+    } catch {
+      // Not remembered on this device.
+    }
+    themeListeners.forEach((l) => l());
+  };
+  return [light, toggle] as const;
+}
 
 export type CalculatorMode = "full" | "panel" | "compact";
 
@@ -82,6 +116,7 @@ function Body({
 }) {
   const root = useRef<HTMLDivElement>(null);
   const { view, press, machine, clearTape } = calc;
+  const [light, toggleLight] = useCalcTheme();
 
   useEffect(() => {
     if (autoFocus) root.current?.focus({ preventScroll: true });
@@ -115,21 +150,35 @@ function Body({
   );
 
   return (
-    <div ref={root} tabIndex={-1} data-calc onKeyDown={onKeyDown} className="flex min-h-0 flex-col gap-3 outline-none" aria-label="Financial calculator" role="group">
+    <div
+      ref={root}
+      tabIndex={-1}
+      data-calc
+      data-theme={light ? "light" : undefined}
+      onKeyDown={onKeyDown}
+      // Light: the box takes the light canvas, edge to edge inside a panel.
+      className={`flex min-h-0 flex-col gap-3 text-ink outline-none ${light ? `rounded-2xl bg-canvas p-3 ${mode === "full" ? "" : "-m-3"}` : ""}`}
+      aria-label="Financial calculator"
+      role="group"
+    >
       <div className="flex items-center gap-1">
         {brand}
         <h2 className={`font-semibold ${mode === "panel" ? "text-sm" : "sr-only"}`}>Calculator</h2>
         <div className="ml-auto flex items-center gap-1">
           {mode !== "full" && (
-            <button type="button" onClick={() => setTapeOpen(!tapeOpen)} aria-pressed={tapeOpen} className={QUIET}>
+            <button type="button" onClick={() => setTapeOpen(!tapeOpen)} aria-pressed={tapeOpen} aria-label="Keystrokes" title="Keystrokes" className={QUIET}>
               <ListOrdered aria-hidden className="size-4" />
-              Keystrokes
             </button>
           )}
+          {/* Panels are narrow: icons alone there, each named in its tooltip. */}
+          <button type="button" onClick={toggleLight} aria-label={light ? "Dark calculator" : "Light calculator"} title={light ? "Dark" : "Light"} className={QUIET}>
+            {light ? <Moon aria-hidden className="size-4" /> : <Sun aria-hidden className="size-4" />}
+            {mode === "full" && (light ? "Dark" : "Light")}
+          </button>
           {onFloat && (
-            <button type="button" onClick={onFloat} className={`${QUIET} pointer-coarse:hidden`}>
+            <button type="button" onClick={onFloat} aria-label="Float" title="Float" className={`${QUIET} pointer-coarse:hidden`}>
               <PictureInPicture2 aria-hidden className="size-4" />
-              Float
+              {mode === "full" && "Float"}
             </button>
           )}
           {onClose && (

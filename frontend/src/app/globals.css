@@ -58,10 +58,12 @@ html[data-palette="oxford"] {
 }
 
 /* The portal's light theme (docs/brand.md §3): the same jobs, darker gold, and navy where dark uses white.
- * Set on <html> by PortalTheme, only on mock and topic-test pages (/student/mocks/…); everything else stays dark. */
+ * Set on <html> by PortalTheme, only on mock and topic-test pages (/student/mocks/…); everything else stays dark.
+ * The one exception: the calculator's own Light button lights the calculator box alone ([data-calc]). */
 @custom-variant light (&:where([data-theme="light"], [data-theme="light"] *));
 
-html[data-theme="light"] {
+html[data-theme="light"],
+[data-calc][data-theme="light"] {
   color-scheme: light;
   --color-canvas: #e8ecf2;
   --color-surface: #f4f6f9;
