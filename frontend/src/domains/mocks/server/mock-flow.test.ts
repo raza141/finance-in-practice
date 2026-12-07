@@ -38,9 +38,9 @@ async function submitMock(attemptId: string, responses: unknown, { auto = false,
 const qid = (n: number) => `00000000-0000-4000-8000-00000000000${n}`;
 
 const QUESTIONS: MockQuestion[] = [
-  { id: qid(1), number: 1, topic: "FSA", vignette: "Alder Corp: EBIT $40$m.", question: "FCFF?", options: ["$142.5m", "$158.0m", "$164.2m"], correct: "B", explanation: "SECRET-1: add back D&A.", why: ["", "", ""] },
-  { id: qid(2), number: 2, topic: "FSA", vignette: "", question: "Quick ratio?", options: ["0.8", "1.1", "1.4"], correct: "A", explanation: "SECRET-2", why: ["", "", ""] },
-  { id: qid(3), number: 3, topic: "Quant", vignette: "", question: "$\\sigma$ of the sample?", options: ["2", "4", "16"], correct: "A", explanation: "SECRET-3", why: ["", "", ""] },
+  { id: qid(1), number: 1, topic: "FSA", vignette: "Alder Corp: EBIT $40$m.", question: "FCFF?", options: ["$142.5m", "$158.0m", "$164.2m"], correct: "B", explanation: "SECRET-1: add back D&A.", why: ["", "", ""], kind: "" },
+  { id: qid(2), number: 2, topic: "FSA", vignette: "", question: "Quick ratio?", options: ["0.8", "1.1", "1.4"], correct: "A", explanation: "SECRET-2", why: ["", "", ""], kind: "" },
+  { id: qid(3), number: 3, topic: "Quant", vignette: "", question: "$\\sigma$ of the sample?", options: ["2", "4", "16"], correct: "A", explanation: "SECRET-3", why: ["", "", ""], kind: "" },
 ];
 
 /** The repository in memory: what the page and the actions read and write. */

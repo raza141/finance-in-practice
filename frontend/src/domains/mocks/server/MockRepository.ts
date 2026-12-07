@@ -28,6 +28,7 @@ import type {
   MockType,
   OptionLetter,
   PoolQuestion,
+  QuestionKind,
   QuestionTags,
   QuestionUsage,
   TopicMark,
@@ -60,6 +61,7 @@ interface ActiveRow {
   option_a: string;
   option_b: string;
   option_c: string;
+  kind?: QuestionKind | "";
 }
 
 type QuestionRow = ActiveRow & { correct: OptionLetter; explanation: string; why_a: string; why_b: string; why_c: string };
@@ -705,7 +707,7 @@ export class MockRepository {
   /** With answers and explanations: for grading and results only, never an open attempt's page. */
   async questions(mockId: string): Promise<MockQuestion[]> {
     const rows = (await this.sql`
-      SELECT q.id, i.number, q.topic, q.vignette, q.question, q.option_a, q.option_b, q.option_c, q.correct, q.explanation, q.why_a, q.why_b, q.why_c
+      SELECT q.id, i.number, q.topic, q.vignette, q.question, q.option_a, q.option_b, q.option_c, q.correct, q.explanation, q.why_a, q.why_b, q.why_c, q.kind
       FROM mock_items i JOIN mock_questions q ON q.id = i.question_id WHERE i.mock_id = ${mockId} ORDER BY i.number
     `) as QuestionRow[];
     return rows.map((r) => ({ ...MockRepository.toActive(r), correct: r.correct, explanation: r.explanation, why: [r.why_a, r.why_b, r.why_c] }));
@@ -849,7 +851,7 @@ export class MockRepository {
   /** The open attempt's questions. The SELECT itself leaves out the answer and the explanation. */
   async activeQuestions(mockId: string): Promise<ActiveQuestion[]> {
     const rows = (await this.sql`
-      SELECT q.id, i.number, q.topic, q.vignette, q.question, q.option_a, q.option_b, q.option_c
+      SELECT q.id, i.number, q.topic, q.vignette, q.question, q.option_a, q.option_b, q.option_c, q.kind
       FROM mock_items i JOIN mock_questions q ON q.id = i.question_id WHERE i.mock_id = ${mockId} ORDER BY i.number
     `) as ActiveRow[];
     return rows.map(MockRepository.toActive);
@@ -1022,7 +1024,7 @@ export class MockRepository {
   }
 
   private static toActive(r: ActiveRow): ActiveQuestion {
-    return { id: r.id, number: r.number, topic: r.topic, vignette: r.vignette, question: r.question, options: [r.option_a, r.option_b, r.option_c] };
+    return { id: r.id, number: r.number, topic: r.topic, vignette: r.vignette, question: r.question, options: [r.option_a, r.option_b, r.option_c], kind: r.kind ?? "" };
   }
 
   private static toAttempt(r: AttemptRow): MockAttempt {

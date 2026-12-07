@@ -433,6 +433,7 @@ const q = (id: string, topic: string, correct: "A" | "B" | "C"): MockQuestion =>
   correct,
   explanation: `Because ${correct}`,
   why: ["", "", ""],
+  kind: "",
 });
 const QUESTIONS = [q("1", "FSA", "A"), q("2", "FSA", "B"), q("3", "Quant", "C"), q("4", "FSA", "C"), q("5", "Quant", "A")];
 const r = (questionId: string, selected: MockResponse["selected"], flagged = false, notes = ""): MockResponse => ({
@@ -461,7 +462,7 @@ describe("MockGrader", () => {
     const active = QUESTIONS.map(MockGrader.active);
     const json = JSON.stringify(active);
     expect(json).not.toMatch(/correct|explanation|Because/);
-    expect(Object.keys(active[0]).sort()).toEqual(["id", "number", "options", "question", "topic", "vignette"]);
+    expect(Object.keys(active[0]).sort()).toEqual(["id", "kind", "number", "options", "question", "topic", "vignette"]);
   });
 
   it("after the clock, keeps the autosaved answer but takes the new flag and notes", () => {
@@ -592,6 +593,7 @@ describe("Mistakes retake", () => {
     correct,
     explanation: "",
     why: ["", "", ""],
+    kind: "",
   });
   const r = (questionId: string, selected: "A" | "B" | "C" | null, flagged = false, confidence: MockResponse["confidence"] = null): MockResponse => ({
     questionId,

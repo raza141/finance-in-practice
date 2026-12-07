@@ -98,6 +98,8 @@ export interface ActiveQuestion {
   vignette: string;
   question: string;
   options: [string, string, string];
+  /** Theory ("fundamental") questions open with the calculator folded away. */
+  kind: QuestionKind | "";
 }
 
 export interface MockQuestion extends ActiveQuestion {

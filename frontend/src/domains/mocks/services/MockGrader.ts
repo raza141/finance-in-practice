@@ -71,7 +71,7 @@ export class MockGrader {
 
   /** Whitelisted, so the answer and explanation can never ride along to an open attempt's page. */
   static active(q: MockQuestion | ActiveQuestion): ActiveQuestion {
-    return { id: q.id, number: q.number, topic: q.topic, vignette: q.vignette, question: q.question, options: q.options };
+    return { id: q.id, number: q.number, topic: q.topic, vignette: q.vignette, question: q.question, options: q.options, kind: q.kind };
   }
 
   /** One mark per correct answer; no answer scores nothing. Topics in the order they first appear. */

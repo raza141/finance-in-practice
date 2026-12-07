@@ -20,6 +20,7 @@ export const renderQuestion = (q: ActiveQuestion) => ({
   vignette: q.vignette ? <ExhibitText text={q.vignette} /> : null,
   question: <ExhibitText text={q.question} />,
   options: q.options.map((o, i) => <Inline key={i} text={o} />) as [ReactNode, ReactNode, ReactNode],
+  kind: q.kind,
 });
 
 const UAE_DAY = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Dubai" });

@@ -22,6 +22,8 @@ export interface PlayerQuestion {
   caseId?: string;
   question: ReactNode;
   options: [ReactNode, ReactNode, ReactNode];
+  /** "fundamental": theory, so the calculator starts folded on it. */
+  kind?: string;
 }
 
 type Answer = Omit<MockResponse, "questionId">;
@@ -105,7 +107,9 @@ export function MockPlayer({
   const [confirming, setConfirming] = useState(false);
   // The numbered palette: open beside the question on wide screens, closed on phones (it would push the question down).
   const [palette, setPalette] = useState(true);
-  const [calcOpen, setCalcOpen] = useState(false);
+  // The student's last calculator choice, and a choice made on one question (theory questions start folded).
+  const [calcWanted, setCalcWanted] = useState(false);
+  const [calcHere, setCalcHere] = useState<{ id: string; open: boolean } | null>(null);
   const [state, setState] = useState<"working" | "submitting" | "pausing" | "resuming" | "error">("working");
   // The last autosave failed: the student is told, and the answers wait in localStorage for the next one.
   const [unsaved, setUnsaved] = useState(false);
@@ -386,6 +390,11 @@ export function MockPlayer({
   }, [paused, taken, questions.length]);
 
   const q = questions[current];
+  const calcOpen = calcHere?.id === q.id ? calcHere.open : calcWanted && q.kind !== "fundamental";
+  const showCalc = (open: boolean) => {
+    setCalcHere({ id: q.id, open });
+    setCalcWanted(open);
+  };
   // The item set this question belongs to.
   const set = q.caseId ? questions.filter((x) => x.caseId === q.caseId) : [];
 
@@ -479,7 +488,7 @@ export function MockPlayer({
           {!paused && (
             <button
               type="button"
-              onClick={() => setCalcOpen(!calcOpen)}
+              onClick={() => showCalc(!calcOpen)}
               aria-expanded={calcOpen}
               aria-controls="mock-calculator"
               className={`rounded-btn px-3 py-1.5 text-xs font-semibold ${RAISED_PLAIN}`}
@@ -716,7 +725,7 @@ export function MockPlayer({
           </>
           )}
         </main>
-        {calcOpen && !paused && <CalculatorDock id="mock-calculator" onClose={() => setCalcOpen(false)} />}
+        {calcOpen && !paused && <CalculatorDock id="mock-calculator" onClose={() => showCalc(false)} />}
       </div>
 
       <footer className="sticky bottom-0 z-30 border-t border-line bg-canvas/95 backdrop-blur-md">
