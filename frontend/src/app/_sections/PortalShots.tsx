@@ -1,4 +1,4 @@
-import { CalendarDays, ChartLine, Check, ChevronRight, Flag, GraduationCap, type LucideIcon, Maximize2, Minus, Pause, Plus, Square, X } from "lucide-react";
+import { CalendarDays, ChartLine, Check, ChevronRight, Flag, GraduationCap, GripVertical, type LucideIcon, Maximize2, Minus, Pause, Plus, Square, X } from "lucide-react";
 
 /** Small drawings of the real screens, with sample numbers: decoration, so hidden from screen readers. */
 const SHOT = "flex min-h-52 flex-col justify-center overflow-hidden border-b border-line bg-canvas p-5 text-[13px] sm:text-sm";
@@ -309,6 +309,84 @@ export function TimerShot() {
           <Maximize2 className="size-3" />
           Focus
         </span>
+      </div>
+    </div>
+  );
+}
+
+const KEYS: [string, string][] = [
+  ["", "2ND"],
+  ["", "CF"],
+  ["", "NPV"],
+  ["", "IRR"],
+  ["", "→"],
+  ["xP/Y", "N"],
+  ["P/Y", "I/Y"],
+  ["AMORT", "PV"],
+  ["BGN", "PMT"],
+  ["CLR TVM", "FV"],
+];
+
+/** The financial calculator: CF worksheet with every value in view, the numbered keystrokes, and the resize grip. */
+export function CalculatorShot() {
+  const values: [string, string][] = [
+    ["CF0", "−7,000.00"],
+    ["C01", "3,000.00"],
+    ["F01", "1.00"],
+    ["C02", "4,000.00"],
+    ["F02", "1.00"],
+    ["C03", "5,000.00"],
+    ["F03", "4.00"],
+  ];
+  const lines: [string[], string][] = [
+    [["CF", "2ND", "CLR WORK", "7000", "+|−", "ENTER", "↓", "3000", "ENTER", "…"], ""],
+    [["NPV", "20", "ENTER", "↓", "CPT"], "7,266.44"],
+    [["IRR", "CPT"], "52.71%"],
+  ];
+  const cap = "rounded border border-line bg-surface-raised px-1 text-[11px] font-semibold";
+  return (
+    <div aria-hidden className={`${SHOT} gap-3 sm:flex-row sm:items-center`}>
+      <div className="flex rounded-xl border border-line bg-surface sm:w-[55%]">
+        <span className="grid w-3 shrink-0 place-items-center border-r border-line text-muted">
+          <GripVertical className="size-3.5" strokeWidth={1.5} />
+        </span>
+        <div className="min-w-0 flex-1 p-2.5">
+          <div className="rounded-lg border border-line bg-canvas px-3 py-2">
+            <span className="text-[11px] font-semibold text-muted">ENTER ↑↓ DEL INS</span>
+            <div className="flex items-baseline justify-between">
+              <span className="font-semibold text-muted">C03=</span>
+              <span className="text-xl font-bold tabular-nums">5,000.00</span>
+            </div>
+            <div className="mt-1.5 grid grid-cols-4 gap-1 border-t border-line pt-1.5 text-[11px] tabular-nums">
+              {values.map(([k, v]) => (
+                <span key={k} className={`min-w-0 rounded px-1 ${k === "C03" ? "bg-surface-raised ring-1 ring-gold" : ""}`}>
+                  <span className={`block font-semibold ${k === "C03" ? "text-gold" : "text-muted"}`}>{k}</span>
+                  <span className="block truncate">{v}</span>
+                </span>
+              ))}
+            </div>
+          </div>
+          <div className="mt-2 grid grid-cols-5 gap-x-1.5 gap-y-0.5 text-center text-[11px] font-semibold">
+            {KEYS.map(([second, k]) => (
+              <span key={k} className="grid">
+                <span className="h-3.5 text-[9px] leading-3.5 text-gold/80">{second}</span>
+                <span className={`rounded-md border border-line bg-surface py-1.5 ${k === "2ND" ? "text-gold" : ""}`}>{k}</span>
+              </span>
+            ))}
+          </div>
+        </div>
+      </div>
+      <div className="min-w-0 flex-1 rounded-xl border border-line bg-surface p-2.5">
+        <span className="font-serif font-semibold">Keystrokes</span>
+        <ol className="mt-1.5 grid gap-1.5">
+          {lines.map(([keys, result], i) => (
+            <li key={i} className="flex flex-wrap items-center gap-1 border-b border-line/60 pb-1.5 last:border-0">
+              <span className="w-4 text-[11px] text-muted tabular-nums">{i + 1}.</span>
+              {keys.map((k, j) => (/^[\d.]+$|^…$/.test(k) ? <span key={j} className="text-[11px] tabular-nums">{k}</span> : <span key={j} className={cap}>{k}</span>))}
+              {result && <span className="ml-auto font-semibold text-gold tabular-nums">{result}</span>}
+            </li>
+          ))}
+        </ol>
       </div>
     </div>
   );

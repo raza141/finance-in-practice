@@ -1,11 +1,14 @@
 "use client";
 
 import { ChevronLeft, ChevronRight } from "lucide-react";
+import Link from "next/link";
 import { type KeyboardEvent, type ReactNode, useRef, useState } from "react";
 
 export interface Screen {
   id: string;
   label: string;
+  /** The label links here (a public page the screen shows). */
+  href?: string;
   /** What the screen shows, for screen readers (the drawing itself is decoration). */
   description: string;
   node: ReactNode;
@@ -64,7 +67,13 @@ export function HeroShowcase({ screens }: { screens: Screen[] }) {
         </button>
         <div className="flex min-w-0 flex-1 flex-col items-center gap-1.5">
           <p aria-live="polite" className="text-sm text-ink">
-            {screens[active].label}
+            {screens[active].href ? (
+              <Link href={screens[active].href} className="underline decoration-ink/30 underline-offset-4 hover:decoration-current">
+                {screens[active].label}
+              </Link>
+            ) : (
+              screens[active].label
+            )}
           </p>
           <div className="flex gap-1.5">
             {screens.map((screen, i) => (

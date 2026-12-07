@@ -2,7 +2,7 @@ import { BookSplitButton } from "@/core/components/ui/BookButton";
 import { ButtonLink } from "@/core/components/ui/ButtonLink";
 
 import { HeroShowcase } from "./HeroShowcase";
-import { BookingShot, MistakesShot, MockShot, PlanShot, TimerShot, TopicShot } from "./PortalShots";
+import { BookingShot, CalculatorShot, MistakesShot, MockShot, PlanShot, TimerShot, TopicShot } from "./PortalShots";
 
 const HEADLINE: { text: string; accent?: boolean }[][] = [
   [{ text: "CFA®" }, { text: "&" }, { text: "FRM®" }, { text: "Tutoring" }],
@@ -60,7 +60,7 @@ export function HeroSection() {
           </div>
         </div>
 
-        {/* The real product, not decoration: six portal screens the visitor switches between. */}
+        {/* The real product, not decoration: seven screens the visitor switches between. */}
         <div data-anim="hero-canvas" className="mx-auto w-full max-w-xl lg:mr-0 xl:max-w-2xl">
           <HeroShowcase
             screens={[
@@ -69,6 +69,13 @@ export function HeroSection() {
                 label: "Mock exam",
                 description: "A timed mock exam with a question map, flags, crossed-out answers and a scratchpad.",
                 node: <MockShot />,
+              },
+              {
+                id: "calculator",
+                label: "Financial calculator",
+                href: "/calculator",
+                description: "The free financial calculator: a cash-flow worksheet with every value in view, the keystrokes numbered beside it, and a panel you resize.",
+                node: <CalculatorShot />,
               },
               { id: "plan", label: "Study plan", description: "This week's study plan with the days left to the exam.", node: <PlanShot /> },
               {
