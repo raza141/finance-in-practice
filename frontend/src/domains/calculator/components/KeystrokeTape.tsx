@@ -34,7 +34,7 @@ export function KeystrokeTape({ lines, text, onClear }: { lines: TapeLine[]; tex
           {copied ? <Check aria-hidden className="size-3.5" /> : <Copy aria-hidden className="size-3.5" />}
           {copied ? "Copied" : "Copy steps"}
         </button>
-        <button type="button" onClick={onClear} disabled={!lines.length} className="inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs font-semibold text-muted hover:text-ink disabled:opacity-50">
+        <button type="button" onClick={onClear} disabled={!lines.length} title="Clear (Delete key)" className="inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs font-semibold text-muted hover:text-ink disabled:opacity-50">
           <Trash2 aria-hidden className="size-3.5" />
           Clear
         </button>
@@ -42,6 +42,7 @@ export function KeystrokeTape({ lines, text, onClear }: { lines: TapeLine[]; tex
       <ol ref={list} className="min-h-24 flex-1 overflow-y-auto px-3 py-2 text-sm">
         {lines.map((line, i) => (
           <li key={i} className="flex flex-wrap items-center gap-1 border-b border-line/60 py-1.5 last:border-0">
+            <span className="w-7 shrink-0 text-xs font-semibold text-muted tabular-nums">{i + 1}.</span>
             {line.tokens.map((t, j) =>
               t.key ? (
                 <kbd key={j} className="rounded border border-line bg-surface-raised px-1.5 py-0.5 font-sans text-xs font-semibold text-ink">

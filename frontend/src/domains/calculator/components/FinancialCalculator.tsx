@@ -22,7 +22,8 @@ const QUIET = "inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-sm
 export function FinancialCalculator({ mode, onClose, autoFocus = false }: { mode: CalculatorMode; onClose?: () => void; autoFocus?: boolean }) {
   const calc = useCalculator();
   const pop = usePopOut();
-  const [tapeOpen, setTapeOpen] = useState(mode !== "compact");
+  // Panels are short: the history opens on demand; the full page always shows it.
+  const [tapeOpen, setTapeOpen] = useState(mode === "full");
   // The floating window is small: it opens with the tape folded away.
   const [floatTape, setFloatTape] = useState(false);
 
@@ -93,6 +94,12 @@ function Body({
     if (target.closest("input, textarea")) return;
     // Enter on a toolbar button presses that button; on a calculator key it means = / ENTER.
     if (e.key === "Enter" && target.tagName === "BUTTON" && !target.closest("[data-keypad]")) return;
+    if (e.key === "Delete") {
+      e.preventDefault();
+      e.stopPropagation();
+      clearTape();
+      return;
+    }
     const id = Keypad.fromKeyboard(e.key, machine.state.ws !== null);
     if (!id) return;
     e.preventDefault();
@@ -113,7 +120,7 @@ function Body({
         {brand}
         <h2 className={`font-semibold ${mode === "panel" ? "text-sm" : "sr-only"}`}>Calculator</h2>
         <div className="ml-auto flex items-center gap-1">
-          {mode === "compact" && (
+          {mode !== "full" && (
             <button type="button" onClick={() => setTapeOpen(!tapeOpen)} aria-pressed={tapeOpen} className={QUIET}>
               <ListOrdered aria-hidden className="size-4" />
               Keystrokes

@@ -7,6 +7,7 @@ import type { ReactNode } from "react";
 
 import { BookButton } from "@/core/components/ui/BookButton";
 import { ButtonLink } from "@/core/components/ui/ButtonLink";
+import { CalculatorButton } from "@/domains/calculator";
 import { siteConfig } from "@/core/config/site";
 import { CourseRepository } from "@/domains/courses/server/CourseRepository";
 import { CourseFormat } from "@/domains/courses/services/CourseFormat";
@@ -253,7 +254,10 @@ export function QuestionView({
       </ul>
 
       <section aria-label="Question" className="mt-8 rounded-xl border border-line bg-surface/60 p-5 sm:p-8">
-        <p className="font-mono text-[11px] text-quant">{q.code}</p>
+        <div className="flex items-center justify-between gap-3">
+          <p className="font-mono text-[11px] text-quant">{q.code}</p>
+          <CalculatorButton className="-my-1.5" />
+        </div>
         <ExhibitText text={q.stem} className="mt-3 text-[1.05rem] leading-relaxed text-ink sm:text-lg" />
       </section>
 

@@ -18,7 +18,7 @@ const STEP = 16;
  * (← wider, → narrower, Home/End, Enter folds, double-click resets). ≥1280px: a column that pushes the question;
  * 768–1279px: a card floating over the page; phones: a sheet along the bottom. Width stays on the device.
  */
-export function CalculatorDock({ id, onClose }: { id: string; onClose: () => void }) {
+export function CalculatorDock({ id, onClose, floating = false }: { id: string; onClose: () => void; floating?: boolean }) {
   // Mounted only after a click, so reading localStorage while rendering never meets the server render.
   // A width saved on a bigger screen is clamped here, and CSS clamps again when the window shrinks.
   const [width, setWidth] = useState(() => {
@@ -28,7 +28,7 @@ export function CalculatorDock({ id, onClose }: { id: string; onClose: () => voi
     } catch {
       // Not stored: default width.
     }
-    const room = window.matchMedia("(min-width: 1280px)").matches ? window.innerWidth - KEEP : window.innerWidth - 32;
+    const room = !floating && window.matchMedia("(min-width: 1280px)").matches ? window.innerWidth - KEEP : window.innerWidth - 32;
     return Math.round(Math.min(MAX, Math.max(MIN, Math.min(saved, room))));
   });
   const drag = useRef<{ x: number; w: number } | null>(null);
@@ -36,7 +36,7 @@ export function CalculatorDock({ id, onClose }: { id: string; onClose: () => voi
 
   const max = () => {
     const win = aside.current?.ownerDocument.defaultView ?? window;
-    const docked = win.matchMedia("(min-width: 1280px)").matches;
+    const docked = !floating && win.matchMedia("(min-width: 1280px)").matches;
     return Math.max(MIN, Math.min(MAX, win.innerWidth - (docked ? KEEP : 32)));
   };
   const clamp = (w: number) => Math.round(Math.min(max(), Math.max(MIN, w)));
@@ -83,7 +83,10 @@ export function CalculatorDock({ id, onClose }: { id: string; onClose: () => voi
       aria-label="Calculator"
       data-calc
       style={{ ["--calc-w" as string]: `${width}px` }}
-      className="fixed inset-x-0 bottom-0 z-40 flex max-h-[75vh] rounded-t-2xl border border-line bg-surface shadow-lg md:inset-x-auto md:right-4 md:bottom-24 md:max-h-[calc(100vh-12rem)] md:w-[clamp(20rem,var(--calc-w),min(32.5rem,100vw_-_2rem))] md:rounded-2xl xl:sticky xl:top-24 xl:right-auto xl:bottom-auto xl:z-auto xl:max-h-[calc(100vh-11rem)] xl:w-[clamp(20rem,var(--calc-w),min(32.5rem,100vw_-_53rem))] xl:self-start xl:shadow-none"
+      className={`fixed inset-x-0 bottom-0 z-40 flex max-h-[75vh] rounded-t-2xl border border-line bg-surface shadow-lg md:inset-x-auto md:w-[clamp(20rem,var(--calc-w),min(32.5rem,100vw_-_2rem))] md:rounded-2xl ${
+        // Floating on a website page: under the navbar, left of the WhatsApp button. In a mock: above its bottom bar.
+        floating ? "md:top-20 md:right-24 md:bottom-auto md:max-h-[calc(100vh-6rem)]" : "md:right-4 md:bottom-24 md:max-h-[calc(100vh-12rem)] xl:sticky xl:top-24 xl:right-auto xl:bottom-auto xl:z-auto xl:max-h-[calc(100vh-11rem)] xl:w-[clamp(20rem,var(--calc-w),min(32.5rem,100vw_-_53rem))] xl:self-start xl:shadow-none"
+      }`}
     >
       <div
         role="separator"

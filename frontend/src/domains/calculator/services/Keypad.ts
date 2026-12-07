@@ -75,7 +75,6 @@ export class Keypad {
       Enter: inWorksheet ? "enter" : "eq",
       Backspace: "back",
       Escape: "ce",
-      Delete: "ce",
       ArrowUp: "up",
       ArrowDown: "down",
       n: "n",

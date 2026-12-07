@@ -1,7 +1,9 @@
+import { ChevronRight, ClipboardCheck } from "lucide-react";
 import type { Metadata } from "next";
+import Link from "next/link";
 
 import { JsonLd } from "@/core/components/seo/JsonLd";
-import { ButtonLink } from "@/core/components/ui/ButtonLink";
+import { BookButton } from "@/core/components/ui/BookButton";
 import { StructuredData } from "@/core/seo/StructuredData";
 import { FinancialCalculator } from "@/domains/calculator";
 
@@ -43,6 +45,11 @@ const FAQ = [
     question: "How do I keep the calculator on top of other windows?",
     answer: "Press Float. In Chrome, Edge and Firefox it opens in a small window that stays on top of other apps, such as a PDF or the CFA Institute Learning Ecosystem. In Safari on a Mac it opens as a small separate window. Phones and tablets keep it on the page.",
   },
+] as const;
+
+const NEXT = [
+  { href: "/cfa/questions", title: "CFA® Question Bank", detail: "Free exam-style questions with full solutions, by topic" },
+  { href: "/cfa/diagnostic", title: "Free CFA® Level I diagnostic", detail: "10 questions, your score by topic in about 15 minutes" },
 ] as const;
 
 function Key({ children }: { children: string }) {
@@ -113,13 +120,28 @@ export default function CalculatorPage() {
         </dl>
       </section>
 
-      <section aria-labelledby="next" className="mt-16 flex flex-wrap items-center gap-4">
+      <section aria-labelledby="next" className="mt-16 max-w-3xl">
         <h2 id="next" className="text-2xl font-semibold">
-          Check where you stand in CFA® Level I
+          Practise with real exam questions
         </h2>
-        <ButtonLink href="/cfa/diagnostic" variant="secondary" size="lg">
-          Take the free diagnostic
-        </ButtonLink>
+        <ul className="mt-4 divide-y divide-line rounded-3xl border border-line bg-canvas/70 backdrop-blur">
+          {NEXT.map(({ href, title, detail }) => (
+            <li key={href}>
+              <Link href={href} className="flex items-center gap-4 px-6 py-5 transition-colors hover:bg-ink/5 focus-visible:outline-2 focus-visible:outline-quant">
+                <ClipboardCheck aria-hidden className="size-6 shrink-0 text-muted" />
+                <span className="min-w-0">
+                  <span className="block font-semibold">{title}</span>
+                  <span className="block text-sm text-muted">{detail}</span>
+                </span>
+                <ChevronRight aria-hidden className="ml-auto size-5 shrink-0 text-muted" />
+              </Link>
+            </li>
+          ))}
+        </ul>
+        <div className="mt-8 flex flex-wrap items-center gap-4">
+          <p className="text-lg font-semibold">Stuck on a calculation?</p>
+          <BookButton size="lg" />
+        </div>
       </section>
 
       <p className="mt-16 max-w-3xl text-sm text-muted">
