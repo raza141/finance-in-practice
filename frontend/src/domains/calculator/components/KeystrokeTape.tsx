@@ -15,10 +15,15 @@ export function KeystrokeTape({ lines, text, onClear }: { lines: TapeLine[]; tex
     if (list.current) list.current.scrollTop = list.current.scrollHeight;
   }, [lines.length, lastLength]);
 
-  const copy = async () => {
-    await navigator.clipboard.writeText(text);
-    setCopied(true);
-    setTimeout(() => setCopied(false), 1500);
+  const copy = async (e: React.MouseEvent<HTMLButtonElement>) => {
+    const win = e.currentTarget.ownerDocument.defaultView ?? window;
+    try {
+      await win.navigator.clipboard.writeText(text);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 1500);
+    } catch {
+      // Clipboard refused (no focus or permission): the steps stay on screen to copy by hand.
+    }
   };
 
   return (

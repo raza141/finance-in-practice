@@ -10,8 +10,9 @@ export function CalcKeypad({ onKey, second, compact = false }: { onKey: (id: str
   );
   return (
     <div
-      className="grid grid-cols-5 gap-x-2 select-none"
-      style={{ gridTemplateRows: `repeat(18, calc(var(--calc-cell) / 2))`, ["--calc-cell" as string]: compact ? "2.75rem" : "3.5rem" }}
+      // --calc-cell is a key plus its 16px second-function label; touch screens get 44px keys (brand §9).
+      className={`grid grid-cols-5 gap-x-2 select-none ${compact ? "[--calc-cell:2.75rem]" : "[--calc-cell:3.5rem]"} pointer-coarse:[--calc-cell:3.75rem]`}
+      style={{ gridTemplateRows: "repeat(18, calc(var(--calc-cell) / 2))" }}
     >
       {cells.map(({ key, col, start }) => (
         <KeyCell key={key.id} def={key} second={second} onKey={onKey} style={{ gridColumn: col + 1, gridRow: `${start} / span 2` }} />

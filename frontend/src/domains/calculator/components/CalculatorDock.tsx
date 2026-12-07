@@ -20,12 +20,16 @@ const STEP = 16;
  */
 export function CalculatorDock({ id, onClose }: { id: string; onClose: () => void }) {
   // Mounted only after a click, so reading localStorage while rendering never meets the server render.
+  // A width saved on a bigger screen is clamped here, and CSS clamps again when the window shrinks.
   const [width, setWidth] = useState(() => {
+    let saved = DEFAULT;
     try {
-      return Number(localStorage.getItem(WIDTH_KEY)) || DEFAULT;
+      saved = Number(localStorage.getItem(WIDTH_KEY)) || DEFAULT;
     } catch {
-      return DEFAULT;
+      // Not stored: default width.
     }
+    const room = window.matchMedia("(min-width: 1280px)").matches ? window.innerWidth - KEEP : window.innerWidth - 32;
+    return Math.round(Math.min(MAX, Math.max(MIN, Math.min(saved, room))));
   });
   const drag = useRef<{ x: number; w: number } | null>(null);
   const aside = useRef<HTMLElement>(null);
@@ -79,7 +83,7 @@ export function CalculatorDock({ id, onClose }: { id: string; onClose: () => voi
       aria-label="Calculator"
       data-calc
       style={{ ["--calc-w" as string]: `${width}px` }}
-      className="fixed inset-x-0 bottom-0 z-40 flex max-h-[75vh] rounded-t-2xl border border-line bg-surface shadow-lg md:inset-x-auto md:right-4 md:bottom-24 md:max-h-[calc(100vh-12rem)] md:w-(--calc-w) md:rounded-2xl xl:sticky xl:top-24 xl:right-auto xl:bottom-auto xl:z-auto xl:max-h-[calc(100vh-11rem)] xl:self-start xl:shadow-none"
+      className="fixed inset-x-0 bottom-0 z-40 flex max-h-[75vh] rounded-t-2xl border border-line bg-surface shadow-lg md:inset-x-auto md:right-4 md:bottom-24 md:max-h-[calc(100vh-12rem)] md:w-[clamp(20rem,var(--calc-w),min(32.5rem,100vw_-_2rem))] md:rounded-2xl xl:sticky xl:top-24 xl:right-auto xl:bottom-auto xl:z-auto xl:max-h-[calc(100vh-11rem)] xl:w-[clamp(20rem,var(--calc-w),min(32.5rem,100vw_-_53rem))] xl:self-start xl:shadow-none"
     >
       <div
         role="separator"

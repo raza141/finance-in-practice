@@ -605,7 +605,7 @@ export function MockPlayer({
             </section>
           ) : (
           <>
-          <div className={`grid items-start gap-4 ${q.vignette ? (calcOpen ? "@[56rem]:grid-cols-2" : "lg:grid-cols-2") : ""}`}>
+          <div className={`grid items-start gap-4 ${q.vignette ? (calcOpen ? "@min-[56rem]:grid-cols-2" : "lg:grid-cols-2") : ""}`}>
             {q.vignette && (
               // Pinned beside the question: a Level II item set's four questions all read from it, and its scroll stays put between them.
               <section aria-label="Case" className="max-h-[70vh] overflow-y-auto overscroll-contain rounded-xl border border-line bg-surface/60 p-5 lg:sticky lg:top-20 lg:max-h-[calc(100vh-7rem)]">

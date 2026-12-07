@@ -41,7 +41,7 @@ const FAQ = [
   },
   {
     question: "How do I keep the calculator on top of other windows?",
-    answer: "Press Float. In Chrome, Edge and Firefox it opens in a small window that stays on top of other apps, such as a PDF or the CFA Institute Learning Ecosystem. In Safari it opens as a small separate window.",
+    answer: "Press Float. In Chrome, Edge and Firefox it opens in a small window that stays on top of other apps, such as a PDF or the CFA Institute Learning Ecosystem. In Safari on a Mac it opens as a small separate window. Phones and tablets keep it on the page.",
   },
 ] as const;
 
@@ -92,11 +92,11 @@ export default function CalculatorPage() {
           Worked examples
         </h2>
         <h3 className="mt-6 text-lg font-semibold">Future value of 1,000 at 6% for 10 years</h3>
-        <Steps steps={["2ND", "CLR TVM", "10", "N", "6", "I/Y", "1000", "+|−", "PV", "CPT", "FV"]} answer="1,790.85" />
+        <Steps steps={["2ND", "CLR TVM", "10", "N", "6", "I/Y", "1000", "+|−", "PV", "CPT", "FV"]} answer="1,790.8477" />
         <h3 className="mt-8 text-lg font-semibold">NPV and IRR of uneven cash flows at 20%</h3>
         <p className="mt-2 text-muted">CF0 −7,000, then 3,000, 4,000, and 5,000 for four years.</p>
-        <Steps steps={["CF", "2ND", "CLR WORK", "7000", "+|−", "ENTER", "↓", "3000", "ENTER", "↓", "↓", "4000", "ENTER", "↓", "↓", "5000", "ENTER", "↓", "4", "ENTER", "NPV", "20", "ENTER", "↓", "CPT"]} answer="7,266.44" />
-        <Steps steps={["IRR", "CPT"]} answer="52.71%" />
+        <Steps steps={["CF", "2ND", "CLR WORK", "7000", "+|−", "ENTER", "↓", "3000", "ENTER", "↓", "↓", "4000", "ENTER", "↓", "↓", "5000", "ENTER", "↓", "4", "ENTER", "NPV", "20", "ENTER", "↓", "CPT"]} answer="7,266.4395" />
+        <Steps steps={["IRR", "CPT"]} answer="52.7054%" />
       </section>
 
       <section aria-labelledby="faq" className="mt-16 max-w-3xl">

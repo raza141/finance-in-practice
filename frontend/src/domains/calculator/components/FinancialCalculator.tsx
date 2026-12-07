@@ -120,7 +120,7 @@ function Body({
             </button>
           )}
           {onFloat && (
-            <button type="button" onClick={onFloat} className={QUIET}>
+            <button type="button" onClick={onFloat} className={`${QUIET} pointer-coarse:hidden`}>
               <PictureInPicture2 aria-hidden className="size-4" />
               Float
             </button>
