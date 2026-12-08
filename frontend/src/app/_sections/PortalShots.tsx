@@ -353,8 +353,8 @@ export function CalculatorShot() {
   ];
   const lines: [string[], string][] = [
     [["CF", "2ND", "CLR WORK", "7000", "+|−", "ENTER", "↓", "3000", "ENTER", "…"], ""],
-    [["NPV", "20", "ENTER", "↓", "CPT"], "7,266.44"],
-    [["IRR", "CPT"], "52.71"],
+    [["NPV", "20", "ENTER", "↓", "CPT"], "NPV = 7,266.44"],
+    [["IRR", "CPT"], "IRR = 52.71"],
   ];
   const cap = "rounded border border-line bg-surface-raised px-1 text-[11px] font-semibold";
   const tool = "inline-flex items-center gap-1 rounded-md border border-line px-2 py-1 text-[11px] font-semibold";
@@ -411,10 +411,11 @@ export function CalculatorShot() {
             <span className="font-serif font-semibold">Keystrokes</span>
             <ol className="mt-1.5 grid gap-1.5">
               {lines.map(([keys, result], i) => (
-                <li key={i} className="flex flex-wrap items-center gap-1 border-b border-line/60 pb-1.5 last:border-0">
+                <li key={i} className="flex flex-wrap items-center gap-1 border-b-2 border-line pb-1.5 last:border-0">
                   <span className="w-4 text-[11px] text-muted tabular-nums">{i + 1}.</span>
                   {keys.map((k, j) => (/^[\d.]+$|^…$/.test(k) ? <span key={j} className="text-[11px] tabular-nums">{k}</span> : <span key={j} className={cap}>{k}</span>))}
-                  {result && <span className="ml-auto font-semibold text-gold tabular-nums">{result}</span>}
+                  {/* As the real tape: the answer on its own row, right-aligned under a hairline. */}
+                  {result && <span className="ml-5 basis-[calc(100%-1.25rem)] border-t border-line/60 pt-0.5 text-right font-semibold tabular-nums">{result}</span>}
                 </li>
               ))}
             </ol>

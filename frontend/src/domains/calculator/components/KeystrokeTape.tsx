@@ -63,17 +63,20 @@ export function KeystrokeTape({ lines, text, onClear, onExample }: { lines: Tape
         {lines.map((line, i) => (
           <li key={i} className="flex flex-wrap items-center gap-1 border-b-2 border-line py-2 last:border-0">
             <span className="w-7 shrink-0 text-xs font-semibold text-muted tabular-nums">{i + 1}.</span>
-            {line.tokens.map((t, j) =>
-              t.key ? (
-                <kbd key={j} className="rounded border border-line bg-surface-raised px-1.5 py-0.5 font-sans text-xs font-semibold text-ink">
-                  {t.text}
-                </kbd>
-              ) : (
-                <span key={j} className="tabular-nums text-ink">
-                  {t.text}
-                </span>
-              ),
-            )}
+            {/* Keys wrap inside their own column, so a long line stays clear of the step number. */}
+            <span className="flex min-w-0 flex-1 flex-wrap items-center gap-1">
+              {line.tokens.map((t, j) =>
+                t.key ? (
+                  <kbd key={j} className="rounded border border-line bg-surface-raised px-1.5 py-0.5 font-sans text-xs font-semibold text-ink">
+                    {t.text}
+                  </kbd>
+                ) : (
+                  <span key={j} className="tabular-nums text-ink">
+                    {t.text}
+                  </span>
+                ),
+              )}
+            </span>
             {line.result !== undefined && (
               // The answer on its own row under the keys, right-aligned, a hairline between them; 2px rules part the calculations.
               <span className={`mt-1 ml-8 basis-[calc(100%-2rem)] border-t border-line/60 pt-1 text-right font-bold tabular-nums ${line.result.startsWith("Error") ? "text-red-300" : "text-ink"}`}>
