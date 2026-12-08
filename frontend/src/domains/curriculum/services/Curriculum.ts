@@ -11,8 +11,22 @@ import type { Confidence, CurriculumData, Los, Reading, Subject, WeightShare } f
  * Ids saved in the database carry level and year ("L2.2027.19", "L3.2027.4k"), so a later syllabus can sit
  * beside this one without old rows changing meaning. Pure.
  */
-type RollupEntry = { topic: string | null; readingId: string | null; minutes: number; kind?: string; attempted?: number | null; correct?: number | null };
-export type Rollup = { reading: Record<number, number>; subject: Record<string, number>; eoc: Record<number, { attempted: number; correct: number }> };
+type RollupEntry = {
+  topic: string | null;
+  readingId: string | null;
+  minutes: number;
+  date?: string;
+  kind?: string;
+  attempted?: number | null;
+  correct?: number | null;
+};
+export type Rollup = {
+  reading: Record<number, number>;
+  subject: Record<string, number>;
+  eoc: Record<number, { attempted: number; correct: number }>;
+  /** The latest day logged on each reading (YYYY-MM-DD). */
+  last: Record<number, string>;
+};
 
 export class Curriculum {
   /** The syllabus the portal uses now, by level. */
@@ -96,7 +110,7 @@ export class Curriculum {
   }
 
   /**
-   * Logged minutes by reading number and by subject code, and EOC questions done by reading number. A subject
+   * Logged minutes by reading number and by subject code, EOC questions done and the last day studied by reading number. A subject
    * counts every entry logged under its module, with or without a reading; mock days (no module) count for none.
    * Readings of another syllabus are ignored.
    */
@@ -104,18 +118,20 @@ export class Curriculum {
     const reading: Record<number, number> = {};
     const subject: Record<string, number> = {};
     const eoc: Rollup["eoc"] = {};
+    const last: Rollup["last"] = {};
     for (const e of entries) {
       const code = e.topic ? this.codeOf(e.topic) : undefined;
       if (code) subject[code] = (subject[code] ?? 0) + e.minutes;
       const r = e.readingId ? this.reading(e.readingId) : undefined;
       if (r) reading[r.n] = (reading[r.n] ?? 0) + e.minutes;
+      if (r && e.date && e.date > (last[r.n] ?? "")) last[r.n] = e.date;
       if (r && e.kind === "eoc" && e.attempted != null && e.correct != null) {
         const done = (eoc[r.n] ??= { attempted: 0, correct: 0 });
         done.attempted += e.attempted;
         done.correct += e.correct;
       }
     }
-    return { reading, subject, eoc };
+    return { reading, subject, eoc, last };
   }
 
   /**

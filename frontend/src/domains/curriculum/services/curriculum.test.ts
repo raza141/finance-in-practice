@@ -60,7 +60,7 @@ describe("Curriculum lookups", () => {
       { topic: "Financial Statement Analysis", readingId: "L2.2026.7", minutes: 10 },
       { topic: null, readingId: null, minutes: 180 },
     ]);
-    expect(up).toEqual({ reading: { 17: 60, 7: 45 }, subject: { EQ: 90, FSA: 55 }, eoc: {} });
+    expect(up).toEqual({ reading: { 17: 60, 7: 45 }, subject: { EQ: 90, FSA: 55 }, eoc: {}, last: {} });
     expect(c.moduleOf("EQ")).toBe("Equity Investments");
   });
 
@@ -110,7 +110,7 @@ describe("Curriculum, Level III", () => {
       { topic: "Portfolio Management Pathway", readingId: null, minutes: 20 },
       { topic: "Private Wealth Pathway", readingId: null, minutes: 15 },
     ]);
-    expect(up).toEqual({ reading: { 4: 50 }, subject: { AA: 50, PMP: 20 }, eoc: {} });
+    expect(up).toEqual({ reading: { 4: 50 }, subject: { AA: 50, PMP: 20 }, eoc: {}, last: {} });
   });
 
   it("counts EOC questions done on a reading from the log", () => {
@@ -121,6 +121,16 @@ describe("Curriculum, Level III", () => {
       { topic: "Asset Allocation", readingId: null, minutes: 20, kind: "eoc", attempted: 5, correct: 5 },
     ]);
     expect(up.eoc).toEqual({ 4: { attempted: 20, correct: 16 } });
+  });
+
+  it("keeps the last day each reading was studied", () => {
+    const up = L3.rollup([
+      { topic: "Asset Allocation", readingId: "L3.2027.4", minutes: 30, date: "2026-12-01" },
+      { topic: "Asset Allocation", readingId: "L3.2027.4", minutes: 20, date: "2026-12-07" },
+      { topic: "Asset Allocation", readingId: "L3.2027.4", minutes: 20, date: "2026-11-20" },
+      { topic: "Asset Allocation", readingId: null, minutes: 20, date: "2026-12-09" },
+    ]);
+    expect(up.last).toEqual({ 4: "2026-12-07" });
   });
 
   it("takes a reading's EOC total as a whole number, or empty to clear", () => {

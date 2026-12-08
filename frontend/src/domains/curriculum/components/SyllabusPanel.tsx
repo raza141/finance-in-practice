@@ -1,11 +1,12 @@
 "use client";
 
-import { ChevronDown, ListChecks, MessageCircleQuestion, Play } from "lucide-react";
+import { ChevronDown, ClipboardCheck, Download, ListChecks, MessageCircleQuestion, Play } from "lucide-react";
 import { useMemo, useState } from "react";
 
 import { readTimer, writeTimer } from "@/domains/accountability/components/StudyTimer";
 import { StudyTimerClock } from "@/domains/accountability/services/StudyTimerClock";
 import type { StudyKind } from "@/domains/accountability/types";
+import { practisePlanTopic } from "@/domains/mocks/actions/mocks";
 import { usePortalTab } from "@/domains/students/components/StudentPortal";
 import { BUTTON } from "@/domains/students/components/buttons";
 
@@ -15,7 +16,7 @@ import { LosProgressContract } from "../services/LosProgressContract";
 import type { Confidence, CurriculumData, Los, LosMark, Reading, WeightShare } from "../types";
 
 type Mark = Pick<LosMark, "confidence" | "ask" | "note">;
-type Filter = "all" | "calc" | "ask";
+type Filter = "all" | "calc" | "weak" | "unmarked" | "ask";
 
 const CARD = "rounded-3xl border border-ink/10 bg-canvas/70 p-6 backdrop-blur-md sm:p-8";
 /** Red, gold, emerald with their word (docs/brand.md §3: the study log's weak / building / strong). */
@@ -25,6 +26,67 @@ const CONFIDENCE: Record<Confidence, { label: string; on: string }> = {
   strong: { label: "Strong", on: "border-emerald-300 text-emerald-300" },
 };
 const EMPTY: Mark = { confidence: null, ask: false, note: null };
+const FILTERS: readonly (readonly [Filter, string])[] = [
+  ["all", "All"],
+  ["calc", "Calculations"],
+  ["weak", "Weak"],
+  ["unmarked", "Not marked"],
+  ["ask", "Ask in session"],
+];
+/** Under 16px, iOS zooms into a field on focus. */
+const FIELD = "rounded-lg border border-line bg-surface text-base text-ink sm:text-sm";
+
+/** "7 Dec" from "2026-12-07", the same on server and browser. */
+function day(date: string): string {
+  return new Date(`${date}T00:00:00Z`).toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "UTC" });
+}
+
+/** One row per LOS, every column the student's own spreadsheet would hold. Opens in Excel (BOM for UTF-8). */
+function downloadCsv(c: Curriculum, marks: Record<string, Mark>, minutes: Rollup, totals: Record<string, number>) {
+  const cell = (v: string | number | null | undefined) => `"${String(v ?? "").replaceAll('"', '""')}"`;
+  const head = [
+    "Subject",
+    "Reading",
+    "Title",
+    "LOS",
+    "Statement",
+    "Confidence",
+    "Ask in session",
+    "Note",
+    "Reading minutes",
+    "EOC done",
+    "EOC correct",
+    "EOC total",
+    "Last studied",
+  ];
+  const rows = c.readings.flatMap((r) =>
+    r.los.map((l) => {
+      const m = marks[c.losId(l)] ?? EMPTY;
+      const eoc = minutes.eoc[r.n];
+      return [
+        c.subjects.find((s) => s.code === r.subject)?.name,
+        r.n,
+        r.title,
+        l.id,
+        l.text,
+        m.confidence ? CONFIDENCE[m.confidence].label : "",
+        m.ask ? "Yes" : "",
+        m.note,
+        minutes.reading[r.n] ?? 0,
+        eoc?.attempted ?? 0,
+        eoc?.correct ?? 0,
+        totals[c.readingId(r)],
+        minutes.last[r.n],
+      ];
+    }),
+  );
+  const csv = "\uFEFF" + [head, ...rows].map((row) => row.map(cell).join(",")).join("\r\n");
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" }));
+  a.download = `cfa-l${c.level}-${c.data.year}-syllabus.csv`;
+  a.click();
+  URL.revokeObjectURL(a.href);
+}
 
 /** Pre-fills the study timer with a reading (it opens on Plan). A session already running keeps going. */
 function startReading(timer: { storageKey: string; target: number }, topic: string | null, readingId: string, kind: StudyKind) {
@@ -35,7 +97,7 @@ function startReading(timer: { storageKey: string; target: number }, topic: stri
 export interface SyllabusProps {
   data: CurriculumData;
   marks: LosMark[];
-  /** Minutes by reading number and subject code, EOC questions done by reading number (Curriculum.rollup). */
+  /** Minutes by reading number and subject code; EOC questions done and last day studied by reading number (Curriculum.rollup). */
   minutes: Rollup;
   /** The student's EOC question count per reading id. */
   eocTotals: Record<string, number>;
@@ -53,15 +115,20 @@ export function SyllabusPanel({ data, marks: initial, eocTotals, minutes, canMar
   const [filter, setFilter] = useState<Filter>("all");
   const [error, setError] = useState<string | null>(null);
   const go = usePortalTab();
+  const subjectLos = (code: string) => c.readingsOf(code).flatMap((r) => r.los);
   const shares = useMemo(() => Object.fromEntries(c.weightShares(minutes.subject).map((s) => [s.code, s])), [c, minutes.subject]);
 
   const all = c.readings.flatMap((r) => r.los);
-  const shows = (los: Los) => (filter === "calc" ? Curriculum.isCalculation(los) : filter === "ask" ? !!marks[c.losId(los)]?.ask : true);
-  const counts: Record<Filter, number> = {
-    all: all.length,
-    calc: all.filter(Curriculum.isCalculation).length,
-    ask: all.filter((l) => marks[c.losId(l)]?.ask).length,
+  const markOf = (los: Los) => marks[c.losId(los)] ?? EMPTY;
+  const tests: Record<Filter, (los: Los) => boolean> = {
+    all: () => true,
+    calc: Curriculum.isCalculation,
+    weak: (l) => markOf(l).confidence === "weak",
+    unmarked: (l) => !markOf(l).confidence,
+    ask: (l) => markOf(l).ask,
   };
+  const shows = tests[filter];
+  const counts = Object.fromEntries(FILTERS.map(([id]) => [id, all.filter(tests[id]).length])) as Record<Filter, number>;
 
   async function save(losId: string, next: Mark) {
     const before = marks[losId] ?? EMPTY;
@@ -99,25 +166,24 @@ export function SyllabusPanel({ data, marks: initial, eocTotals, minutes, canMar
         <h2 id="syllabus-heading" className="text-2xl font-normal italic">
           Syllabus
         </h2>
-        <div role="group" aria-label="Show LOS" className="flex flex-wrap gap-1">
-          {(
-            [
-              ["all", "All"],
-              ["calc", "Calculations"],
-              ["ask", "Ask in session"],
-            ] as const
-          ).map(([id, label]) => (
-            <button
-              key={id}
-              type="button"
-              aria-pressed={filter === id}
-              onClick={() => setFilter(id)}
-              className={`rounded-lg px-3 py-1.5 text-xs transition-colors ${filter === id ? "bg-ink/10 font-semibold text-ink" : "text-muted hover:text-ink"}`}
-            >
-              {label} <span className="tabular-nums">({counts[id]})</span>
-            </button>
-          ))}
-        </div>
+        <button type="button" onClick={() => downloadCsv(c, marks, minutes, totals)} className={BUTTON}>
+          <Download aria-hidden strokeWidth={2} className="size-3.5" />
+          Download CSV
+        </button>
+      </div>
+      <Summary c={c} marks={marks} minutes={minutes} totals={totals} />
+      <div role="group" aria-label="Show LOS" className="mt-6 flex flex-wrap gap-1">
+        {FILTERS.map(([id, label]) => (
+          <button
+            key={id}
+            type="button"
+            aria-pressed={filter === id}
+            onClick={() => setFilter(id)}
+            className={`rounded-lg px-3 py-1.5 text-xs transition-colors ${filter === id ? "bg-ink/10 font-semibold text-ink" : "text-muted hover:text-ink"}`}
+          >
+            {label} <span className="tabular-nums">({counts[id]})</span>
+          </button>
+        ))}
       </div>
       {error && (
         <p role="alert" className="mt-3 text-sm text-red-300">
@@ -131,11 +197,29 @@ export function SyllabusPanel({ data, marks: initial, eocTotals, minutes, canMar
           if (readings.length === 0) return null;
           return (
             <section key={s.code} aria-labelledby={`subject-${s.code}`}>
-              <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 border-b border-line pb-2">
-                <h3 id={`subject-${s.code}`} className="text-lg font-semibold">
-                  {s.name}
-                </h3>
-                <SubjectFigures minutes={minutes.subject[s.code] ?? 0} weight={`${s.weightMin}–${s.weightMax}%`} share={shares[s.code]} />
+              <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-b border-line pb-2">
+                <div className="grid gap-1">
+                  <h3 id={`subject-${s.code}`} className="text-lg font-semibold">
+                    {s.name}
+                  </h3>
+                  <SubjectFigures
+                    minutes={minutes.subject[s.code] ?? 0}
+                    weight={`${s.weightMin}–${s.weightMax}%`}
+                    share={shares[s.code]}
+                    strong={subjectLos(s.code).filter((l) => markOf(l).confidence === "strong").length}
+                    los={subjectLos(s.code).length}
+                  />
+                </div>
+                {/* The question bank holds Level II questions by these names; Level III has none yet. */}
+                {canMark && c.level === 2 && (
+                  <form action={practisePlanTopic}>
+                    <input type="hidden" name="topic" value={c.moduleOf(s.code) ?? s.name} />
+                    <button type="submit" className={BUTTON}>
+                      <ClipboardCheck aria-hidden strokeWidth={2} className="size-3.5" />
+                      Topic test
+                    </button>
+                  </form>
+                )}
               </div>
               <ul className="divide-y divide-line/60">
                 {readings.map((r) => (
@@ -147,9 +231,11 @@ export function SyllabusPanel({ data, marks: initial, eocTotals, minutes, canMar
                       minutes={minutes.reading[r.n] ?? 0}
                       strong={r.los.filter((l) => marks[c.losId(l)]?.confidence === "strong").length}
                       eoc={{ ...(minutes.eoc[r.n] ?? { attempted: 0, correct: 0 }), total: totals[c.readingId(r)] ?? null }}
+                      last={minutes.last[r.n] ?? null}
                       onStart={timer && canMark ? () => start(r, "reading") : null}
                     >
                       <EocRow
+                        key={totals[c.readingId(r)] ?? "none"}
                         done={minutes.eoc[r.n] ?? { attempted: 0, correct: 0 }}
                         total={totals[c.readingId(r)] ?? null}
                         readingN={r.n}
@@ -159,7 +245,13 @@ export function SyllabusPanel({ data, marks: initial, eocTotals, minutes, canMar
                       />
                       <ul className="grid gap-4 pb-4 pl-1">
                         {r.los.filter(shows).map((l) => (
-                          <LosRow key={l.id} los={l} mark={marks[c.losId(l)] ?? EMPTY} canMark={canMark} onSave={(next) => save(c.losId(l), next)} />
+                          <LosRow
+                            key={`${l.id}:${markOf(l).note ?? ""}`}
+                            los={l}
+                            mark={marks[c.losId(l)] ?? EMPTY}
+                            canMark={canMark}
+                            onSave={(next) => save(c.losId(l), next)}
+                          />
                         ))}
                       </ul>
                     </ReadingRow>
@@ -174,9 +266,10 @@ export function SyllabusPanel({ data, marks: initial, eocTotals, minutes, canMar
   );
 }
 
-function SubjectFigures({ minutes, weight, share }: { minutes: number; weight: string; share?: WeightShare }) {
+function SubjectFigures({ minutes, weight, share, strong, los }: { minutes: number; weight: string; share?: WeightShare; strong: number; los: number }) {
   return (
     <p className="flex flex-wrap gap-x-3 text-sm text-muted tabular-nums">
+      <span>{`${strong}/${los} LOS strong`}</span>
       <span>{minutes ? StudyTimerClock.span(minutes) : "0 min"}</span>
       <span>{`Exam weight ${weight}`}</span>
       {share?.status && (
@@ -192,6 +285,7 @@ function ReadingRow({
   minutes,
   strong,
   eoc,
+  last,
   onStart,
   children,
 }: {
@@ -200,6 +294,7 @@ function ReadingRow({
   minutes: number;
   strong: number;
   eoc: { attempted: number; total: number | null };
+  last: string | null;
   onStart: (() => void) | null;
   children: React.ReactNode;
 }) {
@@ -218,31 +313,32 @@ function ReadingRow({
       </div>
     );
   return (
-    <details open={open} className="group">
-      <summary className="flex cursor-pointer list-none items-center gap-3 py-3 text-sm [&::-webkit-details-marker]:hidden">
-        <ChevronDown aria-hidden strokeWidth={1.75} className="size-4 shrink-0 text-muted transition-transform group-open:rotate-180" />
-        {head}
-        <span className="hidden shrink-0 text-muted tabular-nums sm:inline">{`${strong}/${reading.los.length} strong`}</span>
-        <span className="hidden w-20 shrink-0 text-right text-muted tabular-nums md:inline">
-          {eoc.total ? `EOC ${eoc.attempted}/${eoc.total}` : eoc.attempted ? `EOC ${eoc.attempted}` : ""}
-        </span>
-        <span className="w-20 shrink-0 text-right text-muted tabular-nums">{minutes ? StudyTimerClock.span(minutes) : ""}</span>
-        {onStart && (
-          <button
-            type="button"
-            onClick={(e) => {
-              e.preventDefault();
-              onStart();
-            }}
-            className={`${BUTTON} h-8`}
-          >
-            <Play aria-hidden strokeWidth={2} className="size-3.5" />
-            Start
-          </button>
-        )}
-      </summary>
-      {children}
-    </details>
+    // Start sits beside the summary, not in it: a button inside <summary> also opens and shuts the row.
+    <div className="relative">
+      <details open={open} className="group">
+        <summary
+          className={`flex cursor-pointer list-none flex-wrap items-center gap-x-3 gap-y-1 py-3 text-sm sm:flex-nowrap [&::-webkit-details-marker]:hidden ${onStart ? "pr-24" : ""}`}
+        >
+          <ChevronDown aria-hidden strokeWidth={1.75} className="size-4 shrink-0 text-muted transition-transform group-open:rotate-180" />
+          {head}
+          <span className="ml-7 flex shrink-0 gap-3 text-muted tabular-nums sm:ml-0">
+            <span>{`${strong}/${reading.los.length} strong`}</span>
+            <span className="hidden w-20 text-right md:inline">
+              {eoc.total ? `EOC ${eoc.attempted}/${eoc.total}` : eoc.attempted ? `EOC ${eoc.attempted}` : ""}
+            </span>
+            <span className="hidden w-16 text-right md:inline">{last ? day(last) : ""}</span>
+            <span className="text-right sm:w-16">{minutes ? StudyTimerClock.span(minutes) : ""}</span>
+          </span>
+        </summary>
+        {children}
+      </details>
+      {onStart && (
+        <button type="button" onClick={onStart} className={`${BUTTON} absolute top-2 right-0 h-9`}>
+          <Play aria-hidden strokeWidth={2} className="size-3.5" />
+          Start
+        </button>
+      )}
+    </div>
   );
 }
 
@@ -289,14 +385,14 @@ function EocRow({
             onChange={(e) => setValue(e.target.value)}
             onBlur={commit}
             onKeyDown={(e) => e.key === "Enter" && e.currentTarget.blur()}
-            className="h-8 w-20 rounded-lg border border-line bg-surface px-2 text-sm text-ink tabular-nums"
+            className={`${FIELD} h-9 w-20 px-2 tabular-nums`}
           />
         </label>
       ) : total ? (
         <span className="text-muted tabular-nums">{`of ${total}`}</span>
       ) : null}
       {onStart && (
-        <button type="button" onClick={onStart} className={`${BUTTON} h-8`}>
+        <button type="button" onClick={onStart} className={BUTTON}>
           <ListChecks aria-hidden strokeWidth={2} className="size-3.5" />
           Start EOC
         </button>
@@ -308,7 +404,7 @@ function EocRow({
 function LosRow({ los, mark, canMark, onSave }: { los: Los; mark: Mark; canMark: boolean; onSave: (next: Mark) => void }) {
   const [note, setNote] = useState(mark.note ?? "");
   const pill = (on: boolean, tone: string) =>
-    `rounded-full border px-3 py-1 text-xs transition-colors disabled:cursor-default ${on ? `${tone} font-semibold` : "border-line text-muted enabled:hover:text-ink"}`;
+    `rounded-full border px-3 py-1.5 text-xs sm:py-1 transition-colors disabled:cursor-default ${on ? `${tone} font-semibold` : "border-line text-muted enabled:hover:text-ink"}`;
   return (
     <li className="grid gap-2 sm:grid-cols-[3rem_1fr]">
       <span className="text-sm font-semibold text-muted tabular-nums">{los.id}</span>
@@ -351,10 +447,59 @@ function LosRow({ los, mark, canMark, onSave }: { los: Los; mark: Mark; canMark:
             onChange={(e) => setNote(e.target.value)}
             onBlur={() => note.trim() !== (mark.note ?? "") && onSave({ ...mark, note: note.trim() || null })}
             onKeyDown={(e) => e.key === "Enter" && e.currentTarget.blur()}
-            className="h-9 w-full max-w-md rounded-lg border border-line bg-surface px-3 text-sm text-ink placeholder:text-muted"
+            className={`${FIELD} h-10 w-full max-w-md px-3 placeholder:text-muted`}
           />
         )}
       </div>
     </li>
+  );
+}
+
+/** The spreadsheet's top row: LOS by confidence, readings studied, EOC questions and time. Figures only. */
+function Summary({ c, marks, minutes, totals }: { c: Curriculum; marks: Record<string, Mark>; minutes: Rollup; totals: Record<string, number> }) {
+  const los = c.readings.flatMap((r) => r.los);
+  const by = (conf: Confidence) => los.filter((l) => marks[c.losId(l)]?.confidence === conf).length;
+  const parts = [
+    { label: "Strong", n: by("strong"), bar: "bg-emerald-300" },
+    { label: "Building", n: by("building"), bar: "bg-gold" },
+    { label: "Weak", n: by("weak"), bar: "bg-red-300" },
+  ];
+  const unmarked = los.length - parts.reduce((n, p) => n + p.n, 0);
+  const readings = c.readings.filter((r) => !r.todo && r.los.length > 0);
+  const studied = readings.filter((r) => minutes.reading[r.n]).length;
+  const done = Object.values(minutes.eoc).reduce((n, e) => n + e.attempted, 0);
+  const total = Object.values(totals).reduce((n, t) => n + t, 0);
+  const time = Object.values(minutes.subject).reduce((n, m) => n + m, 0);
+  const figures = [
+    ["LOS marked", `${los.length - unmarked}/${los.length}`],
+    ["Readings studied", `${studied}/${readings.length}`],
+    ["EOC questions", total ? `${done}/${total}` : String(done)],
+    ["Time logged", time ? StudyTimerClock.span(time) : "0 min"],
+  ];
+  return (
+    <div className="mt-6 grid gap-4">
+      <dl className="grid grid-cols-2 gap-4 sm:grid-cols-4">
+        {figures.map(([label, value]) => (
+          <div key={label}>
+            <dt className="text-xs text-muted">{label}</dt>
+            <dd className="text-xl font-semibold text-ink tabular-nums">{value}</dd>
+          </div>
+        ))}
+      </dl>
+      <div>
+        <div aria-hidden className="flex h-2 overflow-hidden rounded-full bg-line">
+          {parts.map((p) => p.n > 0 && <span key={p.label} className={p.bar} style={{ width: `${(p.n / los.length) * 100}%` }} />)}
+        </div>
+        <p className="mt-2 flex flex-wrap gap-x-4 text-xs text-muted tabular-nums">
+          {parts.map((p) => (
+            <span key={p.label} className="inline-flex items-center gap-1.5">
+              <span aria-hidden className={`size-2 rounded-full ${p.bar}`} />
+              {`${p.label} ${p.n}`}
+            </span>
+          ))}
+          <span>{`Not marked ${unmarked}`}</span>
+        </p>
+      </div>
+    </div>
   );
 }
