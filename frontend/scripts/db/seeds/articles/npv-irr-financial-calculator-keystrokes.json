@@ -106,7 +106,7 @@
       "id": "steps",
       "type": "text",
       "role": "steps",
-      "text": "1. `CF` `2ND` `CLR WORK` to open the cash-flow worksheet and clear it.\n2. `7000` `+|−` `ENTER` stores CF0 = −7,000.\n3. `↓` `3000` `ENTER` stores C01 = 3,000. `↓` shows F01 = 1, which is right, so move on.\n4. `↓` `4000` `ENTER` stores C02 = 4,000, then `↓` past F02 = 1.\n5. `↓` `5000` `ENTER` stores C03 = 5,000. `↓` `4` `ENTER` sets F03 = 4, because 5,000 repeats for four years.\n6. `NPV` `20` `ENTER` sets I = 20. Type 20, not 0.20.\n7. `↓` `CPT` gives NPV = 7,266.44.\n8. `IRR` `CPT` gives IRR = 52.71%.\n\nOn a physical calculator you see one value at a time, so a missed `ENTER` stays hidden until the answer is wrong. In our [online financial calculator](/calculator) the whole worksheet sits under the display, CF0, C01, F01 and the rest, with the value you are on marked, and each calculation is numbered in the keystroke list beside it."
+      "text": "1. `CF` `2ND` `CLR WORK` to open the cash-flow worksheet and clear it.\n2. `7000` `+|−` `ENTER` stores CF0 = −7,000.\n3. `↓` `3000` `ENTER` stores C01 = 3,000. `↓` shows F01 = 1, which is right, so move on.\n4. `↓` `4000` `ENTER` stores C02 = 4,000, then `↓` past F02 = 1.\n5. `↓` `5000` `ENTER` stores C03 = 5,000. `↓` `4` `ENTER` sets F03 = 4, because 5,000 repeats for four years.\n6. `NPV` `20` `ENTER` sets I = 20. Type 20, not 0.20.\n7. `↓` `CPT` gives NPV = 7,266.44.\n8. `IRR` `CPT` gives IRR = 52.71%.\n\nOn a physical calculator you see one value at a time, so a missed `ENTER` stays hidden until the answer is wrong. In our [online financial calculator](/financial-calculator) the whole worksheet sits under the display, CF0, C01, F01 and the rest, with the value you are on marked, and each calculation is numbered in the keystroke list beside it."
     },
     {
       "id": "interpretation",
@@ -131,7 +131,7 @@
     {
       "id": "try",
       "type": "text",
-      "text": "Open the [free financial calculator](/calculator) and key the steps above. It follows the keystrokes of the calculator CFA® and FRM® candidates use: the TVM keys, CF, NPV, IRR, AMORT, BOND, DATE, statistics and depreciation. You can float it over your notes, resize it beside a mock, and switch it to a light background. The same calculator sits beside every question in our [Question Bank](/cfa/questions). In the exam itself only the BA II Plus and the HP 12C are allowed.[^policy]"
+      "text": "Open the [free financial calculator](/financial-calculator) and key the steps above. It follows the keystrokes of the calculator CFA® and FRM® candidates use: the TVM keys, CF, NPV, IRR, AMORT, BOND, DATE, statistics and depreciation. You can float it over your notes, resize it beside a mock, and switch it to a light background. The same calculator sits beside every question in our [Question Bank](/cfa/questions). In the exam itself only the BA II Plus and the HP 12C are allowed.[^policy]"
     },
     {
       "id": "faq",

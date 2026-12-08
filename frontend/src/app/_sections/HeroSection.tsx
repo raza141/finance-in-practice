@@ -73,7 +73,7 @@ export function HeroSection() {
               {
                 id: "calculator",
                 label: "Financial calculator",
-                href: "/calculator",
+                href: "/financial-calculator",
                 description: "The free financial calculator: a cash-flow worksheet with every value in view, the keystrokes numbered beside it, and a panel you resize.",
                 node: <CalculatorShot />,
               },

@@ -9,7 +9,7 @@ export const metadata: Metadata = {
 };
 
 // Rows, not tiles (docs/brand.md §7). Add a row when a tool goes live; no placeholders.
-const TOOLS = [{ href: "/calculator", icon: Calculator, title: "Financial calculator", detail: "TVM, cash flows, amortization, interest conversion and bonds" }] as const;
+const TOOLS = [{ href: "/financial-calculator", icon: Calculator, title: "Financial calculator", detail: "TVM, cash flows, amortization, interest conversion and bonds" }] as const;
 
 export default function ToolsPage() {
   return (

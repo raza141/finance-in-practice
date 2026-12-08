@@ -13,11 +13,25 @@ const DESCRIPTION =
 export const metadata: Metadata = {
   title: "Online financial calculator for CFA® and FRM®: TVM, NPV, IRR, bonds",
   description: DESCRIPTION,
-  alternates: { canonical: "/calculator" },
+  alternates: { canonical: "/financial-calculator" },
 };
 
 // Every question here is answered word for word on the page (Google ignores FAQ markup that isn't visible).
 const FAQ = [
+  {
+    question: "How do I calculate NPV on a financial calculator?",
+    answer:
+      "Press CF, then 2ND CLR WORK. Key CF0 as a negative number and press ENTER, then ↓ to each cash flow C01, C02 … and its frequency F01, F02 …, pressing ENTER after each. Press NPV, key the rate as a percentage (20, not 0.20), ENTER, ↓, then CPT.",
+  },
+  {
+    question: "How do I calculate IRR on a financial calculator?",
+    answer: "Enter the cash flows in the CF worksheet as for NPV, then press IRR and CPT. If you see Error 5, the cash flows never change sign: make the initial investment negative.",
+  },
+  {
+    question: "Does it work like the BA II Plus?",
+    answer:
+      "Yes. The keys and worksheets follow the BA II Plus layout CFA® and FRM® candidates learn on: TVM, CF, NPV, IRR, AMORT, BOND, DATE, ICONV, statistics and depreciation, with 2ND functions in gold. It is an unofficial study aid, not a Texas Instruments product.",
+  },
   {
     question: "What does Error 5 mean?",
     answer:
@@ -80,15 +94,15 @@ export default function CalculatorPage() {
         data={StructuredData.graph([
           StructuredData.webApplication({
             name: "Financial calculator for CFA® and FRM®",
-            path: "/calculator",
+            path: "/financial-calculator",
             description: DESCRIPTION,
             features: ["Time value of money (N, I/Y, PV, PMT, FV) with P/Y, C/Y and BGN", "Uneven cash flows: NPV and IRR", "Amortization", "Interest conversion", "Bond price, yield and accrued interest", "Statistics and regression (LIN, Ln, EXP, PWR, 1-V)", "Depreciation (SL, SYD, DB, DBX)", "Keystroke tape"],
           }),
           { ...StructuredData.faq(FAQ), "@context": undefined },
-          StructuredData.breadcrumbs([{ name: "Financial calculator", path: "/calculator" }]),
+          StructuredData.breadcrumbs([{ name: "Financial calculator", path: "/financial-calculator" }]),
         ])}
       />
-      <h1 className="text-3xl leading-tight font-semibold sm:text-4xl">Financial calculator for CFA® and FRM®</h1>
+      <h1 className="text-3xl leading-tight font-semibold sm:text-4xl">Online financial calculator for CFA® and FRM®</h1>
 
       <div className="mt-8">
         <FinancialCalculator mode="full" />

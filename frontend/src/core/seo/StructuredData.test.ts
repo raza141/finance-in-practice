@@ -40,8 +40,8 @@ describe("StructuredData.article datasets", () => {
 
 describe("StructuredData.webApplication", () => {
   it("marks the calculator as a free finance app from a typed provider", () => {
-    const app = StructuredData.webApplication({ name: "Calc", path: "/calculator", description: "d", features: ["TVM"] });
-    expect(app).toMatchObject({ "@type": "WebApplication", applicationCategory: "FinanceApplication", isAccessibleForFree: true, url: "https://financeinpractice.me/calculator" });
+    const app = StructuredData.webApplication({ name: "Calc", path: "/financial-calculator", description: "d", features: ["TVM"] });
+    expect(app).toMatchObject({ "@type": "WebApplication", applicationCategory: "FinanceApplication", isAccessibleForFree: true, url: "https://financeinpractice.me/financial-calculator" });
     expect(app.provider).toMatchObject({ "@type": "Organization", "@id": StructuredData.ORG_ID });
   });
 });

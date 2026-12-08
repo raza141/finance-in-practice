@@ -361,7 +361,7 @@ export function CalculatorShot() {
   return (
     <div aria-hidden className={`${SHOT} gap-3`}>
       <div className="flex items-center gap-2">
-        <span className="font-serif font-semibold">Calculator</span>
+        <span className="font-serif font-semibold">FiP Financial Calculator</span>
         <span className="ml-auto inline-flex items-center gap-1 px-1 text-[11px] font-semibold text-muted max-sm:hidden">
           <ListOrdered className="size-3.5" />
           Keystrokes

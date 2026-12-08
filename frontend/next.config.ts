@@ -14,6 +14,8 @@ const nextConfig: NextConfig = {
         destination: "https://financeinpractice.me/:path*",
         permanent: true,
       },
+      // The calculator moved before launch; keep old links working.
+      { source: "/calculator", destination: "/financial-calculator", permanent: true },
       // Short bio link for Instagram (@ask.fip); temporary so the target can change without browsers caching it.
       { source: "/ig", destination: "/?utm_source=instagram&utm_medium=bio", permanent: false },
       // Same for YouTube (channel links, video descriptions, end screens).
