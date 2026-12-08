@@ -32,6 +32,15 @@ export class Keypad {
     [k("ce", "CE|C", ["clrwork", "CLR WORK"], { kbd: "Esc" }), k("0", "0", ["mem", "MEM"]), k("dot", ".", ["format", "FORMAT"]), k("neg", "+|−", ["reset", "RESET"]), null],
   ];
 
+  /**
+   * Worked examples for the empty tape. Each starts from any leftover state: ON|OFF clears an error, a pending 2ND
+   * and an open worksheet; CLR TVM zeroes PMT, so BGN/END does not matter; P/Y is set to 1.
+   */
+  static readonly EXAMPLES = [
+    { label: "TVM future value", keys: "onoff 2nd fv 2nd iy 1 enter 2nd cpt 1 0 n 6 iy 1 0 0 0 neg pv cpt fv" },
+    { label: "Cash flows NPV and IRR", keys: "onoff cf 2nd ce 7 0 0 0 neg enter down 3 0 0 0 enter down down 4 0 0 0 enter down down 5 0 0 0 enter down 4 enter npv 2 0 enter down cpt irr cpt" },
+  ] as const;
+
   /** 2ND functions this calculator does not offer yet: the label stays for muscle memory, the key does nothing. */
   static readonly INERT = new Set(["k", "hyp", "sin", "cos", "tan", "dpct", "brkevn", "profit", "mem"]);
 

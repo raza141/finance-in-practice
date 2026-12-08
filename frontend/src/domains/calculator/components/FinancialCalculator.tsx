@@ -117,7 +117,7 @@ function Body({
   brand?: React.ReactNode;
 }) {
   const root = useRef<HTMLDivElement>(null);
-  const { view, press, machine, clearTape } = calc;
+  const { view, press, run, machine, clearTape } = calc;
   const [light, toggleLight] = useCalcTheme();
 
   useEffect(() => {
@@ -144,7 +144,8 @@ function Body({
     press(id);
   };
 
-  const tape = <KeystrokeTape lines={machine.state.tape} text={machine.tapeText()} onClear={clearTape} />;
+  // Examples on the full page only: in a mock they would read as a hint.
+  const tape = <KeystrokeTape lines={machine.state.tape} text={machine.tapeText()} onClear={clearTape} onExample={mode === "full" ? run : undefined} />;
   const keys = (
     <div data-keypad>
       <CalcKeypad onKey={press} second={view.flags.second} compact={mode !== "full"} />
@@ -172,13 +173,14 @@ function Body({
               <ListOrdered aria-hidden className="size-4" />
             </button>
           )}
-          {/* Panels are narrow: icons alone there, each named in its tooltip. */}
+          {/* Panels are narrow: icons alone there, each named in its tooltip (not Float: its window opens under the
+              pointer, and the tooltip would stay stuck on the page). */}
           <button type="button" onClick={toggleLight} aria-label={light ? "Dark calculator" : "Light calculator"} title={light ? "Dark" : "Light"} className={QUIET}>
             {light ? <Moon aria-hidden className="size-4" /> : <Sun aria-hidden className="size-4" />}
             {mode === "full" && (light ? "Dark" : "Light")}
           </button>
           {onFloat && (
-            <button type="button" onClick={onFloat} aria-label="Float" title="Float" className={`${QUIET} pointer-coarse:hidden`}>
+            <button type="button" onClick={onFloat} aria-label="Float" className={`${QUIET} pointer-coarse:hidden`}>
               <PictureInPicture2 aria-hidden className="size-4" />
               {mode === "full" && "Float"}
             </button>

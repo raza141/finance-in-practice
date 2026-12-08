@@ -79,5 +79,13 @@ export function useCalculator() {
     SavedCalculator.write(JSON.stringify(machine.state));
   }, [machine]);
 
-  return { machine, view: machine.view(), press, clearTape };
+  const run = useCallback(
+    (keys: string) => {
+      machine.pressAll(keys);
+      SavedCalculator.write(JSON.stringify(machine.state));
+    },
+    [machine],
+  );
+
+  return { machine, view: machine.view(), press, run, clearTape };
 }

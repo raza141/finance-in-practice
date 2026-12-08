@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { CalculatorMachine } from "./CalculatorMachine";
+import { Keypad } from "./Keypad";
 
 // Classic problems keyed exactly as on a BA II Plus; answers from the TI guidebook or reference-cases.test.ts.
 const run = (keys: string, setup?: (m: CalculatorMachine) => void) => {
@@ -15,7 +16,7 @@ describe("keystrokes", () => {
   it("TVM: 10 N 6 I/Y 1000 +|− PV CPT FV", () => {
     const m = run("1 0 n 6 iy 1 0 0 0 neg pv cpt fv", dec2);
     expect(m.view()).toMatchObject({ label: "FV", value: "1,790.85", equals: true, computed: true });
-    expect(m.tapeText()).toContain("10 [N] 6 [I/Y] 1000 [+|−] [PV] [CPT] [FV] = 1,790.85");
+    expect(m.tapeText()).toContain("10 [N] 6 [I/Y] 1000 [+|−] [PV] [CPT] [FV] → FV = 1,790.85");
   });
 
   it("BGN mode annuity PV, with BGN on the display", () => {
@@ -54,6 +55,21 @@ describe("keystrokes", () => {
     expect(m.view()).toMatchObject({ label: "NPV", value: "7,266.44", computed: true });
     m.pressAll("irr cpt");
     expect(m.view().value).toBe("52.71");
+  });
+
+  it("the tape's examples give the same answers from a dirty state (Error, 2ND pending, worksheet open, P/Y 12, BGN)", () => {
+    const dirty = () => run("2nd pmt 2nd enter 2nd cpt 2nd iy 1 2 enter 2nd cpt 5 pmt 2nd dot 2 enter 1 0 n 1 0 0 neg pv 2 0 0 neg fv 0 pmt cpt iy 2nd", (c) => dec2(c));
+    expect(dirty().view().value).toBe("Error 5");
+    expect(dirty().state).toMatchObject({ second: true, py: 12, bgn: true });
+    const [tvm, cf] = Keypad.EXAMPLES;
+    const a = dirty();
+    a.pressAll(tvm.keys);
+    expect(a.view()).toMatchObject({ label: "FV", value: "1,790.85" });
+    const b = dirty();
+    b.pressAll(cf.keys);
+    expect(b.view().value).toBe("52.71");
+    b.pressAll("npv down");
+    expect(b.view().value).toBe("7,266.44");
   });
 
   it("AMORT after a mortgage payment, at DEC 2", () => {

@@ -1,12 +1,13 @@
 "use client";
 
-import { Check, Copy, Trash2 } from "lucide-react";
+import { Check, Copy, Play, Trash2 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 
+import { Keypad } from "../services/Keypad";
 import type { TapeLine } from "../types";
 
 /** The keys pressed, as keycaps, each calculation closed by its answer. Newest at the bottom. */
-export function KeystrokeTape({ lines, text, onClear }: { lines: TapeLine[]; text: string; onClear: () => void }) {
+export function KeystrokeTape({ lines, text, onClear, onExample }: { lines: TapeLine[]; text: string; onClear: () => void; onExample?: (keys: string) => void }) {
   const list = useRef<HTMLOListElement>(null);
   const [copied, setCopied] = useState(false);
 
@@ -39,9 +40,28 @@ export function KeystrokeTape({ lines, text, onClear }: { lines: TapeLine[]; tex
           Clear
         </button>
       </header>
-      <ol ref={list} className="min-h-24 flex-1 overflow-y-auto px-3 py-2 text-sm">
+      {!lines.length && onExample && (
+        <div className="flex flex-1 flex-col items-center justify-center gap-3 px-3 py-8 text-center">
+          <h3 className="text-sm font-semibold text-muted">Try an example</h3>
+          <div className="flex flex-wrap justify-center gap-2">
+            {Keypad.EXAMPLES.map((ex) => (
+              <button
+                key={ex.label}
+                type="button"
+                onClick={() => onExample(ex.keys)}
+                className="inline-flex items-center gap-1.5 rounded-full border border-line px-3 py-1.5 text-sm font-semibold text-ink transition-colors hover:bg-ink/5 focus-visible:outline-2 focus-visible:outline-quant"
+              >
+                <Play aria-hidden className="size-3.5" />
+                {ex.label}
+              </button>
+            ))}
+          </div>
+          <p className="text-xs text-muted pointer-coarse:hidden">Keyboard: 0–9, + − * /, Enter, Esc, ↑ ↓</p>
+        </div>
+      )}
+      <ol ref={list} className={`min-h-24 flex-1 overflow-y-auto px-3 py-2 text-sm ${!lines.length && onExample ? "hidden" : ""}`}>
         {lines.map((line, i) => (
-          <li key={i} className="flex flex-wrap items-center gap-1 border-b border-line/60 py-1.5 last:border-0">
+          <li key={i} className="flex flex-wrap items-center gap-1 border-b-2 border-line py-2 last:border-0">
             <span className="w-7 shrink-0 text-xs font-semibold text-muted tabular-nums">{i + 1}.</span>
             {line.tokens.map((t, j) =>
               t.key ? (
@@ -55,7 +75,8 @@ export function KeystrokeTape({ lines, text, onClear }: { lines: TapeLine[]; tex
               ),
             )}
             {line.result !== undefined && (
-              <span className={`ml-auto pl-2 font-bold tabular-nums ${line.result.startsWith("Error") ? "text-red-300" : "text-ink"}`}>
+              // The answer on its own row under the keys, right-aligned, a hairline between them; 2px rules part the calculations.
+              <span className={`mt-1 ml-8 basis-[calc(100%-2rem)] border-t border-line/60 pt-1 text-right font-bold tabular-nums ${line.result.startsWith("Error") ? "text-red-300" : "text-ink"}`}>
                 {line.result.includes("=") ? line.result : `= ${line.result}`}
               </span>
             )}

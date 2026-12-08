@@ -356,7 +356,7 @@ export class CalculatorMachine {
       const value = Worksheets.solveTvm(s, key);
       s.tvm[key] = value;
       Object.assign(s, { x: value, label: TVM_LABEL[key], shown: "computed" });
-      this.result(value);
+      this.result(value, TVM_LABEL[key]);
       return;
     }
     this.settle();
