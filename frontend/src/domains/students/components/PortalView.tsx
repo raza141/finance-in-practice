@@ -101,14 +101,17 @@ async function studyData(student: Student) {
 }
 
 /**
- * The Level II syllabus and the student's marks; null: not a Level II student (no Level II course or goal), or the
- * syllabus isn't uploaded yet. The LOS text reaches the page from the server only, never a static chunk.
+ * The syllabus of the student's level and their marks: the goal's level, else their first Level II or III course.
+ * Null: no Level II or III course or goal, or that syllabus isn't uploaded yet. The LOS text reaches the page from
+ * the server only, never a static chunk.
  */
 async function syllabusData(student: Student, study: Awaited<ReturnType<typeof studyData>>) {
-  const level2 = study?.progress?.goal.level === 2 || !!study?.options.some((o) => o.level === 2 && student.courses.includes(o.course));
-  if (!level2) return null;
+  const hasSyllabus = (level: number | undefined): level is 2 | 3 => level === 2 || level === 3;
+  const goalLevel = study?.progress?.goal.level;
+  const level = hasSyllabus(goalLevel) ? goalLevel : study?.options.find((o) => hasSyllabus(o.level) && student.courses.includes(o.course))?.level;
+  if (!hasSyllabus(level)) return null;
   const [curriculum, marks] = await Promise.all([
-    CurriculumRepository.fromEnv()?.load(Curriculum.CURRENT),
+    CurriculumRepository.fromEnv()?.load(Curriculum.CURRENT[level]),
     LosProgressRepository.fromEnv()?.marks(student.id),
   ]);
   return curriculum ? { curriculum, marks: marks ?? [] } : null;
@@ -260,8 +263,8 @@ export async function Portal({ student, readOnly = false }: { student: Student; 
         modules={StudyGoalContract.modules(goal.level)}
       />
     ) : null;
-  // Marks change only with a live Level II goal (the server checks the same), never in view-as.
-  const canMark = !readOnly && !!goal && goal.live && goal.level === 2;
+  // Marks change only with a live goal at the syllabus's level (the server checks the same), never in view-as.
+  const canMark = !readOnly && !!goal && goal.live && goal.level === syllabus?.curriculum.level;
   const syllabusPage = syllabus && (
     <SyllabusPanel
       data={syllabus.curriculum.data}

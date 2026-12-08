@@ -6,7 +6,7 @@ import type { AskItem } from "../types";
 import { ClearAskButton } from "./ClearAskButton";
 
 /** The Tutor Board's "Ask in session" list: each student's asked LOS, oldest first, for the next 1-on-1. Owner only. */
-export function AskQueue({ items, curriculum }: { items: readonly AskItem[]; curriculum: Curriculum | null }) {
+export function AskQueue({ items, curricula }: { items: readonly AskItem[]; curricula: readonly Curriculum[] }) {
   const students = Map.groupBy(items, (i) => i.clientId);
   return (
     <section aria-labelledby="ask-heading" className="mt-10">
@@ -26,11 +26,11 @@ export function AskQueue({ items, curriculum }: { items: readonly AskItem[]; cur
               </Link>
               <ul className="mt-2 grid gap-3">
                 {asks.map((a) => {
-                  const found = curriculum?.los(a.losId);
+                  const found = curricula.map((c) => c.los(a.losId)).find(Boolean);
                   return (
                     <li key={a.losId} className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2 text-sm">
                       <div className="min-w-0 flex-1">
-                        <p className="text-muted">{found ? `Reading ${found.reading.n} · ${found.reading.title} · LOS ${found.los.id}` : a.losId}</p>
+                        <p className="text-muted">{found ? `${a.losId.slice(0, 2)} · Reading ${found.reading.n} · ${found.reading.title} · LOS ${found.los.id}` : a.losId}</p>
                         {found && <p className="text-ink">{found.los.text}</p>}
                         {a.note && <p className="mt-1 text-ink italic">{`“${a.note}”`}</p>}
                       </div>

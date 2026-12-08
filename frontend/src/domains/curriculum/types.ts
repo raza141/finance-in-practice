@@ -1,4 +1,4 @@
-/** One learning outcome statement. `id` is its code in the year's numbering ("19d"). */
+/** One learning outcome statement. `id` is its code in the year's numbering ("19d"; Level III's are ours, the outlines print none). */
 export interface Los {
   id: string;
   text: string;
@@ -26,6 +26,8 @@ export interface Subject {
 
 export interface CurriculumData {
   program: string;
+  /** Absent on the first upload (L2.2027): Level II. */
+  level?: 2 | 3;
   year: number;
   source: string;
   subjects: Subject[];

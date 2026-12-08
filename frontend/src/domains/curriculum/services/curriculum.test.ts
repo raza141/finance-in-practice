@@ -6,7 +6,7 @@ import { LosProgressContract } from "./LosProgressContract";
 
 /**
  * Made-up text only: the real LOS are CFA Institute's and never enter this public repo. The real data's checks
- * (counts, no mid-sentence splits) run in scripts/curriculum/extract-cfa-l2.mts, which refuses to write bad data.
+ * (counts, no mid-sentence splits) run in scripts/curriculum/extract-cfa-l2.mts and extract-cfa-l3.mts, which refuse to write bad data.
  */
 const DATA: CurriculumData = {
   program: "CFA Level II",
@@ -61,7 +61,7 @@ describe("Curriculum lookups", () => {
       { topic: null, readingId: null, minutes: 180 },
     ]);
     expect(up).toEqual({ reading: { 17: 60, 7: 45 }, subject: { EQ: 90, FSA: 55 } });
-    expect(Curriculum.moduleOf("EQ")).toBe("Equity Investments");
+    expect(c.moduleOf("EQ")).toBe("Equity Investments");
   });
 
   it("judges time against weight only past 10 hours, and only outside the range", () => {
@@ -72,6 +72,45 @@ describe("Curriculum lookups", () => {
     expect(by("FSA")).toMatchObject({ percent: 12, status: null }); // inside 10–15
     expect(by("EQ").status).toBe("over"); // 78%
     expect(c.weightShares({ QM: 600 }).find((s) => s.code === "FSA")?.status).toBe("under"); // 0%
+  });
+});
+
+/** Level III: subjects are named as the study log's modules (StudyGoalContract.LEVEL_III_MODULES). */
+const L3 = new Curriculum({
+  program: "CFA Level III",
+  level: 3,
+  year: 2027,
+  source: "test",
+  subjects: [
+    { code: "AA", name: "Asset Allocation", weightMin: 15, weightMax: 20 },
+    { code: "PMP", name: "Portfolio Management Pathway", weightMin: 30, weightMax: 35 },
+  ],
+  readings: [
+    { n: 4, subject: "AA", title: "Reading four", los: [{ id: "4a", text: "recommend a made-up mix" }] },
+    { n: 29, subject: "PMP", title: "Reading twenty-nine", los: [{ id: "29a", text: "compare two made-up indexes" }] },
+  ],
+});
+
+describe("Curriculum, Level III", () => {
+  it("prefixes ids with its level and maps subjects to the study log's modules", () => {
+    expect(L3.readingId(L3.readings[0])).toBe("L3.2027.4");
+    expect(L3.los("L3.2027.29a")?.reading.n).toBe(29);
+    expect(L3.los("L2.2027.29a")).toBeUndefined();
+    expect(L3.losId(L3.readings[1].los[0])).toMatch(Curriculum.LOS_ID);
+    expect(Curriculum.idOf("L3.2027.29a")).toBe("L3.2027");
+    expect(L3.moduleOf("PMP")).toBe("Portfolio Management Pathway");
+    expect(L3.readingFits("L3.2027.29", "Portfolio Management Pathway")).toBe(true);
+    expect(L3.readingFits("L3.2027.29", "Asset Allocation")).toBe(false);
+    expect(L3.readingFits("L2.2027.29", "Portfolio Management Pathway")).toBe(false);
+  });
+
+  it("rolls time up under the volume names", () => {
+    const up = L3.rollup([
+      { topic: "Asset Allocation", readingId: "L3.2027.4", minutes: 50 },
+      { topic: "Portfolio Management Pathway", readingId: null, minutes: 20 },
+      { topic: "Private Wealth Pathway", readingId: null, minutes: 15 },
+    ]);
+    expect(up).toEqual({ reading: { 4: 50 }, subject: { AA: 50, PMP: 20 } });
   });
 });
 

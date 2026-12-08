@@ -26,9 +26,8 @@ const CONFIDENCE: Record<Confidence, { label: string; on: string }> = {
 const EMPTY: Mark = { confidence: null, ask: false, note: null };
 
 /** Pre-fills the study timer with a reading (it opens on Plan). A session already running keeps going. */
-function startReading(timer: { storageKey: string; target: number }, subject: string, readingId: string) {
+function startReading(timer: { storageKey: string; target: number }, topic: string | null, readingId: string) {
   if (readTimer(timer.storageKey)) return;
-  const topic = Curriculum.moduleOf(subject) ?? null;
   writeTimer(timer.storageKey, StudyTimerClock.start(Date.now(), timer.target, { kind: "reading", topic, readingId }));
 }
 
@@ -37,13 +36,13 @@ export interface SyllabusProps {
   marks: LosMark[];
   /** Minutes logged by reading number and by subject code (Curriculum.rollup). */
   minutes: { reading: Record<number, number>; subject: Record<string, number> };
-  /** Marks can change: a live Level II goal, and not an admin viewing as the student. */
+  /** Marks can change: a live goal at this syllabus's level, and not an admin viewing as the student. */
   canMark: boolean;
   /** The study timer on this device; null hides Start (no live goal, or view-as). */
   timer: { storageKey: string; target: number } | null;
 }
 
-/** The Level II syllabus under Plan: subject, reading, LOS, each LOS marked by the student. */
+/** The Level II or III syllabus under Plan: subject, reading, LOS, each LOS marked by the student. */
 export function SyllabusPanel({ data, marks: initial, minutes, canMark, timer }: SyllabusProps) {
   const c = useMemo(() => new Curriculum(data), [data]);
   const [marks, setMarks] = useState<Record<string, Mark>>(() => Object.fromEntries(initial.map((m) => [m.losId, m])));
@@ -73,7 +72,7 @@ export function SyllabusPanel({ data, marks: initial, minutes, canMark, timer }:
 
   function start(reading: Reading) {
     if (!timer) return;
-    startReading(timer, reading.subject, c.readingId(reading));
+    startReading(timer, c.moduleOf(reading.subject) ?? null, c.readingId(reading));
     go("plan");
   }
 

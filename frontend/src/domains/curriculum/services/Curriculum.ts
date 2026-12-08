@@ -4,33 +4,35 @@ import { QuestionTaxonomy } from "@/domains/questions/services/QuestionTaxonomy"
 import type { Confidence, CurriculumData, Los, Reading, Subject, WeightShare } from "../types";
 
 /**
- * One year's CFA Level II syllabus. The data is CFA Institute's text, so it never sits in git (the repo is
+ * One year's CFA Level II or III syllabus. The data is CFA Institute's text, so it never sits in git (the repo is
  * public): it lives in the curricula table (081), uploaded from this machine with
- * scripts/curriculum/extract-cfa-l2.mts --sql, and is read by CurriculumRepository.
+ * scripts/curriculum/extract-cfa-l2.mts / extract-cfa-l3.mts --sql, and is read by CurriculumRepository.
  *
- * Ids saved in the database carry level and year ("L2.2027.19", "L2.2027.19d"), so a later syllabus can sit
+ * Ids saved in the database carry level and year ("L2.2027.19", "L3.2027.4k"), so a later syllabus can sit
  * beside this one without old rows changing meaning. Pure.
  */
 export class Curriculum {
-  /** The syllabus the portal uses now. */
-  static readonly CURRENT = "L2.2027";
+  /** The syllabus the portal uses now, by level. */
+  static readonly CURRENT: Readonly<Record<2 | 3, string>> = { 2: "L2.2027", 3: "L3.2027" };
   static readonly CONFIDENCES: readonly Confidence[] = ["weak", "building", "strong"];
   /** Full statement, case-insensitive: "describe … and calculate …" counts too. */
   static readonly CALCULATION = /\b(calculate|compute|estimate|forecast)\b/i;
   /** No weight verdict before this much logged time: 10 hours. */
   static readonly WEIGHT_MIN_MINUTES = 600;
   static readonly READING_ID = StudyGoalContract.READING_ID;
-  static readonly LOS_ID = /^L2\.\d{4}\.\d{1,2}[a-z]$/;
+  static readonly LOS_ID = /^L[23]\.\d{4}\.\d{1,2}[a-z]$/;
 
   /** As loaded, for handing to the syllabus page. */
   readonly data: CurriculumData;
+  readonly level: 2 | 3;
   readonly prefix: string;
   readonly subjects: readonly Subject[];
   readonly readings: readonly Reading[];
 
   constructor(data: CurriculumData) {
     this.data = data;
-    this.prefix = `L2.${data.year}.`;
+    this.level = data.level ?? 2;
+    this.prefix = `L${this.level}.${data.year}.`;
     this.subjects = data.subjects;
     this.readings = data.readings;
   }
@@ -39,9 +41,24 @@ export class Curriculum {
     return Curriculum.CALCULATION.test(los.text);
   }
 
-  /** The topic code for a study log module name ("Equity Investments" → EQ). Level II's log uses the bank's names. */
-  static codeOf(topicName: string): string | undefined {
+  /** The syllabus a saved reading or LOS id belongs to ("L3.2027.4k" → "L3.2027"). */
+  static idOf(id: string): string | undefined {
+    return /^(L[23]\.\d{4})\./.exec(id)?.[1];
+  }
+
+  /**
+   * The topic code for a study log module name. Level II's log uses the bank's names ("Equity Investments" → EQ);
+   * Level III's uses the volumes, which are the subjects' own names.
+   */
+  codeOf(topicName: string): string | undefined {
+    if (this.level === 3) return this.subjects.find((s) => s.name === topicName)?.code;
     return QuestionTaxonomy.topicsFor(2).find((t) => t.name === topicName)?.code;
+  }
+
+  /** The study log module for a subject code (EQ → "Equity Investments"; Level III: the subject's name). */
+  moduleOf(code: string): string | undefined {
+    if (this.level === 3) return this.subjects.find((s) => s.code === code)?.name;
+    return QuestionTaxonomy.topicsFor(2).find((t) => t.code === code)?.name;
   }
 
   readingId(reading: Reading): string {
@@ -72,7 +89,7 @@ export class Curriculum {
   /** A study log reading must sit under the module it's logged against. */
   readingFits(readingId: string, topicName: string): boolean {
     const reading = this.reading(readingId);
-    return !!reading && reading.subject === Curriculum.codeOf(topicName);
+    return !!reading && reading.subject === this.codeOf(topicName);
   }
 
   /**
@@ -83,17 +100,12 @@ export class Curriculum {
     const reading: Record<number, number> = {};
     const subject: Record<string, number> = {};
     for (const e of entries) {
-      const code = e.topic ? Curriculum.codeOf(e.topic) : undefined;
+      const code = e.topic ? this.codeOf(e.topic) : undefined;
       if (code) subject[code] = (subject[code] ?? 0) + e.minutes;
       const r = e.readingId ? this.reading(e.readingId) : undefined;
       if (r) reading[r.n] = (reading[r.n] ?? 0) + e.minutes;
     }
     return { reading, subject };
-  }
-
-  /** The study log module for a subject code (the question bank's name: EQ → "Equity Investments"). */
-  static moduleOf(code: string): string | undefined {
-    return QuestionTaxonomy.topicsFor(2).find((t) => t.code === code)?.name;
   }
 
   /**

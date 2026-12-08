@@ -39,7 +39,8 @@ export async function logStudyTime(_: FormResult, form: FormData): Promise<FormR
   if (!parsed.ok) return { ok: false, message: parsed.error };
   // A reading from the timer counts only under its own module; if the student changed the module, it's dropped.
   const { readingId, topic } = parsed.value;
-  const curriculum = readingId ? await CurriculumRepository.fromEnv()?.load(Curriculum.CURRENT) : null;
+  const syllabus = readingId ? Curriculum.idOf(readingId) : undefined;
+  const curriculum = syllabus ? await CurriculumRepository.fromEnv()?.load(syllabus) : null;
   const entry = { ...parsed.value, readingId: readingId && topic && curriculum?.readingFits(readingId, topic) ? readingId : null };
   const saved = await repo.addLog(me.id, facts.goal.course, entry);
   if (saved === "over_cap") return { ok: false, message: "That's over 8 hours for that day." };

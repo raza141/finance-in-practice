@@ -24,11 +24,12 @@ export async function saveLosMark(input: {
   const me = await StudentAuth.current();
   const repo = LosProgressRepository.fromEnv();
   if (!me || !repo) return { ok: false, message: "Sign in again." };
-  const curriculum = await CurriculumRepository.fromEnv()?.load(Curriculum.CURRENT);
+  const syllabus = typeof input?.losId === "string" ? Curriculum.idOf(input.losId) : undefined;
+  const curriculum = syllabus ? await CurriculumRepository.fromEnv()?.load(syllabus) : null;
   if (!curriculum) return { ok: false, message: "The syllabus isn't available. Try again later." };
   const parsed = LosProgressContract.mark(input ?? {}, curriculum);
   if (!parsed.ok) return { ok: false, message: parsed.error };
-  if (!(await repo.save(me.id, parsed.value))) return { ok: false, message: "Your Level II course isn't open." };
+  if (!(await repo.save(me.id, parsed.value))) return { ok: false, message: "Your course isn't open." };
   return { ok: true };
 }
 

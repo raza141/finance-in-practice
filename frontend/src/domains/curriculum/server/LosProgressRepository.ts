@@ -8,8 +8,8 @@ import type { MarkInput } from "../services/LosProgressContract";
 import type { AskItem, LosMark } from "../types";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-/** The self-study Level II course name (StudyGoalContract.SELF_STUDY[2]): always open to its student. */
-const SELF_STUDY_L2 = StudyGoalContract.SELF_STUDY[2];
+/** The self-study course names (StudyGoalContract.SELF_STUDY): always open to their student. */
+const SELF_STUDY: string[] = Object.values(StudyGoalContract.SELF_STUDY);
 
 /** Students' marks on syllabus LOS (student_los_progress, 081). Every student write is scoped to the session's client id. */
 export class LosProgressRepository {
@@ -30,7 +30,8 @@ export class LosProgressRepository {
 
   /**
    * Saves the mark; one with no confidence and no ask is removed, so "no row" stays "not started". Only with a live
-   * Level II goal (the course still open, as the study log requires): once access ends, the history is read-only.
+   * goal at the LOS's level ("L3.…" → 3; the course still open, as the study log requires): once access ends, the
+   * history is read-only.
    */
   async save(clientId: string, mark: MarkInput): Promise<boolean> {
     if (!UUID.test(clientId)) return false;
@@ -43,8 +44,8 @@ export class LosProgressRepository {
       SELECT ${clientId}::uuid, ${mark.losId}, ${mark.confidence}, ${mark.ask}, ${mark.note}
       WHERE EXISTS (
         SELECT 1 FROM study_goals g
-        WHERE g.client_id = ${clientId}::uuid AND g.level = 2
-          AND (g.course = ANY(client_live_courses(g.client_id)) OR g.course = ${SELF_STUDY_L2})
+        WHERE g.client_id = ${clientId}::uuid AND g.level = substr(${mark.losId}, 2, 1)::int
+          AND (g.course = ANY(client_live_courses(g.client_id)) OR g.course = ANY(${SELF_STUDY}))
       )
       ON CONFLICT (client_id, los_id) DO UPDATE
         SET confidence = EXCLUDED.confidence, ask = EXCLUDED.ask, note = EXCLUDED.note, updated_at = now()
@@ -53,15 +54,15 @@ export class LosProgressRepository {
     return rows.length > 0;
   }
 
-  /** Every "Ask in session" LOS of students still studying Level II, for the Tutor Board (owner only): by student, oldest first. */
+  /** Every "Ask in session" LOS of students still studying that LOS's level, for the Tutor Board (owner only): by student, oldest first. */
   async askQueue(): Promise<AskItem[]> {
     return (await this.sql`
       SELECT p.client_id AS "clientId", c.name, p.los_id AS "losId", p.note, p.updated_at AS "updatedAt"
       FROM student_los_progress p JOIN clients c ON c.id = p.client_id
       WHERE p.ask AND EXISTS (
         SELECT 1 FROM study_goals g
-        WHERE g.client_id = p.client_id AND g.level = 2
-          AND (g.course = ANY(client_live_courses(g.client_id)) OR g.course = ${SELF_STUDY_L2})
+        WHERE g.client_id = p.client_id AND g.level = substr(p.los_id, 2, 1)::int
+          AND (g.course = ANY(client_live_courses(g.client_id)) OR g.course = ANY(${SELF_STUDY}))
       )
       ORDER BY c.name, p.updated_at
     `) as AskItem[];

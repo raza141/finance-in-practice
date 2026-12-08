@@ -23,11 +23,12 @@ export default async function AccountabilityPage() {
   const repo = AccountabilityRepository.fromEnv();
   if (!repo) return <p role="alert" className="text-sm text-gold">Database not configured.</p>;
   const now = new Date();
-  const [facts, asks, curriculum] = await Promise.all([
+  const syllabi = CurriculumRepository.fromEnv();
+  const [facts, asks, ...curricula] = await Promise.all([
     repo.facts(null),
     LosProgressRepository.fromEnv()?.askQueue() ?? [],
-    // The syllabus only names the asked LOS: without it the list still shows their codes.
-    CurriculumRepository.fromEnv()?.load(Curriculum.CURRENT).catch(() => null) ?? null,
+    // The syllabi only name the asked LOS: without one the list still shows their codes.
+    ...Object.values(Curriculum.CURRENT).map((id) => syllabi?.load(id).catch(() => null) ?? null),
   ]);
   const all = facts.map((f) => StudyProgress.of(f, now));
   const rows = TutorBoard.rows(all);
@@ -59,7 +60,7 @@ export default async function AccountabilityPage() {
         </ul>
       )}
 
-      <AskQueue items={asks} curriculum={curriculum} />
+      <AskQueue items={asks} curricula={curricula.filter((c) => c !== null)} />
     </div>
   );
 }

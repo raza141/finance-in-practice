@@ -91,7 +91,7 @@ export function StudentPortal({
   addresses: string[];
   /** The study plan and materials tab, rendered on the server. */
   plan: ReactNode;
-  /** Plan's second page: the Level II syllabus; null hides it (not a Level II student). */
+  /** Plan's second page: the Level II or III syllabus; null hides it (no Level II or III course or goal). */
   syllabus?: ReactNode | null;
   /** Hours studied, money paid and owed, next month: rendered on the server. */
   account: ReactNode;
@@ -282,7 +282,7 @@ export function StudentPortal({
           label: "Plan",
           subs: [
             { label: "Study plan", tab: "plan" as Tab },
-            { label: "Syllabus", tab: "syllabus" as Tab, icon: ListTree, hint: "Every Level II LOS, marked by you" },
+            { label: "Syllabus", tab: "syllabus" as Tab, icon: ListTree, hint: "Every LOS, marked by you" },
           ],
         }
       : { id: "plan" as Tab, label: "Plan" },

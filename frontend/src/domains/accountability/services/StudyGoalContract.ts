@@ -24,8 +24,8 @@ export class StudyGoalContract {
     mock: "Mock",
     other: "Other",
   };
-  /** A syllabus reading id's shape (Curriculum.READING_ID's): "L2.2027.19". */
-  static readonly READING_ID = /^L2\.\d{4}\.\d{1,2}$/;
+  /** A syllabus reading id's shape (Curriculum.READING_ID's): "L2.2027.19", "L3.2027.4". */
+  static readonly READING_ID = /^L[23]\.\d{4}\.\d{1,2}$/;
   /** A level without a course of ours: self-study, picked by name. */
   static readonly SELF_STUDY: Readonly<Record<1 | 2 | 3, string>> = { 1: "CFA Level I", 2: "CFA Level II", 3: "CFA Level III" };
   /** CFA Level III's volumes; Levels I and II use the question bank's ten topic areas. */
@@ -141,10 +141,10 @@ export class StudyGoalContract {
 
     const topic = text("topic");
     if (!modules.includes(topic)) return { ok: false, error: "Pick the module." };
-    // Optional, Level II only: the syllabus reading the timer was started on. Its fit to the module is checked by
-    // logStudyTime against the curriculum (server side: the syllabus stays out of the browser bundle).
+    // Optional, Levels II and III: the syllabus reading the timer was started on, of the goal's own level. Its fit to
+    // the module is checked by logStudyTime against the curriculum (server side: the syllabus stays out of the bundle).
     const reading = text("readingId");
-    const readingId = level === 2 && StudyGoalContract.READING_ID.test(reading) ? reading : null;
+    const readingId = StudyGoalContract.READING_ID.test(reading) && reading.startsWith(`L${level}.`) ? reading : null;
     const confidence = StudyGoalContract.number(text("confidence"));
     if (confidence === null || !Number.isInteger(confidence) || confidence < 1 || confidence > 5) return { ok: false, error: "Pick your confidence, 1 to 5." };
     let score: { attempted: number; correct: number } | null = null;
