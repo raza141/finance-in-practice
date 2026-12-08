@@ -37,6 +37,21 @@ describe("MockExhibits.parse", () => {
   });
 });
 
+describe("MockExhibits figures", () => {
+  it("turns a Figure: line into a picture from public/mock-figures, between the text around it", () => {
+    expect(MockExhibits.parse("Exhibit 3: Binomial tree\nFigure: M1-Q13-fig1.png\nUse it.")).toEqual([
+      { kind: "text", text: "Exhibit 3: Binomial tree" },
+      { kind: "figure", name: "M1-Q13-fig1.png", src: "/mock-figures/M1-Q13-fig1.png" },
+      { kind: "text", text: "Use it." },
+    ]);
+  });
+
+  it("refuses a figure that isn't a plain image file name", () => {
+    expect(MockExhibits.problems("Figure: ../secret.txt", "Vignette")).toEqual(['Vignette figure "../secret.txt" must be a file name ending .png, .jpg or .webp']);
+    expect(MockExhibits.problems("Figure: M1-Q13-fig1.png", "Vignette")).toEqual([]);
+  });
+});
+
 describe("MockContract.parseSheet with exhibits", () => {
   const HEADER = "Number\tTopic\tVignette\tQuestion\tOption_A\tOption_B\tOption_C\tCorrect_Option";
 

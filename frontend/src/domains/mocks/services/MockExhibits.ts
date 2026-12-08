@@ -1,8 +1,9 @@
 import { ChartData, CsvText } from "@/domains/journal/services/ChartData";
 
-/** A run of plain text (the journal's inline markup), a table, or a line chart, in the order written. */
+/** A run of plain text (the journal's inline markup), a table, a line chart, or a picture, in the order written. */
 export type ExhibitPart =
   | { kind: "text"; text: string }
+  | { kind: "figure"; name: string; src: string }
   | { kind: "table"; title: string; header: string[]; rows: string[][] }
   | { kind: "chart"; title: string; header: string[]; rows: string[][]; csv: string };
 
@@ -10,6 +11,9 @@ export type ExhibitPart =
 const TITLE = /^\s*(table|chart|exhibit[^:|]{0,20}):\s*(.*)$/i;
 const ROW = /^\s*\|/;
 const RULE = /^\s*\|?[\s:|-]*-{2,}[\s:|-]*$/;
+/** "Figure: M1-Q13-fig1.png" on its own line: a picture from public/mock-figures (a tree diagram, say). */
+const FIGURE = /^\s*figure:\s*(\S+)\s*$/i;
+const FIGURE_NAME = /^[\w-][\w.-]*\.(png|jpe?g|webp)$/i;
 
 /**
  * Exhibits inside a mock's vignette, question or explanation, written as pipe rows so they
@@ -20,13 +24,15 @@ const RULE = /^\s*\|?[\s:|-]*-{2,}[\s:|-]*$/;
  *   | Revenue | 840 | 790 |                     | 1 | 3.20 |
  *
  * The first row is the header; a |---| rule is optional. "Chart:" draws the rows as a line
- * chart (first column across, every other column a line), e.g. a term structure. Pure.
+ * chart (first column across, every other column a line), e.g. a term structure.
+ * "Figure: M1-Q13-fig1.png" on its own line shows that file from public/mock-figures. Pure.
  */
 export class MockExhibits {
   static readonly MAX_ROWS = 40;
   static readonly MAX_COLUMNS = 8;
   /** Lines on one chart: the first three palette slots stay apart for colour-blind readers. */
   static readonly MAX_LINES = 3;
+  static readonly FIGURE_DIR = "/mock-figures";
 
   static parse(text: string): ExhibitPart[] {
     const parts: ExhibitPart[] = [];
@@ -38,6 +44,12 @@ export class MockExhibits {
       plain = [];
     };
     for (let i = 0; i < lines.length; i++) {
+      const figure = FIGURE.exec(lines[i]);
+      if (figure) {
+        flush();
+        parts.push({ kind: "figure", name: figure[1], src: `${MockExhibits.FIGURE_DIR}/${encodeURIComponent(figure[1])}` });
+        continue;
+      }
       if (!ROW.test(lines[i])) {
         // A title line only counts when rows follow it.
         if (!(TITLE.test(lines[i]) && ROW.test(lines[i + 1] ?? ""))) plain.push(lines[i]);
@@ -59,9 +71,10 @@ export class MockExhibits {
 
   /** What's wrong with the exhibits in one field, for the upload's row errors (empty: fine). */
   static problems(text: string, field: string): string[] {
-    if (!text.includes("|")) return [];
+    if (!text.includes("|") && !/figure:/i.test(text)) return [];
     return MockExhibits.parse(text).flatMap((p): string[] => {
       if (p.kind === "text") return [];
+      if (p.kind === "figure") return FIGURE_NAME.test(p.name) ? [] : [`${field} figure "${p.name}" must be a file name ending .png, .jpg or .webp`];
       const name = `${field} ${p.kind}${p.title ? ` "${p.title}"` : ""}`;
       if (p.rows.length === 0) return [`${name} has a header but no rows`];
       if (p.rows.length > MockExhibits.MAX_ROWS) return [`${name} has over ${MockExhibits.MAX_ROWS} rows`];
