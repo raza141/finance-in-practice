@@ -1743,6 +1743,20 @@ const MIGRATIONS: Migration[] = [
       `ALTER TABLE study_log ADD COLUMN reading_id text CHECK (reading_id ~ '^L[1-3][.][0-9]{4}[.][0-9]{1,2}$')`,
     ],
   },
+  {
+    // How many end-of-chapter questions a reading has, typed once by the student from their book (the outlines
+    // don't say). Done comes from the study log (kind 'eoc' on that reading_id), so only the total is stored.
+    id: "082_reading_eoc",
+    statements: [
+      `CREATE TABLE student_reading_progress (
+        client_id  uuid NOT NULL REFERENCES clients (id) ON DELETE CASCADE,
+        reading_id text NOT NULL CHECK (reading_id ~ '^L[1-3][.][0-9]{4}[.][0-9]{1,2}$'),
+        eoc_total  smallint NOT NULL CHECK (eoc_total BETWEEN 1 AND 999),
+        updated_at timestamptz NOT NULL DEFAULT now(),
+        PRIMARY KEY (client_id, reading_id)
+      )`,
+    ],
+  },
 ];
 
 // Explicit fields, not constructor parameter properties: Node runs this file

@@ -10,7 +10,7 @@ export class StudyGoalContract {
   /** What the log form offers (079). The older kinds still label old entries. */
   static readonly KINDS: readonly StudyKind[] = ["reading", "masterclass", "questions", "test", "mock", "review"];
   /** Kinds that take questions attempted and correct; a mock takes them by module instead. */
-  static readonly SCORED: readonly StudyKind[] = ["questions", "test"];
+  static readonly SCORED: readonly StudyKind[] = ["questions", "test", "eoc"];
   static readonly KIND_LABEL: Record<StudyKind, string> = {
     reading: "Reading",
     masterclass: "Masterclass",

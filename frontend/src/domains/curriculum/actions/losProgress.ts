@@ -33,6 +33,20 @@ export async function saveLosMark(input: {
   return { ok: true };
 }
 
+/** The student's EOC question count for one reading (from their book); null clears it. Their own, from their session. */
+export async function saveEocTotal(readingId: string, total: number | null): Promise<{ ok: boolean; message?: string }> {
+  const me = await StudentAuth.current();
+  const repo = LosProgressRepository.fromEnv();
+  if (!me || !repo) return { ok: false, message: "Sign in again." };
+  const syllabus = typeof readingId === "string" ? Curriculum.idOf(readingId) : undefined;
+  const curriculum = syllabus ? await CurriculumRepository.fromEnv()?.load(syllabus) : null;
+  if (!curriculum) return { ok: false, message: "The syllabus isn't available. Try again later." };
+  const parsed = LosProgressContract.eocTotal({ readingId, total }, curriculum);
+  if (!parsed.ok) return { ok: false, message: parsed.error };
+  if (!(await repo.saveEocTotal(me.id, parsed.value.readingId, parsed.value.total))) return { ok: false, message: "Your course isn't open." };
+  return { ok: true };
+}
+
 /** The tutor covered an asked LOS. Owner only; the student's confidence stays. */
 export async function clearLosAsk(clientId: string, losId: string): Promise<{ ok: boolean }> {
   await AdminAuth.requireOwner();

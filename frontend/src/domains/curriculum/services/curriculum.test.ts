@@ -60,7 +60,7 @@ describe("Curriculum lookups", () => {
       { topic: "Financial Statement Analysis", readingId: "L2.2026.7", minutes: 10 },
       { topic: null, readingId: null, minutes: 180 },
     ]);
-    expect(up).toEqual({ reading: { 17: 60, 7: 45 }, subject: { EQ: 90, FSA: 55 } });
+    expect(up).toEqual({ reading: { 17: 60, 7: 45 }, subject: { EQ: 90, FSA: 55 }, eoc: {} });
     expect(c.moduleOf("EQ")).toBe("Equity Investments");
   });
 
@@ -110,7 +110,26 @@ describe("Curriculum, Level III", () => {
       { topic: "Portfolio Management Pathway", readingId: null, minutes: 20 },
       { topic: "Private Wealth Pathway", readingId: null, minutes: 15 },
     ]);
-    expect(up).toEqual({ reading: { 4: 50 }, subject: { AA: 50, PMP: 20 } });
+    expect(up).toEqual({ reading: { 4: 50 }, subject: { AA: 50, PMP: 20 }, eoc: {} });
+  });
+
+  it("counts EOC questions done on a reading from the log", () => {
+    const up = L3.rollup([
+      { topic: "Asset Allocation", readingId: "L3.2027.4", minutes: 30, kind: "eoc", attempted: 12, correct: 9 },
+      { topic: "Asset Allocation", readingId: "L3.2027.4", minutes: 20, kind: "eoc", attempted: 8, correct: 7 },
+      { topic: "Asset Allocation", readingId: "L3.2027.4", minutes: 20, kind: "questions", attempted: 30, correct: 20 },
+      { topic: "Asset Allocation", readingId: null, minutes: 20, kind: "eoc", attempted: 5, correct: 5 },
+    ]);
+    expect(up.eoc).toEqual({ 4: { attempted: 20, correct: 16 } });
+  });
+
+  it("takes a reading's EOC total as a whole number, or empty to clear", () => {
+    expect(LosProgressContract.eocTotal({ readingId: "L3.2027.4", total: 60 }, L3)).toEqual({ ok: true, value: { readingId: "L3.2027.4", total: 60 } });
+    expect(LosProgressContract.eocTotal({ readingId: "L3.2027.4", total: null }, L3)).toEqual({ ok: true, value: { readingId: "L3.2027.4", total: null } });
+    expect(LosProgressContract.eocTotal({ readingId: "L3.2027.4", total: 0 }, L3).ok).toBe(false);
+    expect(LosProgressContract.eocTotal({ readingId: "L3.2027.4", total: 2.5 }, L3).ok).toBe(false);
+    expect(LosProgressContract.eocTotal({ readingId: "L3.2027.4", total: 1000 }, L3).ok).toBe(false);
+    expect(LosProgressContract.eocTotal({ readingId: "L3.2027.99", total: 10 }, L3).ok).toBe(false);
   });
 });
 

@@ -13,6 +13,18 @@ export interface MarkInput {
 /** A student's LOS mark, checked. Server actions are public endpoints: nothing here trusts the browser. */
 export class LosProgressContract {
   static readonly MAX_NOTE = 120;
+  static readonly MAX_EOC = 999;
+
+  /** A reading's EOC question count from the student's book; empty clears it. */
+  static eocTotal(input: { readingId: unknown; total: unknown }, curriculum: Curriculum): Parsed<{ readingId: string; total: number | null }> {
+    const readingId = typeof input.readingId === "string" ? input.readingId : "";
+    if (!curriculum.reading(readingId)?.los.length) return { ok: false, error: "That reading isn't in the syllabus." };
+    if (input.total === null || input.total === "") return { ok: true, value: { readingId, total: null } };
+    const total = typeof input.total === "number" ? input.total : Number(input.total);
+    if (!Number.isInteger(total) || total < 1 || total > LosProgressContract.MAX_EOC)
+      return { ok: false, error: `EOC questions: a whole number, 1 to ${LosProgressContract.MAX_EOC}.` };
+    return { ok: true, value: { readingId, total } };
+  }
 
   static mark(input: { losId: unknown; confidence: unknown; ask: unknown; note: unknown }, curriculum: Curriculum): Parsed<MarkInput> {
     const losId = typeof input.losId === "string" ? input.losId : "";

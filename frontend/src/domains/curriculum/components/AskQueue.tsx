@@ -30,7 +30,9 @@ export function AskQueue({ items, curricula }: { items: readonly AskItem[]; curr
                   return (
                     <li key={a.losId} className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2 text-sm">
                       <div className="min-w-0 flex-1">
-                        <p className="text-muted">{found ? `${a.losId.slice(0, 2)} · Reading ${found.reading.n} · ${found.reading.title} · LOS ${found.los.id}` : a.losId}</p>
+                        <p className="text-muted">
+                          {found ? `${a.losId.slice(0, 2)} · Reading ${found.reading.n} · ${found.reading.title} · LOS ${found.los.id}` : a.losId}
+                        </p>
                         {found && <p className="text-ink">{found.los.text}</p>}
                         {a.note && <p className="mt-1 text-ink italic">{`“${a.note}”`}</p>}
                       </div>

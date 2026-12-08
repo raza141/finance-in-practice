@@ -110,11 +110,13 @@ async function syllabusData(student: Student, study: Awaited<ReturnType<typeof s
   const goalLevel = study?.progress?.goal.level;
   const level = hasSyllabus(goalLevel) ? goalLevel : study?.options.find((o) => hasSyllabus(o.level) && student.courses.includes(o.course))?.level;
   if (!hasSyllabus(level)) return null;
-  const [curriculum, marks] = await Promise.all([
+  const progress = LosProgressRepository.fromEnv();
+  const [curriculum, marks, eocTotals] = await Promise.all([
     CurriculumRepository.fromEnv()?.load(Curriculum.CURRENT[level]),
-    LosProgressRepository.fromEnv()?.marks(student.id),
+    progress?.marks(student.id),
+    progress?.eocTotals(student.id),
   ]);
-  return curriculum ? { curriculum, marks: marks ?? [] } : null;
+  return curriculum ? { curriculum, marks: marks ?? [], eocTotals: eocTotals ?? {} } : null;
 }
 
 async function portalData(student: Student) {
@@ -269,6 +271,7 @@ export async function Portal({ student, readOnly = false }: { student: Student; 
     <SyllabusPanel
       data={syllabus.curriculum.data}
       marks={syllabus.marks}
+      eocTotals={syllabus.eocTotals}
       minutes={syllabus.curriculum.rollup(study?.entries ?? [])}
       canMark={canMark}
       timer={

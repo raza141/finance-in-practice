@@ -11,6 +11,9 @@ import type { Confidence, CurriculumData, Los, Reading, Subject, WeightShare } f
  * Ids saved in the database carry level and year ("L2.2027.19", "L3.2027.4k"), so a later syllabus can sit
  * beside this one without old rows changing meaning. Pure.
  */
+type RollupEntry = { topic: string | null; readingId: string | null; minutes: number; kind?: string; attempted?: number | null; correct?: number | null };
+export type Rollup = { reading: Record<number, number>; subject: Record<string, number>; eoc: Record<number, { attempted: number; correct: number }> };
+
 export class Curriculum {
   /** The syllabus the portal uses now, by level. */
   static readonly CURRENT: Readonly<Record<2 | 3, string>> = { 2: "L2.2027", 3: "L3.2027" };
@@ -93,19 +96,26 @@ export class Curriculum {
   }
 
   /**
-   * Logged minutes by reading number and by subject code. A subject counts every entry logged under its module,
-   * with or without a reading; mock days (no module) count for none. Readings of another syllabus are ignored.
+   * Logged minutes by reading number and by subject code, and EOC questions done by reading number. A subject
+   * counts every entry logged under its module, with or without a reading; mock days (no module) count for none.
+   * Readings of another syllabus are ignored.
    */
-  rollup(entries: readonly { topic: string | null; readingId: string | null; minutes: number }[]): { reading: Record<number, number>; subject: Record<string, number> } {
+  rollup(entries: readonly RollupEntry[]): Rollup {
     const reading: Record<number, number> = {};
     const subject: Record<string, number> = {};
+    const eoc: Rollup["eoc"] = {};
     for (const e of entries) {
       const code = e.topic ? this.codeOf(e.topic) : undefined;
       if (code) subject[code] = (subject[code] ?? 0) + e.minutes;
       const r = e.readingId ? this.reading(e.readingId) : undefined;
       if (r) reading[r.n] = (reading[r.n] ?? 0) + e.minutes;
+      if (r && e.kind === "eoc" && e.attempted != null && e.correct != null) {
+        const done = (eoc[r.n] ??= { attempted: 0, correct: 0 });
+        done.attempted += e.attempted;
+        done.correct += e.correct;
+      }
     }
-    return { reading, subject };
+    return { reading, subject, eoc };
   }
 
   /**

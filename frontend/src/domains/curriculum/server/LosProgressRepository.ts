@@ -54,6 +54,36 @@ export class LosProgressRepository {
     return rows.length > 0;
   }
 
+  /** The student's EOC question count per reading id (student_reading_progress, 082). */
+  async eocTotals(clientId: string): Promise<Record<string, number>> {
+    if (!UUID.test(clientId)) return {};
+    const rows = (await this.sql`
+      SELECT reading_id AS "readingId", eoc_total AS total FROM student_reading_progress WHERE client_id = ${clientId}::uuid
+    `) as { readingId: string; total: number }[];
+    return Object.fromEntries(rows.map((r) => [r.readingId, r.total]));
+  }
+
+  /** Saves or clears a reading's EOC count, under the same live-goal rule as marks. */
+  async saveEocTotal(clientId: string, readingId: string, total: number | null): Promise<boolean> {
+    if (!UUID.test(clientId)) return false;
+    if (total === null) {
+      await this.sql`DELETE FROM student_reading_progress WHERE client_id = ${clientId}::uuid AND reading_id = ${readingId}`;
+      return true;
+    }
+    const rows = await this.sql`
+      INSERT INTO student_reading_progress (client_id, reading_id, eoc_total)
+      SELECT ${clientId}::uuid, ${readingId}, ${total}
+      WHERE EXISTS (
+        SELECT 1 FROM study_goals g
+        WHERE g.client_id = ${clientId}::uuid AND g.level = substr(${readingId}, 2, 1)::int
+          AND (g.course = ANY(client_live_courses(g.client_id)) OR g.course = ANY(${SELF_STUDY}))
+      )
+      ON CONFLICT (client_id, reading_id) DO UPDATE SET eoc_total = EXCLUDED.eoc_total, updated_at = now()
+      RETURNING 1
+    `;
+    return rows.length > 0;
+  }
+
   /** Every "Ask in session" LOS of students still studying that LOS's level, for the Tutor Board (owner only): by student, oldest first. */
   async askQueue(): Promise<AskItem[]> {
     return (await this.sql`

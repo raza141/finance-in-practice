@@ -1,15 +1,16 @@
 "use client";
 
-import { ChevronDown, MessageCircleQuestion, Play } from "lucide-react";
+import { ChevronDown, ListChecks, MessageCircleQuestion, Play } from "lucide-react";
 import { useMemo, useState } from "react";
 
 import { readTimer, writeTimer } from "@/domains/accountability/components/StudyTimer";
 import { StudyTimerClock } from "@/domains/accountability/services/StudyTimerClock";
+import type { StudyKind } from "@/domains/accountability/types";
 import { usePortalTab } from "@/domains/students/components/StudentPortal";
 import { BUTTON } from "@/domains/students/components/buttons";
 
-import { saveLosMark } from "../actions/losProgress";
-import { Curriculum } from "../services/Curriculum";
+import { saveEocTotal, saveLosMark } from "../actions/losProgress";
+import { Curriculum, type Rollup } from "../services/Curriculum";
 import { LosProgressContract } from "../services/LosProgressContract";
 import type { Confidence, CurriculumData, Los, LosMark, Reading, WeightShare } from "../types";
 
@@ -26,16 +27,18 @@ const CONFIDENCE: Record<Confidence, { label: string; on: string }> = {
 const EMPTY: Mark = { confidence: null, ask: false, note: null };
 
 /** Pre-fills the study timer with a reading (it opens on Plan). A session already running keeps going. */
-function startReading(timer: { storageKey: string; target: number }, topic: string | null, readingId: string) {
+function startReading(timer: { storageKey: string; target: number }, topic: string | null, readingId: string, kind: StudyKind) {
   if (readTimer(timer.storageKey)) return;
-  writeTimer(timer.storageKey, StudyTimerClock.start(Date.now(), timer.target, { kind: "reading", topic, readingId }));
+  writeTimer(timer.storageKey, StudyTimerClock.start(Date.now(), timer.target, { kind, topic, readingId }));
 }
 
 export interface SyllabusProps {
   data: CurriculumData;
   marks: LosMark[];
-  /** Minutes logged by reading number and by subject code (Curriculum.rollup). */
-  minutes: { reading: Record<number, number>; subject: Record<string, number> };
+  /** Minutes by reading number and subject code, EOC questions done by reading number (Curriculum.rollup). */
+  minutes: Rollup;
+  /** The student's EOC question count per reading id. */
+  eocTotals: Record<string, number>;
   /** Marks can change: a live goal at this syllabus's level, and not an admin viewing as the student. */
   canMark: boolean;
   /** The study timer on this device; null hides Start (no live goal, or view-as). */
@@ -43,9 +46,10 @@ export interface SyllabusProps {
 }
 
 /** The Level II or III syllabus under Plan: subject, reading, LOS, each LOS marked by the student. */
-export function SyllabusPanel({ data, marks: initial, minutes, canMark, timer }: SyllabusProps) {
+export function SyllabusPanel({ data, marks: initial, eocTotals, minutes, canMark, timer }: SyllabusProps) {
   const c = useMemo(() => new Curriculum(data), [data]);
   const [marks, setMarks] = useState<Record<string, Mark>>(() => Object.fromEntries(initial.map((m) => [m.losId, m])));
+  const [totals, setTotals] = useState(eocTotals);
   const [filter, setFilter] = useState<Filter>("all");
   const [error, setError] = useState<string | null>(null);
   const go = usePortalTab();
@@ -70,9 +74,22 @@ export function SyllabusPanel({ data, marks: initial, minutes, canMark, timer }:
     }
   }
 
-  function start(reading: Reading) {
+  async function saveTotal(readingId: string, total: number | null) {
+    const before = totals[readingId];
+    const put = (t: number | null | undefined) =>
+      setTotals((all) => Object.fromEntries([...Object.entries(all).filter(([id]) => id !== readingId), ...(t ? [[readingId, t]] : [])]));
+    put(total);
+    setError(null);
+    const result = await saveEocTotal(readingId, total);
+    if (!result.ok) {
+      put(before);
+      setError(result.message ?? "Couldn't save. Refresh and try again.");
+    }
+  }
+
+  function start(reading: Reading, kind: StudyKind) {
     if (!timer) return;
-    startReading(timer, c.moduleOf(reading.subject) ?? null, c.readingId(reading));
+    startReading(timer, c.moduleOf(reading.subject) ?? null, c.readingId(reading), kind);
     go("plan");
   }
 
@@ -129,8 +146,17 @@ export function SyllabusPanel({ data, marks: initial, minutes, canMark, timer }:
                       open={filter !== "all"}
                       minutes={minutes.reading[r.n] ?? 0}
                       strong={r.los.filter((l) => marks[c.losId(l)]?.confidence === "strong").length}
-                      onStart={timer && canMark ? () => start(r) : null}
+                      eoc={{ ...(minutes.eoc[r.n] ?? { attempted: 0, correct: 0 }), total: totals[c.readingId(r)] ?? null }}
+                      onStart={timer && canMark ? () => start(r, "reading") : null}
                     >
+                      <EocRow
+                        done={minutes.eoc[r.n] ?? { attempted: 0, correct: 0 }}
+                        total={totals[c.readingId(r)] ?? null}
+                        readingN={r.n}
+                        canMark={canMark}
+                        onTotal={(t) => saveTotal(c.readingId(r), t)}
+                        onStart={timer && canMark ? () => start(r, "eoc") : null}
+                      />
                       <ul className="grid gap-4 pb-4 pl-1">
                         {r.los.filter(shows).map((l) => (
                           <LosRow key={l.id} los={l} mark={marks[c.losId(l)] ?? EMPTY} canMark={canMark} onSave={(next) => save(c.losId(l), next)} />
@@ -165,6 +191,7 @@ function ReadingRow({
   open,
   minutes,
   strong,
+  eoc,
   onStart,
   children,
 }: {
@@ -172,6 +199,7 @@ function ReadingRow({
   open: boolean;
   minutes: number;
   strong: number;
+  eoc: { attempted: number; total: number | null };
   onStart: (() => void) | null;
   children: React.ReactNode;
 }) {
@@ -195,6 +223,9 @@ function ReadingRow({
         <ChevronDown aria-hidden strokeWidth={1.75} className="size-4 shrink-0 text-muted transition-transform group-open:rotate-180" />
         {head}
         <span className="hidden shrink-0 text-muted tabular-nums sm:inline">{`${strong}/${reading.los.length} strong`}</span>
+        <span className="hidden w-20 shrink-0 text-right text-muted tabular-nums md:inline">
+          {eoc.total ? `EOC ${eoc.attempted}/${eoc.total}` : eoc.attempted ? `EOC ${eoc.attempted}` : ""}
+        </span>
         <span className="w-20 shrink-0 text-right text-muted tabular-nums">{minutes ? StudyTimerClock.span(minutes) : ""}</span>
         {onStart && (
           <button
@@ -212,6 +243,65 @@ function ReadingRow({
       </summary>
       {children}
     </details>
+  );
+}
+
+/** A reading's EOC questions: done and accuracy from the study log, the total typed once from the student's book. */
+function EocRow({
+  done,
+  total,
+  readingN,
+  canMark,
+  onTotal,
+  onStart,
+}: {
+  done: { attempted: number; correct: number };
+  total: number | null;
+  readingN: number;
+  canMark: boolean;
+  onTotal: (total: number | null) => void;
+  onStart: (() => void) | null;
+}) {
+  const [value, setValue] = useState(total ? String(total) : "");
+  const facts = [
+    `${done.attempted} done`,
+    done.attempted ? `${Math.round((done.correct / done.attempted) * 100)}% correct` : null,
+    total ? `${Math.max(total - done.attempted, 0)} left` : null,
+  ].filter(Boolean);
+  function commit() {
+    const next = value.trim() === "" ? null : Number(value);
+    if (next !== total) onTotal(next);
+  }
+  return (
+    <div className="flex flex-wrap items-center gap-x-4 gap-y-2 pb-4 pl-1 text-sm sm:pl-[4rem]">
+      <span className="font-semibold text-ink">EOC questions</span>
+      <span className="text-muted tabular-nums">{facts.join(" · ")}</span>
+      {canMark ? (
+        <label className="flex items-center gap-2 text-muted">
+          Total
+          <input
+            type="number"
+            inputMode="numeric"
+            min={1}
+            max={LosProgressContract.MAX_EOC}
+            aria-label={`EOC questions in reading ${readingN}`}
+            value={value}
+            onChange={(e) => setValue(e.target.value)}
+            onBlur={commit}
+            onKeyDown={(e) => e.key === "Enter" && e.currentTarget.blur()}
+            className="h-8 w-20 rounded-lg border border-line bg-surface px-2 text-sm text-ink tabular-nums"
+          />
+        </label>
+      ) : total ? (
+        <span className="text-muted tabular-nums">{`of ${total}`}</span>
+      ) : null}
+      {onStart && (
+        <button type="button" onClick={onStart} className={`${BUTTON} h-8`}>
+          <ListChecks aria-hidden strokeWidth={2} className="size-3.5" />
+          Start EOC
+        </button>
+      )}
+    </div>
   );
 }
 
