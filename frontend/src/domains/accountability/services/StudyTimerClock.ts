@@ -15,6 +15,8 @@ export interface TimerState {
   /** Optional, picked at the start: fills in the log form at the end. */
   kind?: StudyKind | null;
   topic?: string | null;
+  /** The Level II syllabus reading it was started from ("L2.2027.19"). */
+  readingId?: string | null;
 }
 
 const MINUTE = 60_000;
@@ -27,8 +29,8 @@ export class StudyTimerClock {
   static readonly CHECK_IN_MS = 3 * 60 * MINUTE;
   static readonly STEP_MIN = 15;
 
-  static start(now: number, targetMin: number, pick: { kind?: StudyKind | null; topic?: string | null } = {}): TimerState {
-    return { startedAt: now, pausedAt: null, pausedMs: 0, targetMin, confirmedAt: now, kind: pick.kind ?? null, topic: pick.topic ?? null };
+  static start(now: number, targetMin: number, pick: { kind?: StudyKind | null; topic?: string | null; readingId?: string | null } = {}): TimerState {
+    return { startedAt: now, pausedAt: null, pausedMs: 0, targetMin, confirmedAt: now, kind: pick.kind ?? null, topic: pick.topic ?? null, readingId: pick.readingId ?? null };
   }
 
   static pause(s: TimerState, now: number): TimerState {

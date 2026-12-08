@@ -45,3 +45,11 @@ skills-lock.json
 
 # --- Client documents (local exports, never committed) ----------------
 /Invoices/
+
+# --- CFA source material (third-party / CFA Institute text, never committed) ---
+# Syllabus PDFs and LOS data, mock sources and upload reports stay on this machine.
+# The app reads the syllabus from the database (081 curricula), uploaded with
+# frontend/scripts/curriculum/extract-cfa-l2.mts --sql.
+/data/
+/mock-upload-report.md
+/docs/CFA_*

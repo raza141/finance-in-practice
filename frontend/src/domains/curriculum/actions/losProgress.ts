@@ -1,0 +1,43 @@
+"use server";
+
+import { revalidatePath } from "next/cache";
+
+import { AdminAuth } from "@/domains/admin/server/AdminAuth";
+import { StudentAuth } from "@/domains/students/server/StudentAuth";
+
+import { CurriculumRepository } from "../server/CurriculumRepository";
+import { LosProgressRepository } from "../server/LosProgressRepository";
+import { Curriculum } from "../services/Curriculum";
+import { LosProgressContract } from "../services/LosProgressContract";
+import type { Confidence } from "../types";
+
+/**
+ * A student's mark on one LOS: confidence, "Ask in session" and its one-line note. Always their own, from their
+ * session, never the call. No page refresh: the syllabus row has already changed on screen.
+ */
+export async function saveLosMark(input: {
+  losId: string;
+  confidence: Confidence | null;
+  ask: boolean;
+  note: string | null;
+}): Promise<{ ok: boolean; message?: string }> {
+  const me = await StudentAuth.current();
+  const repo = LosProgressRepository.fromEnv();
+  if (!me || !repo) return { ok: false, message: "Sign in again." };
+  const curriculum = await CurriculumRepository.fromEnv()?.load(Curriculum.CURRENT);
+  if (!curriculum) return { ok: false, message: "The syllabus isn't available. Try again later." };
+  const parsed = LosProgressContract.mark(input ?? {}, curriculum);
+  if (!parsed.ok) return { ok: false, message: parsed.error };
+  if (!(await repo.save(me.id, parsed.value))) return { ok: false, message: "Your Level II course isn't open." };
+  return { ok: true };
+}
+
+/** The tutor covered an asked LOS. Owner only; the student's confidence stays. */
+export async function clearLosAsk(clientId: string, losId: string): Promise<{ ok: boolean }> {
+  await AdminAuth.requireOwner();
+  const repo = LosProgressRepository.fromEnv();
+  if (!repo || typeof clientId !== "string" || typeof losId !== "string") return { ok: false };
+  const ok = await repo.clearAsk(clientId, losId);
+  if (ok) revalidatePath("/admin/accountability");
+  return { ok };
+}

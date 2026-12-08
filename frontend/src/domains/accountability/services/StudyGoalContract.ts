@@ -24,6 +24,8 @@ export class StudyGoalContract {
     mock: "Mock",
     other: "Other",
   };
+  /** A syllabus reading id's shape (Curriculum.READING_ID's): "L2.2027.19". */
+  static readonly READING_ID = /^L2\.\d{4}\.\d{1,2}$/;
   /** A level without a course of ours: self-study, picked by name. */
   static readonly SELF_STUDY: Readonly<Record<1 | 2 | 3, string>> = { 1: "CFA Level I", 2: "CFA Level II", 3: "CFA Level III" };
   /** CFA Level III's volumes; Levels I and II use the question bank's ten topic areas. */
@@ -134,11 +136,15 @@ export class StudyGoalContract {
       if (finishedAt && !/^([01]\d|2[0-3]):[0-5]\d$/.test(finishedAt)) return { ok: false, error: "Enter the time you finished." };
       const attempted = mockScores.reduce((n, s) => n + s.attempted, 0);
       const correct = mockScores.reduce((n, s) => n + s.correct, 0);
-      return { ok: true, value: { date, minutes, kind, topic: null, attempted, correct, confidence: null, errorNote, finishedAt, mockScores } };
+      return { ok: true, value: { date, minutes, kind, topic: null, readingId: null, attempted, correct, confidence: null, errorNote, finishedAt, mockScores } };
     }
 
     const topic = text("topic");
     if (!modules.includes(topic)) return { ok: false, error: "Pick the module." };
+    // Optional, Level II only: the syllabus reading the timer was started on. Its fit to the module is checked by
+    // logStudyTime against the curriculum (server side: the syllabus stays out of the browser bundle).
+    const reading = text("readingId");
+    const readingId = level === 2 && StudyGoalContract.READING_ID.test(reading) ? reading : null;
     const confidence = StudyGoalContract.number(text("confidence"));
     if (confidence === null || !Number.isInteger(confidence) || confidence < 1 || confidence > 5) return { ok: false, error: "Pick your confidence, 1 to 5." };
     let score: { attempted: number; correct: number } | null = null;
@@ -148,7 +154,7 @@ export class StudyGoalContract {
       if (!s.value) return { ok: false, error: "Enter questions attempted and correct." };
       score = s.value;
     }
-    return { ok: true, value: { date, minutes, kind, topic, attempted: score?.attempted ?? null, correct: score?.correct ?? null, confidence, errorNote, finishedAt: null, mockScores: null } };
+    return { ok: true, value: { date, minutes, kind, topic, readingId, attempted: score?.attempted ?? null, correct: score?.correct ?? null, confidence, errorNote, finishedAt: null, mockScores: null } };
   }
 
   /** Whether a late entry for `date`, made on `today`, still counts towards that day's streak. */

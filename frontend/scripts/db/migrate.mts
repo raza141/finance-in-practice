@@ -1715,6 +1715,34 @@ const MIGRATIONS: Migration[] = [
       `ALTER TABLE clients ADD COLUMN whatsapp_muted text[] NOT NULL DEFAULT '{}' CHECK (whatsapp_muted <@ ARRAY['study', 'booking', 'class']::text[])`,
     ],
   },
+  {
+    // CFA Level II syllabus (src/domains/curriculum): the syllabus itself, a student's mark on each LOS, and the
+    // reading a study log entry was for. Ids carry level and year ("L2.2027.19d"). Additive: old log rows keep a
+    // NULL reading. No mark row = not started; a mark with no confidence and no ask is deleted, not kept.
+    // curricula holds CFA Institute's LOS text, so it's never in this public repo: the owner uploads it with
+    // `node scripts/curriculum/extract-cfa-l2.mts --sql` (one INSERT … ON CONFLICT for the query editor).
+    id: "081_los_progress",
+    statements: [
+      `CREATE TABLE curricula (
+        id         text PRIMARY KEY CHECK (id ~ '^L[1-3][.][0-9]{4}$'),
+        data       jsonb NOT NULL CHECK (jsonb_typeof(data -> 'readings') = 'array' AND jsonb_typeof(data -> 'subjects') = 'array'),
+        updated_at timestamptz NOT NULL DEFAULT now()
+      )`,
+      `CREATE TABLE student_los_progress (
+        client_id  uuid NOT NULL REFERENCES clients (id) ON DELETE CASCADE,
+        los_id     text NOT NULL CHECK (los_id ~ '^L[1-3][.][0-9]{4}[.][0-9]{1,2}[a-z]$'),
+        confidence text CHECK (confidence IN ('weak', 'building', 'strong')),
+        ask        boolean NOT NULL DEFAULT false,
+        note       text CHECK (char_length(note) BETWEEN 1 AND 120),
+        updated_at timestamptz NOT NULL DEFAULT now(),
+        PRIMARY KEY (client_id, los_id),
+        CHECK (confidence IS NOT NULL OR ask),
+        CHECK (note IS NULL OR ask)
+      )`,
+      `CREATE INDEX student_los_progress_ask_idx ON student_los_progress (updated_at) WHERE ask`,
+      `ALTER TABLE study_log ADD COLUMN reading_id text CHECK (reading_id ~ '^L[1-3][.][0-9]{4}[.][0-9]{1,2}$')`,
+    ],
+  },
 ];
 
 // Explicit fields, not constructor parameter properties: Node runs this file

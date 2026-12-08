@@ -82,6 +82,8 @@ export interface LogInput {
   minutes: number;
   kind: StudyKind;
   topic: string | null;
+  /** The Level II syllabus reading under that module (081): "L2.2027.19". */
+  readingId: string | null;
   attempted: number | null;
   correct: number | null;
   confidence: number | null;

@@ -245,7 +245,7 @@ export class AccountabilityRepository {
   async recentLog(clientId: string): Promise<LogEntry[]> {
     if (!UUID.test(clientId)) return [];
     return (await this.sql`
-      SELECT id, to_char(local_date, 'YYYY-MM-DD') AS date, minutes, kind, topic, attempted, correct, confidence, error_note AS "errorNote",
+      SELECT id, to_char(local_date, 'YYYY-MM-DD') AS date, minutes, kind, topic, reading_id AS "readingId", attempted, correct, confidence, error_note AS "errorNote",
         to_char(finished_at, 'HH24:MI') AS "finishedAt", mock_scores AS "mockScores"
       FROM study_log
       WHERE client_id = ${clientId} AND created_at > now() - interval '2 days'
@@ -257,7 +257,7 @@ export class AccountabilityRepository {
   async courseLog(clientId: string, course: string): Promise<LogEntry[]> {
     if (!UUID.test(clientId)) return [];
     return (await this.sql`
-      SELECT id, to_char(local_date, 'YYYY-MM-DD') AS date, minutes, kind, topic, attempted, correct, confidence, error_note AS "errorNote",
+      SELECT id, to_char(local_date, 'YYYY-MM-DD') AS date, minutes, kind, topic, reading_id AS "readingId", attempted, correct, confidence, error_note AS "errorNote",
         to_char(finished_at, 'HH24:MI') AS "finishedAt", mock_scores AS "mockScores"
       FROM study_log
       WHERE client_id = ${clientId} AND course = ${course}
@@ -298,8 +298,8 @@ export class AccountabilityRepository {
     if (!UUID.test(clientId)) return "refused";
     try {
       const rows = await this.sql`
-        INSERT INTO study_log (client_id, course, local_date, minutes, kind, topic, attempted, correct, confidence, error_note, finished_at, mock_scores)
-        SELECT ${clientId}::uuid, ${course}, ${entry.date}::date, ${entry.minutes}::smallint, ${entry.kind}, ${entry.topic}, ${entry.attempted}::smallint,
+        INSERT INTO study_log (client_id, course, local_date, minutes, kind, topic, reading_id, attempted, correct, confidence, error_note, finished_at, mock_scores)
+        SELECT ${clientId}::uuid, ${course}, ${entry.date}::date, ${entry.minutes}::smallint, ${entry.kind}, ${entry.topic}, ${entry.readingId}, ${entry.attempted}::smallint,
           ${entry.correct}::smallint, ${entry.confidence}::smallint, ${entry.errorNote}, ${entry.finishedAt}::time,
           ${entry.mockScores === null ? null : JSON.stringify(entry.mockScores)}::jsonb
         WHERE ${course} = ANY(client_live_courses(${clientId}::uuid)) OR ${course} = ANY(${SELF_STUDY}::text[])

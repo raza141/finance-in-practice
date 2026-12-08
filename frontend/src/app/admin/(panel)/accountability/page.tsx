@@ -9,6 +9,10 @@ import { StudyFormat as F } from "@/domains/accountability/services/StudyFormat"
 import { StudyProgress } from "@/domains/accountability/services/StudyProgress";
 import { TutorBoard, type BoardRow } from "@/domains/accountability/services/TutorBoard";
 import { PageHeader, SECONDARY_ACTION } from "@/domains/admin/components/PageHeader";
+import { AskQueue } from "@/domains/curriculum/components/AskQueue";
+import { CurriculumRepository } from "@/domains/curriculum/server/CurriculumRepository";
+import { LosProgressRepository } from "@/domains/curriculum/server/LosProgressRepository";
+import { Curriculum } from "@/domains/curriculum/services/Curriculum";
 import { AdminAuth } from "@/domains/admin/server/AdminAuth";
 
 export const metadata: Metadata = { title: "Accountability" };
@@ -19,7 +23,13 @@ export default async function AccountabilityPage() {
   const repo = AccountabilityRepository.fromEnv();
   if (!repo) return <p role="alert" className="text-sm text-gold">Database not configured.</p>;
   const now = new Date();
-  const all = (await repo.facts(null)).map((facts) => StudyProgress.of(facts, now));
+  const [facts, asks, curriculum] = await Promise.all([
+    repo.facts(null),
+    LosProgressRepository.fromEnv()?.askQueue() ?? [],
+    // The syllabus only names the asked LOS: without it the list still shows their codes.
+    CurriculumRepository.fromEnv()?.load(Curriculum.CURRENT).catch(() => null) ?? null,
+  ]);
+  const all = facts.map((f) => StudyProgress.of(f, now));
   const rows = TutorBoard.rows(all);
   const m = LoopMetrics.of(all);
   const flagged = rows.filter((r) => r.flags.length > 0).length;
@@ -48,6 +58,8 @@ export default async function AccountabilityPage() {
           ))}
         </ul>
       )}
+
+      <AskQueue items={asks} curriculum={curriculum} />
     </div>
   );
 }

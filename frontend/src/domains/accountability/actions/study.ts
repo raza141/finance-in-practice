@@ -2,6 +2,8 @@
 
 import { revalidatePath } from "next/cache";
 
+import { CurriculumRepository } from "@/domains/curriculum/server/CurriculumRepository";
+import { Curriculum } from "@/domains/curriculum/services/Curriculum";
 import { StudentAuth } from "@/domains/students/server/StudentAuth";
 
 import { AccountabilityRepository } from "../server/AccountabilityRepository";
@@ -35,11 +37,15 @@ export async function logStudyTime(_: FormResult, form: FormData): Promise<FormR
   const today = new StudySchedule(facts.schedule).today();
   const parsed = StudyGoalContract.log(form, today, facts.goal.startedOn, facts.goal.level);
   if (!parsed.ok) return { ok: false, message: parsed.error };
-  const saved = await repo.addLog(me.id, facts.goal.course, parsed.value);
+  // A reading from the timer counts only under its own module; if the student changed the module, it's dropped.
+  const { readingId, topic } = parsed.value;
+  const curriculum = readingId ? await CurriculumRepository.fromEnv()?.load(Curriculum.CURRENT) : null;
+  const entry = { ...parsed.value, readingId: readingId && topic && curriculum?.readingFits(readingId, topic) ? readingId : null };
+  const saved = await repo.addLog(me.id, facts.goal.course, entry);
   if (saved === "over_cap") return { ok: false, message: "That's over 8 hours for that day." };
   if (saved === "refused") return { ok: false, message: "Couldn't save. Refresh and try again." };
   revalidatePath("/student");
-  return { ok: true, message: StudyGoalContract.countsForStreak(parsed.value.date, today) ? "Logged." : "Logged. Too late to count for your streak." };
+  return { ok: true, message: StudyGoalContract.countsForStreak(entry.date, today) ? "Logged." : "Logged. Too late to count for your streak." };
 }
 
 export async function removeStudyTime(form: FormData): Promise<void> {

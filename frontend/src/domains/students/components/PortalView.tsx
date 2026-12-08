@@ -27,6 +27,10 @@ import { PackageRepository } from "@/domains/packages/server/PackageRepository";
 import { BuildOwnSet, MockLobby, TopicDrill } from "@/domains/mocks/components/MockLobby";
 import { MockRepository } from "@/domains/mocks/server/MockRepository";
 import { StudyTimer } from "@/domains/accountability/components/StudyTimer";
+import { SyllabusPanel } from "@/domains/curriculum/components/SyllabusPanel";
+import { CurriculumRepository } from "@/domains/curriculum/server/CurriculumRepository";
+import { LosProgressRepository } from "@/domains/curriculum/server/LosProgressRepository";
+import { Curriculum } from "@/domains/curriculum/services/Curriculum";
 import { StudyTimerClock } from "@/domains/accountability/services/StudyTimerClock";
 import { MockProgress } from "@/domains/mocks/services/MockProgress";
 import { PracticeProgress } from "@/domains/mocks/services/PracticeProgress";
@@ -94,6 +98,20 @@ async function studyData(student: Student) {
   const options = all.toSorted((a, b) => Number(student.courses.includes(b.course)) - Number(student.courses.includes(a.course)));
   const entries = facts?.goal.live ? await repo.courseLog(student.id, facts.goal.course) : [];
   return { options, log, entries, progress: facts?.goal.live ? StudyProgress.of(facts) : null };
+}
+
+/**
+ * The Level II syllabus and the student's marks; null: not a Level II student (no Level II course or goal), or the
+ * syllabus isn't uploaded yet. The LOS text reaches the page from the server only, never a static chunk.
+ */
+async function syllabusData(student: Student, study: Awaited<ReturnType<typeof studyData>>) {
+  const level2 = study?.progress?.goal.level === 2 || !!study?.options.some((o) => o.level === 2 && student.courses.includes(o.course));
+  if (!level2) return null;
+  const [curriculum, marks] = await Promise.all([
+    CurriculumRepository.fromEnv()?.load(Curriculum.CURRENT),
+    LosProgressRepository.fromEnv()?.marks(student.id),
+  ]);
+  return curriculum ? { curriculum, marks: marks ?? [] } : null;
 }
 
 async function portalData(student: Student) {
@@ -228,6 +246,7 @@ export async function Portal({ student, readOnly = false }: { student: Student; 
     study,
   } = await portalData(student);
   const hasClassroom = classes.length + own.length > 0;
+  const syllabus = await safely("syllabus", () => syllabusData(student, study));
   // The study timer: students with a live goal only, never in view-as (nothing can be logged there).
   const goal = study?.progress?.goal;
   const timer =
@@ -241,6 +260,21 @@ export async function Portal({ student, readOnly = false }: { student: Student; 
         modules={StudyGoalContract.modules(goal.level)}
       />
     ) : null;
+  // Marks change only with a live Level II goal (the server checks the same), never in view-as.
+  const canMark = !readOnly && !!goal && goal.live && goal.level === 2;
+  const syllabusPage = syllabus && (
+    <SyllabusPanel
+      data={syllabus.curriculum.data}
+      marks={syllabus.marks}
+      minutes={syllabus.curriculum.rollup(study?.entries ?? [])}
+      canMark={canMark}
+      timer={
+        canMark && study?.progress
+          ? { storageKey: `fip-study-timer:${student.id}`, target: StudyTimerClock.defaultTarget(study.progress.plan.todayHours, study.progress.goal.hoursPerDay) }
+          : null
+      }
+    />
+  );
   // Only approved course classes and the student's own: the same ones they can open.
   const links = [...classes.flatMap((c) => (c.url ? [{ title: c.title, url: c.url }] : [])), ...own.map((c) => ({ title: c.title, url: c.url }))];
   const synced = links.length > 0 && (await safely("classroom connection", () => ClassroomSync.isConnected())) === true;
@@ -328,6 +362,7 @@ export async function Portal({ student, readOnly = false }: { student: Student; 
           />
         </div>
       }
+      syllabus={syllabusPage}
       mocks={hasMocks ? <MockLobby mocks={mocks} history={attempts} readOnly={readOnly} /> : null}
       progress={(progress && progress.mocks.length > 0) || practice ? <ProgressPanel progress={progress} practice={practice} /> : null}
       drill={

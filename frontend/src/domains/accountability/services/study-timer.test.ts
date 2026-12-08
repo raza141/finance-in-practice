@@ -31,7 +31,8 @@ describe("StudyTimerClock", () => {
 
   it("keeps what was picked at the start, for the log form", () => {
     expect(C.start(0, 60, { kind: "questions", topic: "Fixed Income" })).toMatchObject({ kind: "questions", topic: "Fixed Income" });
-    expect(C.start(0, 60)).toMatchObject({ kind: null, topic: null });
+    expect(C.start(0, 60)).toMatchObject({ kind: null, topic: null, readingId: null });
+    expect(C.start(0, 60, { topic: "Fixed Income", readingId: "L2.2027.23" })).toMatchObject({ topic: "Fixed Income", readingId: "L2.2027.23" });
   });
 
   it("formats", () => {

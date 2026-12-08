@@ -210,6 +210,7 @@ export function StudyLogForm({
   defaultMinutes = 45,
   defaultKind = "reading",
   defaultTopic = "",
+  defaultReading,
   onLogged,
 }: {
   today: string;
@@ -221,6 +222,8 @@ export function StudyLogForm({
   /** What the timer was started on, if they picked it. */
   defaultKind?: StudyKind;
   defaultTopic?: string;
+  /** The syllabus reading the timer was started from; the server drops it if the module no longer matches. */
+  defaultReading?: string;
   /** Called once the entry is saved (the timer then clears its session). */
   onLogged?: () => void;
 }) {
@@ -275,6 +278,7 @@ export function StudyLogForm({
           </>
         ) : (
           <>
+            {defaultReading && <input type="hidden" name="readingId" value={defaultReading} />}
             <Labelled label="Module" className="col-span-2">
               <select name="topic" required defaultValue={modules.includes(defaultTopic) ? defaultTopic : ""} className={INPUT}>
                 <option value="" disabled>

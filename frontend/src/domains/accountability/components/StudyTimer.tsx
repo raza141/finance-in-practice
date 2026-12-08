@@ -22,7 +22,8 @@ interface StudyTimerProps {
   modules: readonly string[];
 }
 
-const read = (key: string): TimerState | null => {
+/** The session saved on this device; the syllabus's Start writes one here too. */
+export const readTimer = (key: string): TimerState | null => {
   try {
     const raw = localStorage.getItem(key);
     return raw ? (JSON.parse(raw) as TimerState) : null;
@@ -30,7 +31,7 @@ const read = (key: string): TimerState | null => {
     return null;
   }
 };
-const write = (key: string, state: TimerState | null) => {
+export const writeTimer = (key: string, state: TimerState | null) => {
   try {
     if (state) localStorage.setItem(key, JSON.stringify(state));
     else localStorage.removeItem(key);
@@ -58,7 +59,7 @@ export function StudyTimer({ storageKey, loggedToday, defaultTarget, today, star
   // The session lives on the device: load it after mount, and follow other tabs (Home and Plan both show it).
   useEffect(() => {
     const load = () => {
-      const saved = read(storageKey);
+      const saved = readTimer(storageKey);
       setState(saved);
       if (saved) setTarget(saved.targetMin);
     };
@@ -72,7 +73,7 @@ export function StudyTimer({ storageKey, loggedToday, defaultTarget, today, star
   const save = useCallback(
     (next: TimerState | null) => {
       setState(next);
-      write(storageKey, next);
+      writeTimer(storageKey, next);
       setNow(Date.now());
     },
     [storageKey],
@@ -145,7 +146,8 @@ export function StudyTimer({ storageKey, loggedToday, defaultTarget, today, star
   }, [save, defaultTarget]);
 
   const status = !state ? "Ready" : state.pausedAt !== null ? (C.capped(state, now) ? "Stopped at 8 hours" : "Paused") : "Studying";
-  const what = state ? [state.topic, state.kind && StudyGoalContract.KIND_LABEL[state.kind]].filter(Boolean).join(" · ") : "";
+  const reading = state?.readingId?.split(".")[2];
+  const what = state ? [state.topic, reading && `Reading ${reading}`, state.kind && StudyGoalContract.KIND_LABEL[state.kind]].filter(Boolean).join(" · ") : "";
   const SELECT = "h-10 min-w-0 rounded-lg border border-line bg-surface-raised px-3 text-sm text-ink";
 
   const buttons = (
@@ -314,6 +316,7 @@ export function StudyTimer({ storageKey, loggedToday, defaultTarget, today, star
               defaultMinutes={finishMin}
               defaultKind={state?.kind ?? undefined}
               defaultTopic={state?.topic ?? undefined}
+              defaultReading={state?.readingId ?? undefined}
               onLogged={onLogged}
             />
           )}

@@ -9,6 +9,7 @@ const entry = (over: Partial<LogEntry>): LogEntry => ({
   minutes: 60,
   kind: "questions",
   topic: null,
+  readingId: null,
   attempted: null,
   correct: null,
   confidence: null,

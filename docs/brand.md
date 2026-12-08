@@ -112,6 +112,9 @@ Keep the raised bevel, the glow and the tilt: they are part of the brand. No arr
 | Classroom, course, programme | graduation cap |
 | Progress, marks | line chart |
 | Mistakes notebook | notebook |
+| Syllabus, LOS (Plan's second page) | list tree |
+| Ask in session (an LOS for the next 1-on-1) | message circle with a question mark |
+| Start a study session (timer, syllabus reading) | play |
 | Hours & payments, invoices | receipt |
 | Location, in person | map pin |
 | Materials, files | file |

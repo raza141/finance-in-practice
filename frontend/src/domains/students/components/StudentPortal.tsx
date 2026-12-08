@@ -1,6 +1,6 @@
 "use client";
 
-import { CalendarClock, Check, MapPin, NotebookPen, Target, TrendingUp } from "lucide-react";
+import { CalendarClock, Check, ListTree, MapPin, NotebookPen, Target, TrendingUp } from "lucide-react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { createContext, use, useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 
@@ -30,14 +30,17 @@ const { OTHER, LIMITS } = StudentBookingContract;
 
 type Days = { status: "loading" } | { status: "ready"; days: { date: string; slots: SlotWire[] }[] } | { status: "error"; message: string };
 type Notice = { tone: "ok" | "warn"; text: string } | null;
-export type Tab = "home" | "book" | "sessions" | "plan" | "mocks" | "progress" | "drill" | "classroom" | "account" | "package" | "courses";
+export type Tab = "home" | "book" | "sessions" | "plan" | "syllabus" | "mocks" | "progress" | "drill" | "classroom" | "account" | "package" | "courses";
 
 /** Old ids still in sent WhatsApp links and bookmarks. */
 const ALIASES: Record<string, Tab> = { overview: "home" };
-const TAB_IDS: readonly Tab[] = ["home", "book", "sessions", "plan", "mocks", "progress", "drill", "classroom", "account", "package", "courses"];
+const TAB_IDS: readonly Tab[] = ["home", "book", "sessions", "plan", "syllabus", "mocks", "progress", "drill", "classroom", "account", "package", "courses"];
 
 /** Lets server-rendered panels (home, mocks, calendar) switch tabs; `notes` pre-fills the booking form. */
 const PortalTabs = createContext<(tab: Tab, notes?: string) => void>(() => {});
+
+/** Switch portal tab from a client panel (the syllabus's Start opens Plan, where the timer is). */
+export const usePortalTab = () => use(PortalTabs);
 
 export function TabButton({ tab, notes, className, children }: { tab: Tab; notes?: string; className?: string; children: ReactNode }) {
   const go = use(PortalTabs);
@@ -65,6 +68,7 @@ export function StudentPortal({
   past,
   addresses,
   plan,
+  syllabus = null,
   account,
   classroom,
   overview,
@@ -87,6 +91,8 @@ export function StudentPortal({
   addresses: string[];
   /** The study plan and materials tab, rendered on the server. */
   plan: ReactNode;
+  /** Plan's second page: the Level II syllabus; null hides it (not a Level II student). */
+  syllabus?: ReactNode | null;
   /** Hours studied, money paid and owed, next month: rendered on the server. */
   account: ReactNode;
   /** The Classroom tab, rendered on the server; null hides the tab. */
@@ -131,7 +137,7 @@ export function StudentPortal({
   // The tab lives in the URL (?tab=plan): refresh, Back and WhatsApp links land on it. Only tab ids, never a record.
   const asked = useSearchParams().get("tab") ?? "";
   const named = ALIASES[asked] ?? (TAB_IDS as readonly string[]).find((t) => t === asked);
-  const tab: Tab = !named || (named === "classroom" && !classroom) || (named === "mocks" && !mocks) || (named === "progress" && !progress) || (named === "drill" && !drill) || (named === "package" && !pkg) || (named === "courses" && !addCourse) ? "home" : (named as Tab);
+  const tab: Tab = !named || (named === "classroom" && !classroom) || (named === "mocks" && !mocks) || (named === "progress" && !progress) || (named === "drill" && !drill) || (named === "syllabus" && !syllabus) || (named === "package" && !pkg) || (named === "courses" && !addCourse) ? "home" : (named as Tab);
   const seen = useRef(false);
   const [notice, setNotice] = useState<Notice>(null);
   // Bumped after each change so the grid re-reads free times.
@@ -270,12 +276,21 @@ export function StudentPortal({
         { label: `My sessions${sessions?.length ? ` (${sessions.length})` : ""}`, tab: "sessions", icon: CalendarClock, hint: "Upcoming and past sessions" },
       ],
     },
-    { id: "plan", label: "Plan" },
+    syllabus
+      ? {
+          id: "plan" as Tab,
+          label: "Plan",
+          subs: [
+            { label: "Study plan", tab: "plan" as Tab },
+            { label: "Syllabus", tab: "syllabus" as Tab, icon: ListTree, hint: "Every Level II LOS, marked by you" },
+          ],
+        }
+      : { id: "plan" as Tab, label: "Plan" },
     ...(mocks || progress ? [{ id: "mocks" as Tab, label: "Mocks", subs: mockPages }] : []),
     ...(classroom ? [{ id: "classroom" as Tab, label: "Class" }] : []),
   ];
   // Booking is a page of Sessions, Progress a page of Mocks; Hours & payments sits in the bar's Me menu.
-  const lit: Tab = tab === "book" ? "sessions" : tab === "progress" || tab === "drill" ? "mocks" : tab;
+  const lit: Tab = tab === "book" ? "sessions" : tab === "progress" || tab === "drill" ? "mocks" : tab === "syllabus" ? "plan" : tab;
   const section = TABS.find((t) => t.id === lit);
   return (
     <PortalTabs value={go}>
@@ -287,6 +302,7 @@ export function StudentPortal({
       {section && <SubBack item={section} active={tab} onGo={go} />}
       {tab === "home" && overview}
       {tab === "plan" && plan}
+      {tab === "syllabus" && syllabus}
       {tab === "mocks" && mocks}
       {tab === "progress" && progress}
       {tab === "drill" && drill}

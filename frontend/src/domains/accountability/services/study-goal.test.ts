@@ -152,6 +152,22 @@ describe("StudyGoalContract", () => {
     expect(ok("2026-11-22", "180", "mock")).toBe(false);
   });
 
+  it("keeps a well-formed Level II reading (logStudyTime checks it fits the module)", () => {
+    const reading = (topic: string, readingId: string, level: 1 | 2 | 3 = 2) => {
+      const data = new FormData();
+      Object.entries({ date: "2026-11-22", minutes: "60", kind: "reading", topic, confidence: "3", readingId }).forEach(([k, v]) => data.set(k, v));
+      const parsed = StudyGoalContract.log(data, "2026-11-22", "2026-11-01", level);
+      return parsed.ok ? parsed.value.readingId : "refused";
+    };
+    expect([
+      reading("Fixed Income", "L2.2027.23"),
+      reading("Fixed Income", "L2.2027.23a"),
+      reading("Fixed Income", "<script>"),
+      reading("Fixed Income", ""),
+      reading("Fixed Income", "L2.2027.23", 1),
+    ]).toEqual(["L2.2027.23", null, null, null, null]);
+  });
+
   it("counts a late entry for the streak up to two days after its day", () => {
     expect(["2026-11-22", "2026-11-21", "2026-11-20", "2026-11-19"].map((d) => StudyGoalContract.countsForStreak(d, "2026-11-22"))).toEqual([true, true, true, false]);
   });
