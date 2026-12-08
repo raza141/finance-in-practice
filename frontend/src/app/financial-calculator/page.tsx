@@ -8,10 +8,10 @@ import { StructuredData } from "@/core/seo/StructuredData";
 import { FinancialCalculator } from "@/domains/calculator";
 
 const DESCRIPTION =
-  "Free online financial calculator for CFA® and FRM® prep with the keys where your exam calculator has them: TVM, cash flows with NPV and IRR, amortization, interest conversion and bonds. Shows every keystroke.";
+  "Free BA II Plus calculator online for CFA® and FRM® prep, keyed like the real one: TVM, NPV, IRR, amortization, bonds and dates. Shows every keystroke.";
 
 export const metadata: Metadata = {
-  title: "Online financial calculator for CFA® and FRM®: TVM, NPV, IRR, bonds",
+  title: "BA II Plus Calculator Online for CFA® & FRM®: TVM, NPV, IRR",
   description: DESCRIPTION,
   alternates: { canonical: "/financial-calculator" },
 };
@@ -93,7 +93,7 @@ export default function CalculatorPage() {
       <JsonLd
         data={StructuredData.graph([
           StructuredData.webApplication({
-            name: "Financial calculator for CFA® and FRM®",
+            name: "FiP Financial Calculator: BA II Plus calculator online",
             path: "/financial-calculator",
             description: DESCRIPTION,
             features: ["Time value of money (N, I/Y, PV, PMT, FV) with P/Y, C/Y and BGN", "Uneven cash flows: NPV and IRR", "Amortization", "Interest conversion", "Bond price, yield and accrued interest", "Statistics and regression (LIN, Ln, EXP, PWR, 1-V)", "Depreciation (SL, SYD, DB, DBX)", "Keystroke tape"],
@@ -102,7 +102,7 @@ export default function CalculatorPage() {
           StructuredData.breadcrumbs([{ name: "Financial calculator", path: "/financial-calculator" }]),
         ])}
       />
-      <h1 className="text-3xl leading-tight font-semibold sm:text-4xl">Online financial calculator for CFA® and FRM®</h1>
+      <h1 className="text-3xl leading-tight font-semibold sm:text-4xl">BA II Plus calculator online for CFA® and FRM®</h1>
 
       <div className="mt-8">
         <FinancialCalculator mode="full" />
