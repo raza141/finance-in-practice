@@ -36,6 +36,17 @@ export class StructuredData {
           { "@type": "Country", name: "United Arab Emirates" },
         ],
         knowsAbout: ["CFA Level I exam preparation", "CFA exam preparation", "FRM exam preparation", "Corporate finance", "Financial risk management", "Quantitative finance", "Python for finance", "University finance tutoring", "Financial statement analysis", "Derivatives", "Personal finance", "Budgeting"],
+        // What we offer, paid and free, so search engines can describe the business by more than tutoring.
+        hasOfferCatalog: {
+          "@type": "OfferCatalog",
+          name: "CFA® and FRM® preparation",
+          itemListElement: [
+            { "@type": "Offer", itemOffered: { "@type": "Service", name: "1-on-1 CFA® and FRM® tutoring", url: `${siteConfig.url}/courses` } },
+            { "@type": "Offer", price: 0, priceCurrency: "AED", itemOffered: { "@type": "Service", name: "Free CFA® Level I question bank", url: `${siteConfig.url}/cfa/questions` } },
+            { "@type": "Offer", price: 0, priceCurrency: "AED", itemOffered: { "@type": "Service", name: "Free CFA® Level I diagnostic", url: `${siteConfig.url}/cfa/diagnostic` } },
+            { "@type": "Offer", price: 0, priceCurrency: "AED", itemOffered: { "@type": "WebApplication", name: "Free BA II Plus calculator online", url: `${siteConfig.url}/financial-calculator`, applicationCategory: "FinanceApplication", operatingSystem: "Any" } },
+          ],
+        },
         contactPoint: {
           "@type": "ContactPoint",
           contactType: "customer support",
