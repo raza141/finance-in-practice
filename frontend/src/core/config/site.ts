@@ -34,7 +34,14 @@ export const siteConfig = {
     { label: "Courses", href: "/courses" },
     { label: "Pricing", href: "/pricing" },
     { label: "Question Bank", href: "/cfa/questions" },
-    { label: "Resources", href: "/resources" },
+    {
+      label: "Resources",
+      href: "/resources",
+      children: [
+        { label: "All resources", href: "/resources" },
+        { label: "BA II Plus calculator", href: "/financial-calculator" },
+      ],
+    },
     { label: "Blog", href: "/journal" },
     { label: "Instructor", href: "/about" },
     { label: "Contact", href: "/contact" },
