@@ -14,6 +14,9 @@ export const metadata: Metadata = {
   title: "BA II Plus Calculator Online for CFA® & FRM®: TVM, NPV, IRR",
   description: DESCRIPTION,
   alternates: { canonical: "/financial-calculator" },
+  // Its own link preview (LinkedIn, WhatsApp, Reddit), not the home page's; the picture is opengraph-image.png beside this file.
+  openGraph: { type: "website", url: "/financial-calculator", title: "Free BA II Plus calculator online for CFA® and FRM®", description: DESCRIPTION },
+  twitter: { card: "summary_large_image", title: "Free BA II Plus calculator online for CFA® and FRM®", description: DESCRIPTION },
 };
 
 // Every question here is answered word for word on the page (Google ignores FAQ markup that isn't visible).
