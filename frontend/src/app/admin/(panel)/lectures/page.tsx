@@ -96,6 +96,7 @@ export default async function LecturesPage({ searchParams }: { searchParams: Pro
               services={services.map((x) => ({ id: x.id, code: x.code, name: x.name, prices: x.prices }))}
               today={today}
               open={open}
+              message={notice ? `${notice.text} ${reason}`.trim() : undefined}
             />
           </>
         }
@@ -103,7 +104,7 @@ export default async function LecturesPage({ searchParams }: { searchParams: Pro
       <p className={`mt-4 text-xs ${error || settings.lastSyncError ? "text-red-300" : "text-muted"}`}>
         {error ?? settings.lastSyncError ?? (settings.lastSyncAt ? `Synced ${ago(settings.lastSyncAt)}` : "Not synced yet")} · counting from {settings.goLive}
       </p>
-      {notice && (
+      {notice && !open && (
         <p role="status" className={`mt-4 text-sm ${notice.tone === "warn" ? "text-gold" : "text-ink"}`}>
           {notice.text} {reason}
         </p>

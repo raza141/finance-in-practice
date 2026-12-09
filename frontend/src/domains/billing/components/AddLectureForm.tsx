@@ -29,11 +29,13 @@ export function AddLectureForm({
   services,
   today,
   open,
+  message,
 }: {
   clients: { id: string; name: string }[];
   services: ServiceOption[];
   today: string;
   open: boolean;
+  message?: string;
 }) {
   const [serviceId, setServiceId] = useState("");
   const [kind, setKind] = useState<"one_on_one" | "group">("one_on_one");
@@ -63,6 +65,11 @@ export function AddLectureForm({
           <h3 id={heading} className="text-xl font-normal italic sm:col-span-2">
             Add a past lecture
           </h3>
+          {message && (
+            <p role="alert" className="text-sm text-gold sm:col-span-2">
+              {message}
+            </p>
+          )}
           <label className={`${LABEL} sm:col-span-2`}>
             Student
             <select name="clientId" defaultValue="" className={FIELD}>
