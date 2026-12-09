@@ -29,7 +29,7 @@ const FIGURE_NAME = /^[\w-][\w.-]*\.(png|jpe?g|webp)$/i;
  */
 export class MockExhibits {
   static readonly MAX_ROWS = 40;
-  static readonly MAX_COLUMNS = 8;
+  static readonly MAX_COLUMNS = 10;
   /** Lines on one chart: the first three palette slots stay apart for colour-blind readers. */
   static readonly MAX_LINES = 3;
   static readonly FIGURE_DIR = "/mock-figures";
