@@ -59,7 +59,7 @@ export function StudyTimer({ storageKey, loggedToday, defaultTarget, today, star
   const [pick, setPick] = useState<{ kind: StudyKind | null; topic: string | null }>({ kind: null, topic: null });
   const [focus, setFocus] = useState(false);
   // A small always-on-top window, so the clock stays in sight over a PDF or another app.
-  const pop = usePopOut({ width: 300, height: 260, name: "fip-timer", title: "Study timer · Finance in Practice" });
+  const pop = usePopOut({ width: 300, height: 340, name: "fip-timer", title: "Study timer · Finance in Practice" });
 
   // The session lives on the device: load it after mount, and follow other tabs (Home and Plan both show it).
   useEffect(() => {
