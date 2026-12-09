@@ -10,6 +10,7 @@ const asPosted = (s: Source, kind: Posted["kind"] = "post"): Posted => ({
   sourceId: s.id,
   kind,
   revision: 1,
+  date: s.date,
   clientId: s.clientId,
   currency: s.currency,
   memo: s.memo,
@@ -122,6 +123,9 @@ describe("JournalRules", () => {
       ["post", 2],
     ]);
     expect(after.some((e) => e.source === "lecture" && e.kind === "post")).toBe(true);
+    // replacing an entry reverses it on its own day, so the month nets out; undoing it for good is dated the day it is noticed
+    expect(after.find((e) => e.source === "payment" && e.kind === "reversal")?.date).toBe("2026-12-05");
+    expect(JournalRules.plan([], [{ ...posted[0], date: "2026-12-06" }], "2026-12-09")[0].date).toBe("2026-12-09");
   });
   it("skips zero-value sources", () => {
     expect(JournalRules.plan([{ ...inv, amountMinor: 0 }], [], "2026-12-10")).toEqual([]);

@@ -109,7 +109,8 @@ export class JournalRules {
           revision: active.revision,
           clientId: active.clientId,
           currency: active.currency,
-          date: today,
+          // Undoing an entry to replace it keeps the original day, so the month nets out; undoing one for good (voided, removed) is dated the day it is noticed.
+          date: source && target.length > 0 ? active.date : today,
           memo: `Reversal: ${active.memo}`.slice(0, 200),
           lines: active.lines.map((l) => ({ account: l.account, debitMinor: l.creditMinor, creditMinor: l.debitMinor })),
         });

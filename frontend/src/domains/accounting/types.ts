@@ -45,6 +45,8 @@ export interface Posted {
   sourceId: string;
   kind: "post" | "reversal";
   revision: number;
+  /** The day the entry was dated (YYYY-MM-DD). */
+  date: string;
   clientId: string | null;
   currency: Currency;
   memo: string;

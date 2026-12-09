@@ -85,7 +85,7 @@ export class JournalRepository {
 
   private async posted(): Promise<Posted[]> {
     const rows = (await this.sql`
-      SELECT e.source, e.source_id, e.kind, e.revision, e.client_id, e.currency, e.memo,
+      SELECT e.source, e.source_id, e.kind, e.revision, e.entry_date::text AS date, e.client_id, e.currency, e.memo,
              json_agg(json_build_object('account', l.account, 'debit', l.debit_minor, 'credit', l.credit_minor)) AS lines
       FROM journal_entries e JOIN journal_lines l ON l.entry_id = e.id
       GROUP BY e.id
@@ -94,6 +94,7 @@ export class JournalRepository {
       source_id: string;
       kind: Posted["kind"];
       revision: number;
+      date: string;
       client_id: string | null;
       currency: Currency;
       memo: string;
@@ -104,6 +105,7 @@ export class JournalRepository {
       sourceId: r.source_id,
       kind: r.kind,
       revision: Number(r.revision),
+      date: r.date,
       clientId: r.client_id,
       currency: r.currency,
       memo: r.memo,
