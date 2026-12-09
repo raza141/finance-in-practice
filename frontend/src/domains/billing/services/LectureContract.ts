@@ -4,6 +4,8 @@ export interface ManualLectureInput {
   newName: string;
   newEmail: string;
   newPhone: string;
+  /** The catalogue service (its code), or empty. */
+  serviceId: string;
   startsAt: Date;
   minutes: number;
   kind: "one_on_one" | "group";
@@ -51,9 +53,11 @@ export class LectureContract {
     if (rate !== null && (!/^\d+(\.\d{1,2})?$/.test(rateRaw) || rate <= 0 || rate > 100_000))
       return { ok: false, error: "Enter the rate per hour as a number." };
     if (kind === "group" && rate === null) return { ok: false, error: "A group lecture needs its own rate per hour for this student." };
+    const serviceId = text("serviceId");
+    if (serviceId && !LectureContract.UUID.test(serviceId)) return { ok: false, error: "Pick the service again." };
     const course = text("course");
     const note = text("note");
     if (course.length > 120 || note.length > 200) return { ok: false, error: "Keep the course under 120 and the note under 200 characters." };
-    return { ok: true, value: { clientId, newName, newEmail, newPhone, startsAt, minutes, kind, course, rate, note } };
+    return { ok: true, value: { clientId, newName, newEmail, newPhone, serviceId, startsAt, minutes, kind, course, rate, note } };
   }
 }

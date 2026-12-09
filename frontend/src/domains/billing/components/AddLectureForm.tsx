@@ -1,0 +1,142 @@
+"use client";
+
+import { useState } from "react";
+
+import { CatalogueContract } from "@/domains/catalogue/services/CatalogueContract";
+import type { ServicePrice } from "@/domains/catalogue/types";
+import { FIELD } from "@/domains/admin/components/FormField";
+import { PendingButton } from "@/domains/admin/components/PendingButton";
+import { InvoiceMath } from "@/domains/invoices/services/InvoiceMath";
+
+import { addLecture } from "../actions/lectures";
+
+export interface ServiceOption {
+  id: string;
+  code: string;
+  name: string;
+  prices: ServicePrice[];
+}
+
+const LABEL = "text-xs text-muted";
+
+/**
+ * Add a past lecture, the way an invoice line starts: pick the service code (its name and price come with it), then the day, time and hours,
+ * then one-on-one or group; a group asks for its own price per hour.
+ */
+export function AddLectureForm({
+  clients,
+  services,
+  today,
+  open,
+}: {
+  clients: { id: string; name: string }[];
+  services: ServiceOption[];
+  today: string;
+  open: boolean;
+}) {
+  const [serviceId, setServiceId] = useState("");
+  const [kind, setKind] = useState<"one_on_one" | "group">("one_on_one");
+  const [date, setDate] = useState(today);
+  const service = services.find((s) => s.id === serviceId);
+  const price = service ? CatalogueContract.priceOn(service.prices, "hour", "AED", date) : null;
+  const group = kind === "group";
+
+  return (
+    <details id="add" open={open} className="mt-8 rounded-lg border border-line p-5">
+      <summary className="cursor-pointer text-lg">Add a past lecture</summary>
+      <form action={addLecture} className="mt-4 grid gap-4 sm:grid-cols-2">
+        <label className={`${LABEL} sm:col-span-2`}>
+          Student
+          <select name="clientId" defaultValue="" className={FIELD}>
+            <option value="">Not on the list: add below</option>
+            {clients.map((c) => (
+              <option key={c.id} value={c.id}>
+                {c.name}
+              </option>
+            ))}
+          </select>
+        </label>
+        <details className="sm:col-span-2">
+          <summary className="cursor-pointer text-sm text-muted">New student</summary>
+          <div className="mt-3 grid gap-4 sm:grid-cols-3">
+            <label className={LABEL}>
+              Name
+              <input name="newName" maxLength={120} className={FIELD} />
+            </label>
+            <label className={LABEL}>
+              Email
+              <input name="newEmail" type="email" maxLength={160} className={FIELD} />
+            </label>
+            <label className={LABEL}>
+              Phone
+              <input name="newPhone" type="tel" maxLength={40} className={FIELD} />
+            </label>
+          </div>
+        </details>
+
+        <label className={`${LABEL} sm:col-span-2`}>
+          Service code
+          <select name="serviceId" value={serviceId} onChange={(e) => setServiceId(e.target.value)} className={FIELD}>
+            <option value="">No service</option>
+            {services.map((s) => (
+              <option key={s.id} value={s.id}>
+                {s.code} · {s.name}
+              </option>
+            ))}
+          </select>
+        </label>
+        {service && (
+          <p className="text-sm text-ink sm:col-span-2">
+            {service.code} · {service.name}
+            {price ? ` · ${InvoiceMath.money(price.rateMinor, price.currency)} per hour` : ""}
+          </p>
+        )}
+
+        <label className={LABEL}>
+          Date
+          <input name="date" type="date" max={today} value={date} onChange={(e) => setDate(e.target.value)} required className={FIELD} />
+        </label>
+        <label className={LABEL}>
+          Start time
+          <input name="time" type="time" defaultValue="17:00" required className={FIELD} />
+        </label>
+        <label className={LABEL}>
+          Hours
+          <input name="hours" inputMode="decimal" defaultValue="1" required className={FIELD} />
+        </label>
+        <label className={LABEL}>
+          Kind
+          <select name="kind" value={kind} onChange={(e) => setKind(e.target.value as typeof kind)} className={FIELD}>
+            <option value="one_on_one">One-on-one session</option>
+            <option value="group">Group session</option>
+          </select>
+        </label>
+        <label className={`${LABEL} sm:col-span-2`}>
+          {group ? "Group price per hour" : "Rate per hour"}
+          <input
+            name="rate"
+            inputMode="decimal"
+            required={group}
+            placeholder={!group && price ? InvoiceMath.majorInput(price.rateMinor) : ""}
+            className={`${FIELD} sm:max-w-xs`}
+          />
+        </label>
+        <label className={`${LABEL} sm:col-span-2`}>
+          Note
+          <input name="note" maxLength={200} className={FIELD} />
+        </label>
+        <label className="flex items-center gap-2 text-sm text-muted sm:col-span-2">
+          <input type="checkbox" name="anyway" /> Save anyway if it overlaps another lecture
+        </label>
+        <div>
+          <PendingButton
+            pendingLabel="Saving…"
+            className="inline-flex h-9 items-center rounded-md bg-quant/15 px-3.5 text-sm font-medium text-quant transition-colors hover:bg-quant/25"
+          >
+            Add lecture
+          </PendingButton>
+        </div>
+      </form>
+    </details>
+  );
+}

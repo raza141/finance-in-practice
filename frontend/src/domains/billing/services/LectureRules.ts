@@ -33,10 +33,15 @@ export class LectureRules {
 
   /**
    * Covered (a monthly fee or package pays for it: its hours still count but it is never billed per lecture) or per lecture with a rate:
-   * the client's agreement running on the lecture's own day, else their plan. No rate known: null, shown as "Needs rate". A fixed
+   * the client's agreement running on the lecture's own day, else their plan, Then the catalogue price of the service chosen (one-on-one, per hour). No rate known: null, shown as "Needs rate". A fixed
    * fee or milestone agreement is never a per-hour price, so it does not rate a lecture.
    */
-  static pricing(client: RuleClient, agreements: readonly RuleAgreement[], date: string): { billing: LectureBilling; rate: Rate | null } {
+  static pricing(
+    client: RuleClient,
+    agreements: readonly RuleAgreement[],
+    date: string,
+    catalogue: Rate | null = null,
+  ): { billing: LectureBilling; rate: Rate | null } {
     const running = agreements.filter((a) => a.clientId === client.id && !a.archivedAt && a.startsOn <= date && (a.endsOn === null || a.endsOn >= date));
     if (running.some((a) => a.unit === "month" || a.unit === "package")) return { billing: "covered", rate: null };
     const priced = running.find((a) => (a.unit === "hour" || a.unit === "session") && a.rateMinor > 0);
@@ -45,7 +50,7 @@ export class LectureRules {
     if ((client.planUnit === "hour" || client.planUnit === "session") && client.planFeeMinor && client.planFeeMinor > 0) {
       return { billing: "per_lecture", rate: { minor: client.planFeeMinor, unit: client.planUnit, currency: client.planCurrency } };
     }
-    return { billing: "per_lecture", rate: null };
+    return { billing: "per_lecture", rate: catalogue };
   }
 
   /** Money for a lecture: an hourly rate over its length, or a flat price per session. */

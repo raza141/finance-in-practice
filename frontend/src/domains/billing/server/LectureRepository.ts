@@ -14,6 +14,9 @@ interface Row {
   session_log_id: string | null;
   kind: Lecture["kind"];
   course: string;
+  service_id: string | null;
+  service_code: string | null;
+  service_name: string | null;
   starts_at: Date;
   delivery: Delivery;
   calendar_minutes: number | null;
@@ -36,7 +39,7 @@ interface Row {
 }
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-const COLUMNS = `l.id, l.client_id, c.name AS client_name, l.source, l.booking_uid, l.session_log_id, l.kind, l.course, l.starts_at, l.delivery,
+const COLUMNS = `l.id, l.client_id, c.name AS client_name, l.source, l.booking_uid, l.session_log_id, l.kind, l.course, l.service_id, s.code AS service_code, s.name AS service_name, l.starts_at, l.delivery,
   l.calendar_minutes, l.minutes_override, coalesce(l.minutes_override, l.calendar_minutes, 0) AS minutes, l.billing, l.bill_cancelled, l.rate_minor,
   l.rate_unit, l.currency, l.rate_frozen, l.amount_minor, l.amount_custom, l.state, l.document_id, l.billed_minutes, l.billed_delivery, l.needs_review, l.note`;
 
@@ -71,7 +74,7 @@ export class LectureRepository {
   /** Lectures from `from` (a Dubai date) on, newest first, plus every hand-typed one whatever its date. */
   async since(from: string, filter: { clientId?: string; state?: LectureState } = {}): Promise<Lecture[]> {
     const rows = (await this.sql.query(
-      `SELECT ${COLUMNS} FROM lectures l JOIN clients c ON c.id = l.client_id
+      `SELECT ${COLUMNS} FROM lectures l JOIN clients c ON c.id = l.client_id LEFT JOIN services s ON s.id = l.service_id
        WHERE (l.starts_at >= ($1::date::text || ' 00:00+04')::timestamptz OR l.source = 'manual') AND l.state <> 'void'
          AND ($2::uuid IS NULL OR l.client_id = $2::uuid) AND ($3::text IS NULL OR l.state = $3)
        ORDER BY l.starts_at DESC LIMIT 2000`,
@@ -82,7 +85,10 @@ export class LectureRepository {
 
   async byId(id: string): Promise<Lecture | null> {
     if (!UUID.test(id)) return null;
-    const [row] = (await this.sql.query(`SELECT ${COLUMNS} FROM lectures l JOIN clients c ON c.id = l.client_id WHERE l.id = $1`, [id])) as Row[];
+    const [row] = (await this.sql.query(
+      `SELECT ${COLUMNS} FROM lectures l JOIN clients c ON c.id = l.client_id LEFT JOIN services s ON s.id = l.service_id WHERE l.id = $1`,
+      [id],
+    )) as Row[];
     return row ? LectureRepository.toLecture(row) : null;
   }
 
@@ -90,7 +96,7 @@ export class LectureRepository {
   async byIds(clientId: string, ids: readonly string[]): Promise<Lecture[]> {
     if (!UUID.test(clientId) || ids.length === 0 || ids.some((id) => !UUID.test(id))) return [];
     const rows = (await this.sql.query(
-      `SELECT ${COLUMNS} FROM lectures l JOIN clients c ON c.id = l.client_id WHERE l.client_id = $1 AND l.id = ANY ($2::uuid[])`,
+      `SELECT ${COLUMNS} FROM lectures l JOIN clients c ON c.id = l.client_id LEFT JOIN services s ON s.id = l.service_id WHERE l.client_id = $1 AND l.id = ANY ($2::uuid[])`,
       [clientId, [...ids]],
     )) as Row[];
     return rows.map(LectureRepository.toLecture);
@@ -152,9 +158,9 @@ export class LectureRepository {
   async insert(d: LectureDraft, actor: string): Promise<boolean> {
     const state = d.billing === "covered" ? "covered" : "unbilled";
     const [row] = (await this.sql`
-      INSERT INTO lectures (client_id, source, booking_uid, session_log_id, kind, course, starts_at, delivery, calendar_minutes, minutes_override,
+      INSERT INTO lectures (client_id, source, booking_uid, session_log_id, kind, course, service_id, starts_at, delivery, calendar_minutes, minutes_override,
                             billing, rate_minor, rate_unit, currency, rate_frozen, amount_minor, state, note)
-      VALUES (${d.clientId}, ${d.source}, ${d.bookingUid}, ${d.sessionLogId}, ${d.kind}, ${d.course}, ${d.startsAt.toISOString()}, ${d.delivery},
+      VALUES (${d.clientId}, ${d.source}, ${d.bookingUid}, ${d.sessionLogId}, ${d.kind}, ${d.course}, ${d.serviceId}, ${d.startsAt.toISOString()}, ${d.delivery},
               ${d.calendarMinutes}, ${d.minutesOverride}, ${d.billing}, ${d.rateMinor}, ${d.rateUnit}, ${d.currency},
               ${d.delivery === "delivered" && d.rateMinor !== null}, ${LectureRepository.amountOf(d)}, ${state}, ${d.note})
       ON CONFLICT DO NOTHING
@@ -182,9 +188,10 @@ export class LectureRepository {
       LectureRepository.amountOf(d),
       state,
       d.note,
+      d.serviceId,
     ];
-    const columns = `client_id, source, session_log_id, kind, course, starts_at, delivery, minutes_override, billing, rate_minor, rate_unit, currency, rate_frozen, amount_minor, state, note`;
-    const values = `$1, 'manual', %LOG%, $2, $3, $4, 'delivered', $5, $6, $7, $8, $9, $10, $11, $12, $13`;
+    const columns = `client_id, source, session_log_id, kind, course, starts_at, delivery, minutes_override, billing, rate_minor, rate_unit, currency, rate_frozen, amount_minor, state, note, service_id`;
+    const values = `$1, 'manual', %LOG%, $2, $3, $4, 'delivered', $5, $6, $7, $8, $9, $10, $11, $12, $13, $14`;
     const [row] = (await (d.kind === "one_on_one"
       ? this.sql.query(
           `WITH log AS (INSERT INTO session_log (client_id, on_date, minutes, note) VALUES ($1, ($4::timestamptz AT TIME ZONE 'Asia/Dubai')::date, ${minutes}, $13) RETURNING id)
@@ -306,6 +313,9 @@ export class LectureRepository {
       sessionLogId: r.session_log_id,
       kind: r.kind,
       course: r.course,
+      serviceId: r.service_id,
+      serviceCode: r.service_code,
+      serviceName: r.service_name,
       startsAt: new Date(r.starts_at),
       delivery: r.delivery,
       calendarMinutes: r.calendar_minutes,

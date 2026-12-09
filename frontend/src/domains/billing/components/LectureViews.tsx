@@ -3,7 +3,7 @@ import { PendingButton } from "@/domains/admin/components/PendingButton";
 import { InvoiceContract } from "@/domains/invoices/services/InvoiceContract";
 import { InvoiceMath } from "@/domains/invoices/services/InvoiceMath";
 
-import { addLecture, billCancelled, keepAsBilled, linkLecture, removeLecture, setLectureRate } from "../actions/lectures";
+import { billCancelled, keepAsBilled, linkLecture, removeLecture, setLectureRate } from "../actions/lectures";
 import type { Lecture } from "../types";
 
 const WHEN = new Intl.DateTimeFormat("en-GB", {
@@ -135,104 +135,5 @@ export function LinkPair({ manual, uid, startsAt }: { manual: Lecture; uid: stri
         </PendingButton>
       </form>
     </li>
-  );
-}
-
-/** Add a past lecture: pick the student (their details are already on file), the day, hours and rate: one line, as on the invoice. */
-export function AddLectureForm({
-  clients,
-  courses,
-  today,
-  open,
-}: {
-  clients: { id: string; name: string }[];
-  courses: string[];
-  today: string;
-  open: boolean;
-}) {
-  const label = "text-xs text-muted";
-  return (
-    <details id="add" open={open} className="mt-8 rounded-lg border border-line p-5">
-      <summary className="cursor-pointer text-lg">Add a past lecture</summary>
-      <form action={addLecture} className="mt-4 grid gap-4 sm:grid-cols-2">
-        <label className={`${label} sm:col-span-2`}>
-          Student
-          <select name="clientId" defaultValue="" className={FIELD}>
-            <option value="">Not on the list: add below</option>
-            {clients.map((c) => (
-              <option key={c.id} value={c.id}>
-                {c.name}
-              </option>
-            ))}
-          </select>
-        </label>
-        <details className="sm:col-span-2">
-          <summary className="cursor-pointer text-sm text-muted">New student</summary>
-          <div className="mt-3 grid gap-4 sm:grid-cols-3">
-            <label className={label}>
-              Name
-              <input name="newName" maxLength={120} className={FIELD} />
-            </label>
-            <label className={label}>
-              Email
-              <input name="newEmail" type="email" maxLength={160} className={FIELD} />
-            </label>
-            <label className={label}>
-              Phone
-              <input name="newPhone" type="tel" maxLength={40} className={FIELD} />
-            </label>
-          </div>
-        </details>
-        <label className={label}>
-          Kind
-          <select name="kind" defaultValue="one_on_one" className={FIELD}>
-            <option value="one_on_one">One-on-one session</option>
-            <option value="group">Group session</option>
-          </select>
-        </label>
-        <label className={label}>
-          Course
-          <select name="course" defaultValue="" className={FIELD}>
-            <option value="">No course</option>
-            {courses.map((c) => (
-              <option key={c} value={c}>
-                {c}
-              </option>
-            ))}
-          </select>
-        </label>
-        <label className={label}>
-          Date
-          <input name="date" type="date" max={today} defaultValue={today} required className={FIELD} />
-        </label>
-        <label className={label}>
-          Start time
-          <input name="time" type="time" defaultValue="17:00" required className={FIELD} />
-        </label>
-        <label className={label}>
-          Hours
-          <input name="hours" inputMode="decimal" defaultValue="1" required className={FIELD} />
-        </label>
-        <label className={label}>
-          Rate per hour (required for a group)
-          <input name="rate" inputMode="decimal" className={FIELD} />
-        </label>
-        <label className={label}>
-          Note
-          <input name="note" maxLength={200} className={FIELD} />
-        </label>
-        <label className="flex items-center gap-2 text-sm text-muted sm:col-span-2">
-          <input type="checkbox" name="anyway" /> Save anyway if it overlaps another lecture
-        </label>
-        <div>
-          <PendingButton
-            pendingLabel="Saving…"
-            className="inline-flex h-9 items-center rounded-md bg-quant/15 px-3.5 text-sm font-medium text-quant transition-colors hover:bg-quant/25"
-          >
-            Add lecture
-          </PendingButton>
-        </div>
-      </form>
-    </details>
   );
 }

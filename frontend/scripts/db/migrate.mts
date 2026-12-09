@@ -1868,6 +1868,11 @@ const MIGRATIONS: Migration[] = [
       `CREATE SEQUENCE proforma_number_seq`,
     ],
   },
+  {
+    // A lecture can name the catalogue service it is for (its code and name print on the proforma, its price is the fallback rate).
+    id: "086_lecture_service",
+    statements: [`ALTER TABLE lectures ADD COLUMN service_id uuid REFERENCES services (id) ON DELETE SET NULL`],
+  },
 ];
 
 // Explicit fields, not constructor parameter properties: Node runs this file

@@ -6,7 +6,8 @@ import { PendingButton } from "@/domains/admin/components/PendingButton";
 import { AdminAuth } from "@/domains/admin/server/AdminAuth";
 import { syncLectures } from "@/domains/billing/actions/lectures";
 import { createProforma } from "@/domains/billing/actions/proforma";
-import { AddLectureForm, LectureRow, LinkPair, hours } from "@/domains/billing/components/LectureViews";
+import { AddLectureForm } from "@/domains/billing/components/AddLectureForm";
+import { LectureRow, LinkPair, hours } from "@/domains/billing/components/LectureViews";
 import { LectureRepository } from "@/domains/billing/server/LectureRepository";
 import { proformaProblem } from "@/domains/billing/services/ProformaBuilder";
 import { LectureSyncJob } from "@/domains/billing/server/LectureSyncJob";
@@ -14,7 +15,7 @@ import { LectureRules } from "@/domains/billing/services/LectureRules";
 import type { Lecture } from "@/domains/billing/types";
 import { ZonedCalendar } from "@/domains/booking/services/ZonedCalendar";
 import { RAISED_GOLD } from "@/core/components/ui/buttonStyles";
-import { CourseRepository } from "@/domains/courses/server/CourseRepository";
+import { ServiceRepository } from "@/domains/catalogue/server/ServiceRepository";
 import { ClientRepository } from "@/domains/invoices/server/ClientRepository";
 import { InvoiceContract } from "@/domains/invoices/services/InvoiceContract";
 import { InvoiceMath } from "@/domains/invoices/services/InvoiceMath";
@@ -60,12 +61,11 @@ export default async function LecturesPage({ searchParams }: { searchParams: Pro
   const { plan, error } = await LectureSyncJob.run({ apply: stale });
   if (stale) settings = await repo.settings();
 
-  const [all, clients, activeCourses] = await Promise.all([
+  const [all, clients, services] = await Promise.all([
     repo.since(settings.goLive),
     ClientRepository.fromEnv()?.all() ?? [],
-    CourseRepository.fromEnv()?.active() ?? [],
+    ServiceRepository.fromEnv()?.all() ?? [],
   ]);
-  const courses = [...new Set([...activeCourses.map((c) => c.title), ...clients.flatMap((c) => c.courses)])].sort();
   const byId = new Map(all.map((l) => [l.id, l]));
   const reviews = all.filter((l) => l.needsReview);
   const needRate = all.filter((l) => LectureRules.billable({ ...l }) && l.rateMinor === null);
@@ -229,7 +229,12 @@ export default async function LecturesPage({ searchParams }: { searchParams: Pro
         )}
       </section>
 
-      <AddLectureForm clients={clients.map((c) => ({ id: c.id, name: c.name }))} courses={courses} today={today} open={open} />
+      <AddLectureForm
+        clients={clients.map((c) => ({ id: c.id, name: c.name }))}
+        services={services.map((x) => ({ id: x.id, code: x.code, name: x.name, prices: x.prices }))}
+        today={today}
+        open={open}
+      />
     </div>
   );
 }

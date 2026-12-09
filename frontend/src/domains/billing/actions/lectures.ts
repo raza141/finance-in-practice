@@ -4,6 +4,8 @@ import { redirect } from "next/navigation";
 
 import { AdminAuth } from "@/domains/admin/server/AdminAuth";
 import { ZonedCalendar } from "@/domains/booking/services/ZonedCalendar";
+import { ServiceRepository } from "@/domains/catalogue/server/ServiceRepository";
+import { CatalogueContract } from "@/domains/catalogue/services/CatalogueContract";
 import { AgreementRepository } from "@/domains/invoices/server/AgreementRepository";
 import { ClientRepository } from "@/domains/invoices/server/ClientRepository";
 import { InvoiceContract } from "@/domains/invoices/services/InvoiceContract";
@@ -75,7 +77,16 @@ export async function addLecture(formData: FormData): Promise<void> {
     );
   }
 
-  const priced = LectureRules.pricing(client, await agreements.forClient(client.id), LectureRules.dayOf(input.startsAt));
+  const service = input.serviceId ? await ServiceRepository.fromEnv()?.byId(input.serviceId) : null;
+  if (input.serviceId && !service) back("add-refused", "That service can't be found.", "#add");
+  const day = LectureRules.dayOf(input.startsAt);
+  const price = service ? CatalogueContract.priceOn(service.prices, "hour", client.planCurrency, day) : null;
+  const priced = LectureRules.pricing(
+    client,
+    await agreements.forClient(client.id),
+    day,
+    price ? { minor: price.rateMinor, unit: "hour", currency: price.currency } : null,
+  );
   const typed = input.rate !== null ? { minor: Math.round(input.rate * 100), unit: "hour" as const, currency: client.planCurrency } : null;
   const rate = typed ?? (input.kind === "group" ? null : priced.rate);
   const draft: LectureDraft = {
@@ -84,7 +95,8 @@ export async function addLecture(formData: FormData): Promise<void> {
     bookingUid: null,
     sessionLogId: null,
     kind: input.kind,
-    course: input.course,
+    course: service?.name ?? "",
+    serviceId: service?.id ?? null,
     startsAt: input.startsAt,
     delivery: "delivered",
     calendarMinutes: null,

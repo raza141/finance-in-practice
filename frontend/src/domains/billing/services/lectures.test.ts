@@ -22,6 +22,13 @@ describe("LectureRules.pricing", () => {
     expect(LectureRules.pricing(CLIENT, list, "2026-12-10").rate?.minor).toBe(12000);
     expect(LectureRules.pricing(CLIENT, list, "2026-12-20").rate?.minor).toBe(15000);
   });
+  it("uses the catalogue price only after the agreement and the client's own plan", () => {
+    const cat = { minor: 20000, unit: "hour" as const, currency: "AED" as const };
+    expect(LectureRules.pricing(CLIENT, [], "2026-12-10", cat).rate?.minor).toBe(20000);
+    expect(LectureRules.pricing(CLIENT, [agreement({})], "2026-12-10", cat).rate?.minor).toBe(15000);
+    expect(LectureRules.pricing({ ...CLIENT, planUnit: "hour", planFeeMinor: 9000 }, [], "2026-12-10", cat).rate?.minor).toBe(9000);
+    expect(LectureRules.pricing({ ...CLIENT, planUnit: "month" }, [], "2026-12-10", cat).billing).toBe("covered");
+  });
   it("covers a monthly-fee or package student even without an hours cap", () => {
     expect(LectureRules.pricing(CLIENT, [agreement({ unit: "month" })], "2026-12-10").billing).toBe("covered");
     expect(LectureRules.pricing(CLIENT, [agreement({ unit: "package" })], "2026-12-10").billing).toBe("covered");
@@ -243,7 +250,7 @@ describe("ProformaBuilder", () => {
       lec({ delivery: "cancelled", billCancelled: true, amountMinor: 5000 }),
     ]);
     if (typeof r === "string") throw new Error(r);
-    expect(r.items.map((i) => i.description)).toEqual(["CFA L1 tutoring", "Group class: CFA L1", "Cancelled lecture"]);
+    expect(r.items.map((i) => i.description)).toEqual(["CFA L1", "CFA L1 (group session)", "Cancelled lecture"]);
     expect(r.items[2].unit).toBe("fee");
   });
   it("refuses a lecture that is billed, has no rate, is a free cancellation, or mixes currencies", () => {

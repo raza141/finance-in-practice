@@ -41,7 +41,7 @@ export class ProformaBuilder {
         });
         continue;
       }
-      const key = `${l.course}|${l.kind}|${l.rateUnit}|${l.rateMinor}`;
+      const key = `${l.serviceId ?? l.course}|${l.kind}|${l.rateUnit}|${l.rateMinor}`;
       groups.set(key, [...(groups.get(key) ?? []), l]);
     }
     const lines: InvoiceItem[] = [];
@@ -51,7 +51,8 @@ export class ProformaBuilder {
       const dates = list.map((l) => DAY.format(l.startsAt));
       const quantity = hourly ? Math.round((list.reduce((sum, l) => sum + l.minutes, 0) / 60) * 100) / 100 : list.length;
       lines.push({
-        description: first.kind === "group" ? `Group class${first.course ? `: ${first.course}` : ""}` : first.course ? `${first.course} tutoring` : "Tutoring",
+        description: ProformaBuilder.describe(first),
+        ...(first.serviceId && first.serviceCode ? { serviceId: first.serviceId, code: first.serviceCode, pricingSource: "manual" as const } : {}),
         detail: dates.length <= 12 ? dates.join(", ") : `${dates.length} lectures`,
         period: `${LectureRules.dayOf(list[0].startsAt)}/${LectureRules.dayOf(list[list.length - 1].startsAt)}`.replace(/^(.{10})\/\1$/, "$1"),
         unit: hourly ? "hour" : "session",
@@ -62,6 +63,13 @@ export class ProformaBuilder {
       });
     }
     return { items: [...lines, ...items], currency };
+  }
+
+  /** The service's own name (with "group" when it is a group session); without one, the course or plain "Tutoring". */
+  private static describe(l: Lecture): string {
+    const name = l.serviceName ?? (l.course || null);
+    if (l.kind === "group") return name ? `${name} (group session)` : "Group session";
+    return name ?? "Tutoring";
   }
 
   static total(items: readonly InvoiceItem[]): number {
