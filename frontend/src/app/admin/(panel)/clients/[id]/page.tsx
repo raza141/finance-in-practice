@@ -1,3 +1,4 @@
+import { StatementRepository } from "@/domains/accounting/server/StatementRepository";
 import { JournalRepository } from "@/domains/accounting/server/JournalRepository";
 import { ReceivePaymentForm } from "@/domains/billing/components/ReceivePaymentForm";
 import type { Metadata } from "next";
@@ -102,7 +103,7 @@ const NOTICES: Record<string, { text: string; tone: "ok" | "warn" }> = {
   },
 };
 
-const LEDGER_KIND = { invoice: "Invoice", receipt: "Receipt", credit_note: "Credit note", payment: "Payment for" } as const;
+const LEDGER_KIND = { lecture: "Lecture", invoice: "Invoice", receipt: "Receipt", credit_note: "Credit note", payment: "Payment for" } as const;
 
 /** Edit a saved client; see their account (running balance), statements and every document. */
 export default async function ClientPage({ params, searchParams }: PageProps<"/admin/clients/[id]">) {
@@ -117,7 +118,7 @@ export default async function ClientPage({ params, searchParams }: PageProps<"/a
     await Promise.all([
       invoiceRepo?.list({ clientId: client.id }) ?? [],
       CourseRepository.fromEnv()?.all() ?? [],
-      invoiceRepo?.ledger(client.id) ?? [],
+      StatementRepository.entries(client.id),
       AgreementRepository.fromEnv()?.forClient(client.id) ?? [],
       ServiceRepository.fromEnv()?.all() ?? [],
       StudyPlanRepository.fromEnv()?.forClient(client.id) ?? [],
@@ -623,10 +624,14 @@ export default async function ClientPage({ params, searchParams }: PageProps<"/a
       <section id="account" className="scroll-mt-16">
         <div className="mt-12 mb-4 flex flex-wrap items-end justify-between gap-4">
           <h2 className="text-lg">Account</h2>
-          <form action={`/admin/statement/${client.id}`} target="_blank" className="flex items-end gap-2">
+          <form action={`/admin/statement/${client.id}`} target="_blank" className="flex flex-wrap items-end gap-2">
             <label className="text-xs text-muted">
-              Statement for
-              <input name="month" type="month" required defaultValue={today.slice(0, 7)} className={`${FIELD} mt-1 py-1.5`} />
+              From
+              <input name="from" type="date" max={today} className={`${FIELD} mt-1 py-1.5`} />
+            </label>
+            <label className="text-xs text-muted">
+              To
+              <input name="to" type="date" max={today} defaultValue={today} className={`${FIELD} mt-1 py-1.5`} />
             </label>
             <button type="submit" className="h-9 rounded-btn border border-line px-3 text-sm text-muted hover:text-ink">
               Statement PDF ↓
@@ -652,13 +657,16 @@ export default async function ClientPage({ params, searchParams }: PageProps<"/a
                   <tr key={index} className="border-b border-line/60">
                     <td className="py-2 pr-4 text-muted">{InvoiceEmails.day(row.date)}</td>
                     <td className="py-2 pr-4">
-                      {LEDGER_KIND[row.kind]}{" "}
-                      <Link
-                        href={`/admin/invoices/${row.documentId}`}
-                        className="font-mono text-quant underline decoration-ink/30 underline-offset-4 hover:decoration-current"
-                      >
-                        {row.number}
-                      </Link>
+                      {row.description ?? LEDGER_KIND[row.kind]}
+                      {row.hours !== undefined && <span className="text-muted"> · {row.hours} h</span>}{" "}
+                      {row.kind !== "lecture" && row.number && (
+                        <Link
+                          href={`/admin/invoices/${row.documentId}`}
+                          className="font-mono text-quant underline decoration-ink/30 underline-offset-4 hover:decoration-current"
+                        >
+                          {row.number}
+                        </Link>
+                      )}
                     </td>
                     <td className="py-2 pr-4 text-right font-mono tabular-nums">{row.debitMinor ? InvoiceMath.money(row.debitMinor, row.currency) : ""}</td>
                     <td className="py-2 pr-4 text-right font-mono text-emerald-300 tabular-nums">

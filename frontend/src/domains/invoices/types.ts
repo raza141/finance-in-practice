@@ -308,12 +308,18 @@ export interface InvoiceDashboard {
 export interface LedgerEntry {
   /** YYYY-MM-DD. */
   date: string;
-  kind: "invoice" | "receipt" | "credit_note" | "payment";
+  kind: "lecture" | "invoice" | "receipt" | "credit_note" | "payment";
+  /** The document to open (the lecture's own id for a lecture, which has none). */
   documentId: string;
   number: string | null;
   currency: Currency;
   debitMinor: number;
   creditMinor: number;
+  /** What the line says on a statement. */
+  description?: string;
+  /** A lecture's hours and its rate per hour (per person times people for a group). */
+  hours?: number;
+  rateMinor?: number;
 }
 
 /** An issued document as its client sees it in the student portal: no notes, events or proofs. */

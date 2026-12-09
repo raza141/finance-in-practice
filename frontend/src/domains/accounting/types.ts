@@ -18,6 +18,12 @@ export interface Source {
   revenueAccount?: Account;
   /** For a payment: how the money arrived. Cash goes to Cash in hand, anything else to the bank. */
   method?: "bank" | "cash" | "card";
+  /** What a statement shows for it: the document or receipt number, where to open it, a description, and a lecture's hours and rate per hour (per person times people). */
+  ref?: string | null;
+  documentId?: string;
+  description?: string;
+  hours?: number;
+  rateMinor?: number;
 }
 
 export interface Line {

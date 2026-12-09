@@ -1,3 +1,4 @@
+import { StatementRepository } from "@/domains/accounting/server/StatementRepository";
 import { Megaphone } from "lucide-react";
 import { Suspense } from "react";
 
@@ -160,7 +161,7 @@ async function portalData(student: Student) {
     safely("classrooms", async () => (await classrooms?.forClient(student.id, student.courses)) ?? []),
     safely("private classrooms", async () => (await classrooms?.privateFor(student.id)) ?? []),
     // Billing reads only this student's own client id, from their session.
-    safely("account", async () => (invoices ? invoices.ledger(student.id) : null)),
+    safely("account", async () => (invoices ? StatementRepository.entries(student.id) : null)),
     safely("documents", async () => (invoices ? invoices.forClient(student.id) : null)),
     safely("plan", async () => (await ClientRepository.fromEnv()?.byId(student.id)) ?? null),
     safely("agreements", async () => (await AgreementRepository.fromEnv()?.forClient(student.id)) ?? []),

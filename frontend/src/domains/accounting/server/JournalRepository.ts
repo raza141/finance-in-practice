@@ -24,43 +24,64 @@ export class JournalRepository {
     return sql ? new JournalRepository(sql) : null;
   }
 
-  /** What belongs in the books today. The same rules the client ledger uses: issued invoices and quick receipts, sent credit notes, every payment. */
-  private async sources(): Promise<Source[]> {
+  /** What belongs in the books today: lectures taught, issued invoices and quick receipts (their non-lecture part), sent credit notes, every payment. One student, or all. */
+  async sources(clientId: string | null = null): Promise<Source[]> {
     const docs = (await this.sql`
       SELECT id, client_id, currency, issue_date::text AS on_date, number, doc_type,
         -- the lecture lines of an invoice were booked the day they were taught; only the rest is booked here
         GREATEST(total_minor - COALESCE((SELECT SUM(l.amount_minor) FROM lectures l WHERE l.document_id = invoices.id AND l.state = 'invoiced'), 0), 0) AS amount
       FROM invoices
-      WHERE (status IN ('sent', 'paid') AND (doc_type = 'invoice' OR (doc_type = 'receipt' AND related_id IS NULL
+      WHERE (${clientId}::uuid IS NULL OR client_id = ${clientId}::uuid)
+        AND ((status IN ('sent', 'paid') AND (doc_type = 'invoice' OR (doc_type = 'receipt' AND related_id IS NULL
+               -- a receipt for money received on account is just a receipt: its payment is the source, not a sale
                AND NOT EXISTS (SELECT 1 FROM invoice_payments op WHERE op.id = invoices.payment_id AND op.invoice_id IS NULL))))
-         OR (doc_type = 'credit_note' AND status = 'sent')
-      -- a receipt for money received on account is just a receipt: its payment is the source, not a sale
+         OR (doc_type = 'credit_note' AND status = 'sent'))
     `) as (SourceRow & { doc_type: string })[];
     const payments = (await this.sql`
       SELECT p.id, COALESCE(i.client_id, p.client_id) AS client_id, COALESCE(i.currency, p.currency) AS currency, p.paid_on::text AS on_date, p.amount_minor AS amount,
-        COALESCE(i.number, (SELECT r.number FROM invoices r WHERE r.payment_id = p.id AND r.status <> 'void' LIMIT 1)) AS number, p.method
+        COALESCE(i.number, r.number) AS number, COALESCE(i.id, r.id) AS document_id, (i.id IS NULL) AS on_account, p.method
       FROM invoice_payments p LEFT JOIN invoices i ON i.id = p.invoice_id
-    `) as (SourceRow & { method: "bank" | "cash" | "card" })[];
+      LEFT JOIN LATERAL (SELECT id, number FROM invoices WHERE payment_id = p.id AND status <> 'void' LIMIT 1) r ON true
+      WHERE ${clientId}::uuid IS NULL OR COALESCE(i.client_id, p.client_id) = ${clientId}::uuid
+    `) as (SourceRow & { method: "bank" | "cash" | "card"; document_id: string | null; on_account: boolean })[];
     const settings = (await this.sql`SELECT go_live::text AS go_live FROM billing_settings LIMIT 1`) as { go_live: string }[];
     const lectures = (await this.sql`
       SELECT l.id, l.client_id, l.currency, (l.starts_at AT TIME ZONE 'Asia/Dubai')::date::text AS on_date, l.amount_minor AS amount,
-        COALESCE(s.name, NULLIF(l.course, ''), 'Tutoring') AS label, l.delivery
+        COALESCE(s.name, NULLIF(l.course, ''), 'Tutoring') AS label, l.delivery, l.kind, l.party_size, l.rate_unit, l.rate_minor,
+        COALESCE(l.minutes_override, l.calendar_minutes, 0) AS minutes
       FROM lectures l LEFT JOIN services s ON s.id = l.service_id
-      WHERE l.billing = 'per_lecture' AND l.state IN ('unbilled', 'on_proforma', 'invoiced') AND l.amount_minor > 0 AND l.currency IS NOT NULL
+      WHERE (${clientId}::uuid IS NULL OR l.client_id = ${clientId}::uuid)
+        AND l.billing = 'per_lecture' AND l.state IN ('unbilled', 'on_proforma', 'invoiced') AND l.amount_minor > 0 AND l.currency IS NOT NULL
         AND (l.delivery = 'delivered' OR (l.delivery IN ('cancelled', 'no_show') AND l.bill_cancelled))
         AND (l.source = 'manual' OR l.starts_at >= (${settings[0]?.go_live ?? "1970-01-01"}::text || ' 00:00+04')::timestamptz)
-    `) as (SourceRow & { label: string; delivery: string })[];
+    `) as (SourceRow & {
+      label: string;
+      delivery: string;
+      kind: string;
+      party_size: number;
+      rate_unit: string | null;
+      rate_minor: number | null;
+      minutes: number;
+    })[];
     return [
-      ...lectures.map((l): Source => ({
-        kind: "lecture",
-        id: l.id,
-        clientId: l.client_id,
-        currency: l.currency,
-        date: l.on_date,
-        amountMinor: Number(l.amount),
-        memo: `${l.delivery === "delivered" ? "Lecture" : "Cancelled lecture"} ${l.on_date} · ${l.label}`.slice(0, 200),
-        ...(l.delivery === "delivered" ? {} : { revenueAccount: ACCOUNT.CANCELLATION_FEES }),
-      })),
+      ...lectures.map((l): Source => {
+        const delivered = l.delivery === "delivered";
+        const party = Number(l.party_size);
+        const hourly = l.rate_unit === "hour" && l.rate_minor !== null;
+        const group = l.kind === "group" ? (party > 1 ? ` (group: ${party} students)` : " (group)") : "";
+        return {
+          kind: "lecture",
+          id: l.id,
+          clientId: l.client_id,
+          currency: l.currency,
+          date: l.on_date,
+          amountMinor: Number(l.amount),
+          memo: `${delivered ? "Lecture" : "Cancelled lecture"} ${l.on_date} · ${l.label}`.slice(0, 200),
+          description: `${delivered ? "" : l.delivery === "no_show" ? "Missed lecture: " : "Cancelled lecture: "}${l.label}${group}`,
+          ...(hourly ? { hours: Math.round((Number(l.minutes) / 60) * 100) / 100, rateMinor: Number(l.rate_minor) * party } : {}),
+          ...(delivered ? {} : { revenueAccount: ACCOUNT.CANCELLATION_FEES }),
+        };
+      }),
       ...docs.map((d): Source => ({
         kind: d.doc_type === "credit_note" ? "credit_note" : "invoice",
         id: d.id,
@@ -69,6 +90,9 @@ export class JournalRepository {
         date: d.on_date,
         amountMinor: Number(d.amount),
         memo: `${d.doc_type === "credit_note" ? "Credit note" : d.doc_type === "receipt" ? "Receipt" : "Invoice"} ${d.number ?? ""}`.trim(),
+        ref: d.number,
+        documentId: d.id,
+        description: d.doc_type === "credit_note" ? "Credit note" : d.doc_type === "receipt" ? "Receipt (paid on the spot)" : "Invoice",
       })),
       ...payments.map((p): Source => ({
         kind: "payment",
@@ -79,6 +103,9 @@ export class JournalRepository {
         amountMinor: Number(p.amount),
         memo: `Payment ${p.number ?? ""}`.trim(),
         method: p.method,
+        ref: p.number,
+        ...(p.document_id ? { documentId: p.document_id } : {}),
+        description: p.on_account ? `Payment received (${p.method === "cash" ? "cash" : "bank transfer"})` : `Payment for invoice ${p.number ?? ""}`.trim(),
       })),
     ];
   }

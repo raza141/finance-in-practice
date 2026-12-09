@@ -7,6 +7,7 @@ import type { Client } from "../types";
 import { DocumentFrame, FromBlock, LABEL, ROW_LABEL } from "./DocumentParts";
 
 const KIND: Record<StatementSection["rows"][number]["kind"], string> = {
+  lecture: "Lecture",
   invoice: "Invoice",
   receipt: "Receipt (paid on the spot)",
   credit_note: "Credit note",
@@ -14,11 +15,26 @@ const KIND: Record<StatementSection["rows"][number]["kind"], string> = {
 };
 const TH = "px-3 py-3 text-xs font-semibold text-slate-900 ";
 
-/** A client's account for one month: opening balance, charges and credits, closing balance; per currency. */
-export function StatementDocument({ client, month, sections, settings }: { client: Client; month: string; sections: StatementSection[]; settings: BillingSettings }) {
-  const monthName = new Intl.DateTimeFormat("en-GB", { month: "long", year: "numeric", timeZone: "UTC" }).format(new Date(`${month}-01T00:00:00Z`));
+const SHORT = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
+const day = (iso: string) => SHORT.format(new Date(`${iso}T00:00:00Z`));
+
+/** A client's account for a stretch of days: balance brought forward, each lecture, payment and credit, balance due; per currency. */
+export function StatementDocument({
+  client,
+  from,
+  to,
+  sections,
+  settings,
+}: {
+  client: Client;
+  from: string | null;
+  to: string | null;
+  sections: StatementSection[];
+  settings: BillingSettings;
+}) {
+  const period = from && to ? `${day(from)} to ${day(to)}` : from ? `From ${day(from)}` : to ? `Up to ${day(to)}` : "All activity";
   return (
-    <DocumentFrame title="Statement" number={monthName} settings={settings}>
+    <DocumentFrame title="Statement" number={period} settings={settings}>
       <section className="grid gap-8 text-sm leading-relaxed sm:grid-cols-2 print:grid-cols-2">
         <FromBlock settings={settings} trn={settings.vat.registered ? settings.vat.trn : ""} />
         <div>
@@ -32,7 +48,7 @@ export function StatementDocument({ client, month, sections, settings }: { clien
         </div>
       </section>
 
-      {sections.length === 0 && <p className="mt-10 text-sm text-slate-500">No activity and no balance in {monthName}.</p>}
+      {sections.length === 0 && <p className="mt-10 text-sm text-slate-500">No activity and no balance for this period.</p>}
       {sections.map((section) => {
         const money = (minor: number) => InvoiceMath.money(minor, section.currency);
         return (
@@ -41,16 +57,18 @@ export function StatementDocument({ client, month, sections, settings }: { clien
               <thead>
                 <tr className="border-b border-slate-200 text-left">
                   <th className={TH}>Date</th>
-                  <th className={TH}>Item</th>
+                  <th className={TH}>Description</th>
+                  <th className={`${TH} text-right`}>Hours</th>
+                  <th className={`${TH} text-right`}>Rate</th>
                   <th className={`${TH} text-right`}>Charges</th>
-                  <th className={`${TH} text-right`}>Credits</th>
+                  <th className={`${TH} text-right`}>Payments</th>
                   <th className={`${TH} text-right`}>Balance</th>
                 </tr>
               </thead>
               <tbody>
                 <tr className="border-b border-slate-200">
-                  <td className="px-3 py-3 text-slate-500" colSpan={4}>
-                    Opening balance ({section.currency})
+                  <td className="px-3 py-3 text-slate-500" colSpan={6}>
+                    Balance brought forward ({section.currency})
                   </td>
                   <td className="px-3 py-3 text-right font-semibold whitespace-nowrap tabular-nums">{money(section.openingMinor)}</td>
                 </tr>
@@ -58,10 +76,15 @@ export function StatementDocument({ client, month, sections, settings }: { clien
                   <tr key={index} className="border-b border-slate-200">
                     <td className="px-3 py-3 whitespace-nowrap text-slate-500">{InvoiceEmails.day(row.date)}</td>
                     <td className="px-3 py-3">
-                      {KIND[row.kind]} <span className="font-mono whitespace-nowrap text-slate-500">{row.number}</span>
+                      {row.description ?? KIND[row.kind]}{" "}
+                      {row.kind !== "lecture" && row.number && <span className="font-mono whitespace-nowrap text-slate-500">{row.number}</span>}
                     </td>
+                    <td className="px-3 py-3 text-right whitespace-nowrap tabular-nums">{row.hours !== undefined ? row.hours : ""}</td>
+                    <td className="px-3 py-3 text-right whitespace-nowrap tabular-nums">{row.rateMinor !== undefined ? money(row.rateMinor) : ""}</td>
                     <td className="px-3 py-3 text-right whitespace-nowrap tabular-nums">{row.debitMinor ? money(row.debitMinor) : ""}</td>
-                    <td className="px-3 py-3 text-right whitespace-nowrap text-emerald-700 tabular-nums">{row.creditMinor ? `−${money(row.creditMinor)}` : ""}</td>
+                    <td className="px-3 py-3 text-right whitespace-nowrap text-emerald-700 tabular-nums">
+                      {row.creditMinor ? `−${money(row.creditMinor)}` : ""}
+                    </td>
                     <td className="px-3 py-3 text-right whitespace-nowrap tabular-nums">{money(row.balanceMinor)}</td>
                   </tr>
                 ))}

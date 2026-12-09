@@ -24,7 +24,6 @@ import type {
   InvoicePayment,
   InvoiceStatus,
   InvoiceSummary,
-  LedgerEntry,
   PaymentTerms,
   QuoteAcceptance,
   QuoteAcceptanceInput,
@@ -621,39 +620,6 @@ export class InvoiceRepository {
        ORDER BY d.client_name`,
     )) as InvoiceRow[];
     return rows.map(InvoiceRepository.toInvoice);
-  }
-
-  /**
-   * A saved client's account, oldest first: invoices and Quick Receipts are
-   * charges (debit); payments and credit notes reduce what is owed (credit).
-   * Payment receipts mirror payments, so they are not listed twice.
-   */
-  async ledger(clientId: string): Promise<LedgerEntry[]> {
-    if (!UUID.test(clientId)) return [];
-    const rows = (await this.sql`
-      SELECT * FROM (
-        SELECT d.issue_date::text AS on_date, d.created_at AS at, d.doc_type AS kind, d.id, d.number, d.currency, d.total_minor AS debit, 0 AS credit
-        FROM invoices d
-        WHERE d.client_id = ${clientId} AND d.status IN ('sent', 'paid')
-          AND (d.doc_type = 'invoice' OR (d.doc_type = 'receipt' AND d.related_id IS NULL))
-        UNION ALL
-        SELECT d.issue_date::text, d.created_at, 'credit_note', d.id, d.number, d.currency, 0, d.total_minor
-        FROM invoices d WHERE d.client_id = ${clientId} AND d.doc_type = 'credit_note' AND d.status = 'sent'
-        UNION ALL
-        SELECT p.paid_on::text, p.created_at, 'payment', i.id, i.number, i.currency, 0, p.amount_minor
-        FROM invoice_payments p JOIN invoices i ON i.id = p.invoice_id WHERE i.client_id = ${clientId}
-      ) x
-      ORDER BY on_date, at
-    `) as { on_date: string; kind: LedgerEntry["kind"]; id: string; number: string | null; currency: Currency; debit: number; credit: number }[];
-    return rows.map((row) => ({
-      date: row.on_date,
-      kind: row.kind,
-      documentId: row.id,
-      number: row.number,
-      currency: row.currency,
-      debitMinor: Number(row.debit),
-      creditMinor: Number(row.credit),
-    }));
   }
 
   /**
