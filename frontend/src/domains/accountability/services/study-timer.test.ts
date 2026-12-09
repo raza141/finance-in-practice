@@ -63,11 +63,9 @@ describe("planned breaks", () => {
   it("an ordinary pause is not a break", () => {
     expect(C.onBreak(C.pause(C.start(0, 60), M))).toBe(false);
   });
-  it("steps break settings within range, every down to off and back", () => {
-    expect(C.stepBreak(30, -15, C.BREAK_EVERY, true)).toBe(0);
-    expect(C.stepBreak(0, 15, C.BREAK_EVERY, true)).toBe(30);
-    expect(C.stepBreak(0, -15, C.BREAK_EVERY, true)).toBe(0);
-    expect(C.stepBreak(180, 15, C.BREAK_EVERY, true)).toBe(180);
-    expect(C.stepBreak(5, -5, C.BREAK_LEN, false)).toBe(5);
+  it("lists every value of a setting for its dropdown", () => {
+    expect(C.options(C.BREAK_LEN)).toEqual([5, 10, 15, 20, 25, 30]);
+    expect(C.options(C.BREAK_EVERY).at(-1)).toBe(180);
+    expect(C.options(C.GOAL_RANGE)).toHaveLength(32);
   });
 });

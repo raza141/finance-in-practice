@@ -1,6 +1,6 @@
 "use client";
 
-import { Maximize2, Minimize2, Minus, Pause, PictureInPicture2, Play, Plus, Square } from "lucide-react";
+import { Maximize2, Minimize2, Pause, PictureInPicture2, Play, SlidersHorizontal, Square } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 
@@ -43,22 +43,6 @@ export const writeTimer = (key: string, state: TimerState | null) => {
   }
 };
 
-/** A labelled − value + group, as the session goal has. */
-function Stepper({ label, value, less, more, onLess, onMore }: { label: string; value: string; less: string; more: string; onLess: () => void; onMore: () => void }) {
-  return (
-    <div className="flex items-center gap-2 text-sm" role="group" aria-label={label}>
-      <span className="text-muted">{label}</span>
-      <button type="button" onClick={onLess} aria-label={less} className={`${BUTTON} size-9 px-0`}>
-        <Minus aria-hidden strokeWidth={2.25} className="size-5 shrink-0" />
-      </button>
-      <span className="min-w-16 text-center tabular-nums text-ink">{value}</span>
-      <button type="button" onClick={onMore} aria-label={more} className={`${BUTTON} size-9 px-0`}>
-        <Plus aria-hidden strokeWidth={2.25} className="size-5 shrink-0" />
-      </button>
-    </div>
-  );
-}
-
 /**
  * Start, pause and finish a study session against today's goal, then log it with the usual form (so the streak rules
  * stay one place). Plain tabular digits, no flip animation: a timer is glanced at, not watched. Never pauses on its own
@@ -76,6 +60,7 @@ export function StudyTimer({ storageKey, loggedToday, defaultTarget, today, star
   const [focus, setFocus] = useState(false);
   /** Planned breaks (study every…, rest for…), kept on this device like the session. */
   const [brk, setBrk] = useState(C.BREAK_DEFAULT);
+  const [settingsOpen, setSettingsOpen] = useState(false);
   const breakKey = `${storageKey}:breaks`;
   // A small always-on-top window, so the clock stays in sight over a PDF or another app.
   const pop = usePopOut({ width: 300, height: 340, name: "fip-timer", title: "Study timer · Finance in Practice" });
@@ -208,7 +193,8 @@ export function StudyTimer({ storageKey, loggedToday, defaultTarget, today, star
         : "Studying";
   const reading = state?.readingId?.split(".")[2];
   const what = state ? [state.topic, reading && `Reading ${reading}`, state.kind && StudyGoalContract.KIND_LABEL[state.kind]].filter(Boolean).join(" · ") : "";
-  const SELECT = "h-10 min-w-0 rounded-lg border border-line bg-surface-raised px-3 text-sm text-ink";
+  const SELECT = "h-11 min-w-0 rounded-lg border border-line bg-surface-raised px-3 text-sm text-ink";
+  const summary = `Goal ${C.span(target)}${brk.everyMin ? ` · ${C.span(brk.lenMin)} break every ${C.span(brk.everyMin)}` : " · no breaks"}`;
 
   const buttons = (
     <div className="flex flex-wrap gap-2">
@@ -283,36 +269,56 @@ export function StudyTimer({ storageKey, loggedToday, defaultTarget, today, star
         <h2 id="timer-heading" className="text-sm text-muted">
           Study timer · <span className={running ? "text-ink" : ""}>{status}</span>
         </h2>
-        <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
-          <Stepper
-            label="Goal"
-            value={C.span(target)}
-            less="15 minutes less"
-            more="15 minutes more"
-            onLess={() => changeTarget(-C.STEP_MIN)}
-            onMore={() => changeTarget(C.STEP_MIN)}
-          />
-          <Stepper
-            label="Break every"
-            value={brk.everyMin ? C.span(brk.everyMin) : "Off"}
-            less="Break 15 minutes sooner"
-            more="Break 15 minutes later"
-            onLess={() => changeBreak({ ...brk, everyMin: C.stepBreak(brk.everyMin, -C.BREAK_EVERY.step, C.BREAK_EVERY, true) })}
-            onMore={() => changeBreak({ ...brk, everyMin: C.stepBreak(brk.everyMin, C.BREAK_EVERY.step, C.BREAK_EVERY, true) })}
-          />
-          {brk.everyMin > 0 && (
-            <Stepper
-              label="for"
-              value={C.span(brk.lenMin)}
-              less="5 minutes shorter break"
-              more="5 minutes longer break"
-              onLess={() => changeBreak({ ...brk, lenMin: C.stepBreak(brk.lenMin, -C.BREAK_LEN.step, C.BREAK_LEN, false) })}
-              onMore={() => changeBreak({ ...brk, lenMin: C.stepBreak(brk.lenMin, C.BREAK_LEN.step, C.BREAK_LEN, false) })}
-            />
-          )}
-        </div>
+        <button
+          type="button"
+          onClick={() => setSettingsOpen(!settingsOpen)}
+          aria-expanded={settingsOpen}
+          aria-controls="timer-settings"
+          aria-label={`Timer settings: ${summary}`}
+          className={`${BUTTON} h-11 px-3 text-sm tabular-nums`}
+        >
+          <SlidersHorizontal aria-hidden className="size-4" />
+          {summary}
+        </button>
       </div>
 
+      {settingsOpen && (
+        <div id="timer-settings" className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-3">
+          <label className="grid gap-1 text-xs text-muted">
+            Goal
+            <select value={target} onChange={(e) => changeTarget(Number(e.target.value) - target)} className={SELECT}>
+              {C.options(C.GOAL_RANGE).map((m) => (
+                <option key={m} value={m}>
+                  {C.span(m)}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label className="grid gap-1 text-xs text-muted">
+            Break every
+            <select value={brk.everyMin} onChange={(e) => changeBreak({ ...brk, everyMin: Number(e.target.value) })} className={SELECT}>
+              <option value={0}>No breaks</option>
+              {C.options(C.BREAK_EVERY).map((m) => (
+                <option key={m} value={m}>
+                  {C.span(m)}
+                </option>
+              ))}
+            </select>
+          </label>
+          {brk.everyMin > 0 && (
+            <label className="grid gap-1 text-xs text-muted">
+              Break length
+              <select value={brk.lenMin} onChange={(e) => changeBreak({ ...brk, lenMin: Number(e.target.value) })} className={SELECT}>
+                {C.options(C.BREAK_LEN).map((m) => (
+                  <option key={m} value={m}>
+                    {C.span(m)}
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
+        </div>
+      )}
       {/* Optional, before starting: what they'll study, to fill in the log at the end. */}
       {!state && (
         <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2">

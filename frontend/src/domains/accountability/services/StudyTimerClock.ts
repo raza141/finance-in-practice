@@ -34,6 +34,7 @@ export class StudyTimerClock {
   static readonly STEP_MIN = 15;
   /** Planned breaks: study this long, then rest this long. Every 0 = off. Kept on the device. */
   static readonly BREAK_DEFAULT = { everyMin: 60, lenMin: 15 };
+  static readonly GOAL_RANGE = { min: 15, max: 480, step: 15 };
   static readonly BREAK_EVERY = { min: 30, max: 180, step: 15 };
   static readonly BREAK_LEN = { min: 5, max: 30, step: 5 };
   /** The clock warns for this long before a break. */
@@ -89,12 +90,9 @@ export class StudyTimerClock {
     return s.breakUntil == null ? 0 : Math.max(0, s.breakUntil - now);
   }
 
-  /** −/+ on a break setting: every steps to 0 (off) below its minimum and back. */
-  static stepBreak(value: number, step: number, range: { min: number; max: number; step: number }, offAllowed: boolean): number {
-    if (offAllowed && value === 0) return step > 0 ? range.min : 0;
-    const next = value + step;
-    if (offAllowed && next < range.min) return 0;
-    return Math.min(range.max, Math.max(range.min, next));
+  /** Every value of a setting, for its dropdown. */
+  static options(range: { min: number; max: number; step: number }): number[] {
+    return Array.from({ length: Math.floor((range.max - range.min) / range.step) + 1 }, (_, k) => range.min + k * range.step);
   }
 
   static needsCheckIn(s: TimerState, now: number): boolean {
