@@ -61,7 +61,7 @@ export async function addLecture(formData: FormData): Promise<void> {
   if (!client && !input.clientId) {
     client =
       (input.newEmail ? await clients.byEmail(input.newEmail) : null) ??
-      (await clients.byId(await clients.create({ name: input.newName, email: input.newEmail, phone: "", address: "" })));
+      (await clients.byId(await clients.create({ name: input.newName, email: input.newEmail, phone: input.newPhone, address: "" })));
   }
   if (!client) back("add-refused", "That student can't be found.", "#add");
 
@@ -89,8 +89,8 @@ export async function addLecture(formData: FormData): Promise<void> {
     delivery: "delivered",
     calendarMinutes: null,
     minutesOverride: input.minutes,
-    // A group line is always billed on its own rate, even for a student whose monthly fee covers their one-on-one.
-    billing: input.kind === "group" ? "per_lecture" : priced.billing,
+    // A rate typed here is the price of this lecture, even for a student whose monthly fee would cover it.
+    billing: typed || input.kind === "group" ? "per_lecture" : priced.billing,
     rateMinor: rate?.minor ?? null,
     rateUnit: rate?.unit ?? null,
     currency: rate?.currency ?? null,

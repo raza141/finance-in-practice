@@ -3,6 +3,7 @@ export interface ManualLectureInput {
   clientId: string;
   newName: string;
   newEmail: string;
+  newPhone: string;
   startsAt: Date;
   minutes: number;
   kind: "one_on_one" | "group";
@@ -29,6 +30,9 @@ export class LectureContract {
     const newEmail = text("newEmail").toLowerCase();
     if (newEmail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(newEmail)) return { ok: false, error: "That email doesn't look right." };
 
+    const newPhone = text("newPhone");
+    if (newPhone.length > 40) return { ok: false, error: "Keep the phone number under 40 characters." };
+
     const date = text("date");
     const time = text("time");
     if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || !/^([01]\d|2[0-3]):[0-5]\d$/.test(time)) return { ok: false, error: "Pick the date and start time." };
@@ -46,10 +50,9 @@ export class LectureContract {
     const rate = rateRaw === "" ? null : Number(rateRaw);
     if (rate !== null && (!/^\d+(\.\d{1,2})?$/.test(rateRaw) || rate <= 0 || rate > 100_000))
       return { ok: false, error: "Enter the rate per hour as a number." };
-    if (kind === "group" && rate === null) return { ok: false, error: "A group line needs its own rate per student per hour." };
     const course = text("course");
     const note = text("note");
     if (course.length > 120 || note.length > 200) return { ok: false, error: "Keep the course under 120 and the note under 200 characters." };
-    return { ok: true, value: { clientId, newName, newEmail, startsAt, minutes, kind, course, rate, note } };
+    return { ok: true, value: { clientId, newName, newEmail, newPhone, startsAt, minutes, kind, course, rate, note } };
   }
 }

@@ -14,6 +14,7 @@ import { LectureRules } from "@/domains/billing/services/LectureRules";
 import type { Lecture } from "@/domains/billing/types";
 import { ZonedCalendar } from "@/domains/booking/services/ZonedCalendar";
 import { RAISED_GOLD } from "@/core/components/ui/buttonStyles";
+import { CourseRepository } from "@/domains/courses/server/CourseRepository";
 import { ClientRepository } from "@/domains/invoices/server/ClientRepository";
 import { InvoiceContract } from "@/domains/invoices/services/InvoiceContract";
 import { InvoiceMath } from "@/domains/invoices/services/InvoiceMath";
@@ -59,7 +60,12 @@ export default async function LecturesPage({ searchParams }: { searchParams: Pro
   const { plan, error } = await LectureSyncJob.run({ apply: stale });
   if (stale) settings = await repo.settings();
 
-  const [all, clients] = await Promise.all([repo.since(settings.goLive), ClientRepository.fromEnv()?.all() ?? []]);
+  const [all, clients, activeCourses] = await Promise.all([
+    repo.since(settings.goLive),
+    ClientRepository.fromEnv()?.all() ?? [],
+    CourseRepository.fromEnv()?.active() ?? [],
+  ]);
+  const courses = [...new Set([...activeCourses.map((c) => c.title), ...clients.flatMap((c) => c.courses)])].sort();
   const byId = new Map(all.map((l) => [l.id, l]));
   const reviews = all.filter((l) => l.needsReview);
   const needRate = all.filter((l) => LectureRules.billable({ ...l }) && l.rateMinor === null);
@@ -223,7 +229,7 @@ export default async function LecturesPage({ searchParams }: { searchParams: Pro
         )}
       </section>
 
-      <AddLectureForm clients={clients.map((c) => ({ id: c.id, name: c.name }))} today={today} open={open} />
+      <AddLectureForm clients={clients.map((c) => ({ id: c.id, name: c.name }))} courses={courses} today={today} open={open} />
     </div>
   );
 }

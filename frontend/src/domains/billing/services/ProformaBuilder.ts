@@ -51,7 +51,7 @@ export class ProformaBuilder {
       const dates = list.map((l) => DAY.format(l.startsAt));
       const quantity = hourly ? Math.round((list.reduce((sum, l) => sum + l.minutes, 0) / 60) * 100) / 100 : list.length;
       lines.push({
-        description: `${first.kind === "group" ? "Group class" : "One-to-one tutoring"}${first.course ? `: ${first.course}` : ""}`,
+        description: first.kind === "group" ? `Group class${first.course ? `: ${first.course}` : ""}` : first.course ? `${first.course} tutoring` : "Tutoring",
         detail: dates.length <= 12 ? dates.join(", ") : `${dates.length} lectures`,
         period: `${LectureRules.dayOf(list[0].startsAt)}/${LectureRules.dayOf(list[list.length - 1].startsAt)}`.replace(/^(.{10})\/\1$/, "$1"),
         unit: hourly ? "hour" : "session",

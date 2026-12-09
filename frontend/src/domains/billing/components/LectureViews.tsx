@@ -86,7 +86,7 @@ export function LectureRow({ l, showStudent = true, pick }: { l: Lecture; showSt
           ) : (
             <>
               {hidden("bill", "yes")}
-              <input name="amount" inputMode="decimal" placeholder="Amount" aria-label="Amount to bill" className={`${FIELD} !mt-0 h-8 w-28 !py-0 text-xs`} />
+              <input name="amount" inputMode="decimal" placeholder="Amount" aria-label="Amount to bill" className={`${FIELD} !mt-0 h-8 !w-28 !py-0 text-xs`} />
               <PendingButton pendingLabel="Saving…" className={SMALL}>
                 Bill it
               </PendingButton>
@@ -97,8 +97,8 @@ export function LectureRow({ l, showStudent = true, pick }: { l: Lecture; showSt
       {needsRate && !cancelledLike && (
         <form action={setLectureRate} className="mt-1.5 flex flex-wrap items-center gap-2">
           {hidden("id", l.id)}
-          <input name="rate" inputMode="decimal" placeholder="Rate" aria-label="Rate per hour" className={`${FIELD} !mt-0 h-8 w-24 !py-0 text-xs`} />
-          <select name="unit" aria-label="Per" className={`${FIELD} !mt-0 h-8 w-28 !py-0 text-xs`} defaultValue="hour">
+          <input name="rate" inputMode="decimal" placeholder="Rate" aria-label="Rate per hour" className={`${FIELD} !mt-0 h-8 !w-24 !py-0 text-xs`} />
+          <select name="unit" aria-label="Per" className={`${FIELD} !mt-0 h-8 !w-28 !py-0 text-xs`} defaultValue="hour">
             <option value="hour">per hour</option>
             <option value="session">per lecture</option>
           </select>
@@ -138,17 +138,27 @@ export function LinkPair({ manual, uid, startsAt }: { manual: Lecture; uid: stri
   );
 }
 
-/** Add a past lecture: for a student with no booking, or one the calendar never had. */
-export function AddLectureForm({ clients, today, open }: { clients: { id: string; name: string }[]; today: string; open: boolean }) {
+/** Add a past lecture: pick the student (their details are already on file), the day, hours and rate: one line, as on the invoice. */
+export function AddLectureForm({
+  clients,
+  courses,
+  today,
+  open,
+}: {
+  clients: { id: string; name: string }[];
+  courses: string[];
+  today: string;
+  open: boolean;
+}) {
   const label = "text-xs text-muted";
   return (
     <details id="add" open={open} className="mt-8 rounded-lg border border-line p-5">
       <summary className="cursor-pointer text-lg">Add a past lecture</summary>
       <form action={addLecture} className="mt-4 grid gap-4 sm:grid-cols-2">
-        <label className={label}>
+        <label className={`${label} sm:col-span-2`}>
           Student
           <select name="clientId" defaultValue="" className={FIELD}>
-            <option value="">New student…</option>
+            <option value="">Not on the list: add below</option>
             {clients.map((c) => (
               <option key={c.id} value={c.id}>
                 {c.name}
@@ -156,13 +166,33 @@ export function AddLectureForm({ clients, today, open }: { clients: { id: string
             ))}
           </select>
         </label>
+        <details className="sm:col-span-2">
+          <summary className="cursor-pointer text-sm text-muted">New student</summary>
+          <div className="mt-3 grid gap-4 sm:grid-cols-3">
+            <label className={label}>
+              Name
+              <input name="newName" maxLength={120} className={FIELD} />
+            </label>
+            <label className={label}>
+              Email
+              <input name="newEmail" type="email" maxLength={160} className={FIELD} />
+            </label>
+            <label className={label}>
+              Phone
+              <input name="newPhone" type="tel" maxLength={40} className={FIELD} />
+            </label>
+          </div>
+        </details>
         <label className={label}>
-          New student&rsquo;s name
-          <input name="newName" maxLength={120} className={FIELD} />
-        </label>
-        <label className={label}>
-          New student&rsquo;s email
-          <input name="newEmail" type="email" maxLength={160} className={FIELD} />
+          Course
+          <select name="course" defaultValue="" className={FIELD}>
+            <option value="">No course</option>
+            {courses.map((c) => (
+              <option key={c} value={c}>
+                {c}
+              </option>
+            ))}
+          </select>
         </label>
         <label className={label}>
           Date
@@ -173,25 +203,14 @@ export function AddLectureForm({ clients, today, open }: { clients: { id: string
           <input name="time" type="time" defaultValue="17:00" required className={FIELD} />
         </label>
         <label className={label}>
-          Length in hours
+          Hours
           <input name="hours" inputMode="decimal" defaultValue="1" required className={FIELD} />
-        </label>
-        <label className={label}>
-          Kind
-          <select name="kind" defaultValue="one_on_one" className={FIELD}>
-            <option value="one_on_one">One-on-one</option>
-            <option value="group">Group line</option>
-          </select>
         </label>
         <label className={label}>
           Rate per hour
           <input name="rate" inputMode="decimal" className={FIELD} />
         </label>
         <label className={label}>
-          Course
-          <input name="course" maxLength={120} className={FIELD} />
-        </label>
-        <label className={`${label} sm:col-span-2`}>
           Note
           <input name="note" maxLength={200} className={FIELD} />
         </label>

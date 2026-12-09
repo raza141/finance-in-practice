@@ -95,7 +95,6 @@ describe("LectureContract", () => {
     expect(LectureContract.parse({ ...ok, date: "2026-12-10" }, "2026-12-09", now).ok).toBe(false);
     expect(LectureContract.parse({ ...ok, date: "2026-12-01" }, "2026-12-09", now).ok).toBe(true);
     expect(LectureContract.parse({ ...ok, hours: "0.1" }, "2026-12-09", now).ok).toBe(false);
-    expect(LectureContract.parse({ ...ok, kind: "group" }, "2026-12-09", now).ok).toBe(false);
     expect(LectureContract.parse({ ...ok, kind: "group", rate: "90" }, "2026-12-09", now).ok).toBe(true);
     expect(LectureContract.parse({ ...ok, clientId: "", newName: "" }, "2026-12-09", now).ok).toBe(false);
   });
@@ -243,7 +242,7 @@ describe("ProformaBuilder", () => {
       lec({ delivery: "cancelled", billCancelled: true, amountMinor: 5000 }),
     ]);
     if (typeof r === "string") throw new Error(r);
-    expect(r.items.map((i) => i.description)).toEqual(["One-to-one tutoring: CFA L1", "Group class: CFA L1", "Cancelled lecture"]);
+    expect(r.items.map((i) => i.description)).toEqual(["CFA L1 tutoring", "Group class: CFA L1", "Cancelled lecture"]);
     expect(r.items[2].unit).toBe("fee");
   });
   it("refuses a lecture that is billed, has no rate, is a free cancellation, or mixes currencies", () => {
