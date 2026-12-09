@@ -176,7 +176,7 @@ export function MockExamForm({
             ? "Open attempts keep the time they started with."
             : practice
               ? "Up to you: give a practice set plenty of time if it shouldn't feel timed."
-              : `CFA pace is ${MockContract.MINUTES_PER_QUESTION[1]} min a question at Level I, ${MockContract.MINUTES_PER_QUESTION[2]} at Level II. Full syllabus sits in two sessions (half the questions each) with this time per session and an optional 30-minute break: 135 at Level I, 132 at Level II. Other types are one sitting.`
+              : `CFA pace is ${MockContract.MINUTES_PER_QUESTION[1]} min a question at Level I, ${MockContract.MINUTES_PER_QUESTION[2]} at Level II, ${MockContract.MINUTES_PER_QUESTION[3]} at Level III. Full syllabus sits in two sessions (half the questions each) with this time per session and an optional 30-minute break: 135 at Level I, 132 at Levels II and III. Other types are one sitting.`
         }
       >
         <input

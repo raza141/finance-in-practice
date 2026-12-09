@@ -14,7 +14,7 @@ export function bankTopics(questions: PoolQuestion[]): BankTopic[] {
     groups.get(key)!.questions.push({
       id: q.id,
       usage: q.usage,
-      label: `${q.chapter ? `${q.chapter} · ` : ""}${q.vignette ? "vignette · " : ""}answer ${q.correct}`,
+      label: `${q.chapter ? `${q.chapter} · ` : ""}${q.vignette ? "vignette · " : ""}${q.format === "cr" ? `written · ${q.points} pts` : `answer ${q.correct}`}`,
       summary: <Inline text={MockExhibits.parse(q.question).find((p) => p.kind === "text")?.text ?? "(exhibit)"} />,
       preview: <QuestionPreview q={q} />,
     });

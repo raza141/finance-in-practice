@@ -110,7 +110,7 @@ export default async function AdminMockPage({ params, searchParams }: PageProps<
         </h2>
         {mock.questionCount > 0 && (
           <p className="mt-1 text-sm text-muted">
-            At the CFA pace, {mock.questionCount} questions take about {MockContract.minutes(mock.questionCount, mock.mockType)} min; this {noun} is set to {mock.durationMinutes}.
+            At the CFA pace, {mock.questionCount} questions take about {MockContract.minutes(mock.questionCount, mock.mockType, mock.level)} min; this {noun} is set to {mock.durationMinutes}.
           </p>
         )}
         {mock.attempted ? (
@@ -148,7 +148,7 @@ export default async function AdminMockPage({ params, searchParams }: PageProps<
                 <p className="flex justify-between gap-4 font-mono text-xs text-muted">
                   <span>
                     {q.number} · {q.topic}
-                    {q.vignette && " · vignette"} · answer <span className="text-emerald-300">{q.correct}</span>
+                    {q.vignette && " · vignette"} · {q.format === "cr" ? `written · ${q.points} pts` : <>answer <span className="text-emerald-300">{q.correct}</span></>}
                   </span>
                   {!mock.attempted && (
                     <span className="flex gap-3">
