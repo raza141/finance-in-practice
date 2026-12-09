@@ -59,6 +59,7 @@ export class AdminNavigation {
         { href: "/admin/clients", label: "Clients", icon: "people", ownerOnly: true },
         { href: "/admin/hours", label: "Hours & pay", icon: "clock", ownerOnly: true },
         { href: "/admin/lectures", label: "Lectures", icon: "ledger", ownerOnly: true },
+        { href: "/admin/accounts", label: "Accounts", icon: "chart", ownerOnly: true },
       ],
     },
     {

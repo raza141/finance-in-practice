@@ -1878,6 +1878,94 @@ const MIGRATIONS: Migration[] = [
     id: "087_lecture_group_size",
     statements: [`ALTER TABLE lectures ADD COLUMN group_size smallint CHECK (group_size IS NULL OR group_size BETWEEN 2 AND 50)`],
   },
+  {
+    // The books: a double-entry journal. Entries are written once by the app from invoices, credit notes and payments, never edited,
+    // and every entry must balance (debits = credits), enforced here so no code path can break it.
+    id: "088_journal",
+    statements: [
+      // The chart of accounts (same conventions as PortX's): 5-digit codes, class by first digit (1 asset, 2 liability, 3 equity, 4 revenue, 5 expense),
+      // summary accounts never take postings, accounts are switched off, never deleted, and an inactive account rejects new lines.
+      `CREATE TABLE journal_accounts (
+        code       text PRIMARY KEY CHECK (code ~ '^[1-5][0-9]{4}$'),
+        name       text NOT NULL CHECK (char_length(name) BETWEEN 1 AND 80),
+        kind       text NOT NULL CHECK (kind IN ('asset', 'liability', 'equity', 'revenue', 'expense')),
+        dr_normal  boolean NOT NULL,
+        is_summary boolean NOT NULL DEFAULT false,
+        parent     text REFERENCES journal_accounts (code),
+        is_active  boolean NOT NULL DEFAULT true,
+        CHECK (left(code, 1) = CASE kind WHEN 'asset' THEN '1' WHEN 'liability' THEN '2' WHEN 'equity' THEN '3' WHEN 'revenue' THEN '4' ELSE '5' END)
+      )`,
+      `INSERT INTO journal_accounts (code, name, kind, dr_normal, is_summary, parent) VALUES
+        ('10000', 'Assets', 'asset', true, true, NULL),
+        ('11001', 'Bank account', 'asset', true, false, '10000'),
+        ('11002', 'Cash in hand', 'asset', true, false, '10000'),
+        ('12000', 'Accounts receivable (students)', 'asset', true, false, '10000'),
+        ('20000', 'Liabilities', 'liability', false, true, NULL),
+        ('21000', 'Student credit (paid in advance)', 'liability', false, false, '20000'),
+        ('22000', 'Deferred revenue (packages paid ahead)', 'liability', false, false, '20000'),
+        ('30000', 'Equity', 'equity', false, true, NULL),
+        ('31000', 'Owner capital', 'equity', false, false, '30000'),
+        ('32000', 'Owner drawings', 'equity', true, false, '30000'),
+        ('33000', 'Retained earnings', 'equity', false, false, '30000'),
+        ('40000', 'Revenue', 'revenue', false, true, NULL),
+        ('41000', 'Tutoring fees', 'revenue', false, false, '40000'),
+        ('42000', 'Materials and other income', 'revenue', false, false, '40000'),
+        ('50000', 'Expenses', 'expense', true, true, NULL),
+        ('51000', 'Instructor pay', 'expense', true, false, '50000'),
+        ('52000', 'Software and tools', 'expense', true, false, '50000'),
+        ('53000', 'Marketing', 'expense', true, false, '50000'),
+        ('54000', 'Bank and payment fees', 'expense', true, false, '50000'),
+        ('55000', 'Other expenses', 'expense', true, false, '50000')`,
+      `CREATE TABLE journal_entries (
+        id         uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+        entry_date date NOT NULL,
+        source     text NOT NULL CHECK (source IN ('invoice', 'credit_note', 'payment')),
+        source_id  uuid NOT NULL,
+        kind       text NOT NULL CHECK (kind IN ('post', 'reversal')),
+        client_id  uuid REFERENCES clients (id) ON DELETE SET NULL,
+        currency   text NOT NULL CHECK (currency IN ('AED', 'USD', 'PKR', 'GBP', 'EUR')),
+        memo       text NOT NULL DEFAULT '' CHECK (char_length(memo) <= 200),
+        created_at timestamptz NOT NULL DEFAULT now(),
+        UNIQUE (source, source_id, kind)
+      )`,
+      `CREATE INDEX journal_entries_date_idx ON journal_entries (entry_date)`,
+      `CREATE INDEX journal_entries_client_idx ON journal_entries (client_id)`,
+      `CREATE TABLE journal_lines (
+        id           uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+        entry_id     uuid NOT NULL REFERENCES journal_entries (id) ON DELETE CASCADE,
+        account      text NOT NULL REFERENCES journal_accounts (code),
+        debit_minor  integer NOT NULL DEFAULT 0 CHECK (debit_minor >= 0),
+        credit_minor integer NOT NULL DEFAULT 0 CHECK (credit_minor >= 0),
+        CHECK ((debit_minor > 0) <> (credit_minor > 0))
+      )`,
+      `CREATE INDEX journal_lines_entry_idx ON journal_lines (entry_id)`,
+      `CREATE FUNCTION journal_check_balanced() RETURNS trigger LANGUAGE plpgsql AS $fn$
+        BEGIN
+          IF (SELECT COALESCE(SUM(debit_minor), 0) <> COALESCE(SUM(credit_minor), 0) FROM journal_lines WHERE entry_id = NEW.entry_id) THEN
+            RAISE EXCEPTION 'journal entry % does not balance', NEW.entry_id;
+          END IF;
+          RETURN NULL;
+        END
+      $fn$`,
+      `CREATE CONSTRAINT TRIGGER journal_lines_balanced AFTER INSERT ON journal_lines DEFERRABLE INITIALLY DEFERRED FOR EACH ROW EXECUTE FUNCTION journal_check_balanced()`,
+      `CREATE FUNCTION journal_check_account() RETURNS trigger LANGUAGE plpgsql AS $fn$
+        BEGIN
+          IF NOT EXISTS (SELECT 1 FROM journal_accounts WHERE code = NEW.account AND NOT is_summary AND is_active) THEN
+            RAISE EXCEPTION 'account % cannot take postings (summary or inactive)', NEW.account;
+          END IF;
+          RETURN NEW;
+        END
+      $fn$`,
+      `CREATE TRIGGER journal_lines_account BEFORE INSERT ON journal_lines FOR EACH ROW EXECUTE FUNCTION journal_check_account()`,
+      `CREATE FUNCTION journal_no_edit() RETURNS trigger LANGUAGE plpgsql AS $fn$
+        BEGIN
+          RAISE EXCEPTION 'the journal is never edited: post a reversal instead';
+        END
+      $fn$`,
+      `CREATE TRIGGER journal_lines_no_edit BEFORE UPDATE OR DELETE ON journal_lines FOR EACH ROW EXECUTE FUNCTION journal_no_edit()`,
+      `CREATE TRIGGER journal_entries_no_edit BEFORE UPDATE ON journal_entries FOR EACH ROW EXECUTE FUNCTION journal_no_edit()`,
+    ],
+  },
 ];
 
 // Explicit fields, not constructor parameter properties: Node runs this file

@@ -1,0 +1,64 @@
+import type { Currency } from "@/domains/invoices/types";
+
+/** The accounts the app posts to by itself; the rest of the chart is for the owner's own entries. */
+export const ACCOUNT = { BANK: "11001", AR: "12000", CREDIT: "21000", DEFERRED: "22000", REVENUE: "41000" } as const;
+export type Account = string;
+
+/** A document or payment that belongs in the books, as the invoices tables hold it. */
+export interface Source {
+  kind: "invoice" | "credit_note" | "payment";
+  id: string;
+  clientId: string | null;
+  currency: Currency;
+  /** YYYY-MM-DD. */
+  date: string;
+  amountMinor: number;
+  memo: string;
+}
+
+export interface Line {
+  account: Account;
+  debitMinor: number;
+  creditMinor: number;
+}
+
+export interface Entry {
+  source: Source["kind"];
+  sourceId: string;
+  kind: "post" | "reversal";
+  clientId: string | null;
+  currency: Currency;
+  date: string;
+  memo: string;
+  lines: Line[];
+}
+
+/** What the journal already holds for a source: its posting, if any, and whether it was reversed. */
+export interface Posted {
+  source: Source["kind"];
+  sourceId: string;
+  kind: "post" | "reversal";
+  clientId: string | null;
+  currency: Currency;
+  memo: string;
+  lines: Line[];
+}
+
+export interface MonthRow {
+  currency: Currency;
+  month: string;
+  revenueMinor: number;
+  invoicedMinor: number;
+  collectedMinor: number;
+  /** What students owed at the end of that month. */
+  outstandingMinor: number;
+}
+
+export interface Receivable {
+  clientId: string | null;
+  clientName: string;
+  currency: Currency;
+  owedMinor: number;
+  /** Oldest unpaid invoice's due date, if any. */
+  oldestDue: string | null;
+}

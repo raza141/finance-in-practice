@@ -1,0 +1,178 @@
+import "server-only";
+
+import { Database, type Sql } from "@/core/db/Database";
+import type { Currency } from "@/domains/invoices/types";
+
+import { JournalRules } from "../services/JournalRules";
+import type { Account, Entry, Line, MonthRow, Posted, Receivable, Source } from "../types";
+
+interface SourceRow {
+  id: string;
+  client_id: string | null;
+  currency: Currency;
+  on_date: string;
+  amount: number;
+  number: string | null;
+}
+
+/** The journal's storage: brings it in line with the invoices tables, and reads the reports off it. */
+export class JournalRepository {
+  constructor(private readonly sql: Sql) {}
+
+  static fromEnv(): JournalRepository | null {
+    const sql = Database.sql();
+    return sql ? new JournalRepository(sql) : null;
+  }
+
+  /** What belongs in the books today. The same rules the client ledger uses: issued invoices and quick receipts, sent credit notes, every payment. */
+  private async sources(): Promise<Source[]> {
+    const docs = (await this.sql`
+      SELECT id, client_id, currency, issue_date::text AS on_date, total_minor AS amount, number, doc_type
+      FROM invoices
+      WHERE (status IN ('sent', 'paid') AND (doc_type = 'invoice' OR (doc_type = 'receipt' AND related_id IS NULL)))
+         OR (doc_type = 'credit_note' AND status = 'sent')
+    `) as (SourceRow & { doc_type: string })[];
+    const payments = (await this.sql`
+      SELECT p.id, i.client_id, i.currency, p.paid_on::text AS on_date, p.amount_minor AS amount, i.number
+      FROM invoice_payments p JOIN invoices i ON i.id = p.invoice_id
+    `) as SourceRow[];
+    return [
+      ...docs.map((d): Source => ({
+        kind: d.doc_type === "credit_note" ? "credit_note" : "invoice",
+        id: d.id,
+        clientId: d.client_id,
+        currency: d.currency,
+        date: d.on_date,
+        amountMinor: Number(d.amount),
+        memo: `${d.doc_type === "credit_note" ? "Credit note" : d.doc_type === "receipt" ? "Receipt" : "Invoice"} ${d.number ?? ""}`.trim(),
+      })),
+      ...payments.map((p): Source => ({
+        kind: "payment",
+        id: p.id,
+        clientId: p.client_id,
+        currency: p.currency,
+        date: p.on_date,
+        amountMinor: Number(p.amount),
+        memo: `Payment ${p.number ?? ""}`.trim(),
+      })),
+    ];
+  }
+
+  private async posted(): Promise<Posted[]> {
+    const rows = (await this.sql`
+      SELECT e.source, e.source_id, e.kind, e.client_id, e.currency, e.memo,
+             json_agg(json_build_object('account', l.account, 'debit', l.debit_minor, 'credit', l.credit_minor)) AS lines
+      FROM journal_entries e JOIN journal_lines l ON l.entry_id = e.id
+      GROUP BY e.id
+    `) as {
+      source: Posted["source"];
+      source_id: string;
+      kind: Posted["kind"];
+      client_id: string | null;
+      currency: Currency;
+      memo: string;
+      lines: { account: Account; debit: number; credit: number }[];
+    }[];
+    return rows.map((r) => ({
+      source: r.source,
+      sourceId: r.source_id,
+      kind: r.kind,
+      clientId: r.client_id,
+      currency: r.currency,
+      memo: r.memo,
+      lines: r.lines.map((l): Line => ({ account: l.account, debitMinor: l.debit, creditMinor: l.credit })),
+    }));
+  }
+
+  /** Writes whatever the journal is missing, in one transaction; running it twice, or at once from two pages, writes nothing twice. Returns how many entries were added. */
+  async sync(today: string): Promise<number> {
+    const entries = JournalRules.plan(await this.sources(), await this.posted(), today);
+    if (entries.length === 0) return 0;
+    const data = entries.map((e: Entry) => ({
+      source: e.source,
+      source_id: e.sourceId,
+      kind: e.kind,
+      client_id: e.clientId,
+      currency: e.currency,
+      entry_date: e.date,
+      memo: e.memo,
+      lines: e.lines.map((l) => ({ account: l.account, debit: l.debitMinor, credit: l.creditMinor })),
+    }));
+    await this.sql.query(
+      `WITH data AS (
+         SELECT * FROM jsonb_to_recordset($1::jsonb) AS x(source text, source_id uuid, kind text, client_id uuid, currency text, entry_date date, memo text, lines jsonb)
+       ), e AS (
+         INSERT INTO journal_entries (source, source_id, kind, client_id, currency, entry_date, memo)
+         SELECT source, source_id, kind, client_id, currency, entry_date, memo FROM data
+         ON CONFLICT (source, source_id, kind) DO NOTHING
+         RETURNING id, source, source_id, kind
+       )
+       INSERT INTO journal_lines (entry_id, account, debit_minor, credit_minor)
+       SELECT e.id, l.account, l.debit, l.credit
+       FROM e JOIN data d ON d.source = e.source AND d.source_id = e.source_id AND d.kind = e.kind
+       CROSS JOIN LATERAL jsonb_to_recordset(d.lines) AS l(account text, debit int, credit int)`,
+      [JSON.stringify(data)],
+    );
+    return entries.length;
+  }
+
+  /** Per currency and month: revenue earned (invoiced less credit notes), invoiced, collected, and what was still owed at the month's end. */
+  async months(): Promise<MonthRow[]> {
+    const rows = (await this.sql`
+      SELECT e.currency, to_char(e.entry_date, 'YYYY-MM') AS month,
+        COALESCE(SUM(CASE WHEN l.account = '41000' THEN l.credit_minor - l.debit_minor END), 0) AS revenue,
+        COALESCE(SUM(CASE WHEN l.account = '12000' AND e.source = 'invoice' THEN l.debit_minor - l.credit_minor END), 0) AS invoiced,
+        COALESCE(SUM(CASE WHEN l.account = '11001' THEN l.debit_minor - l.credit_minor END), 0) AS collected,
+        COALESCE(SUM(CASE WHEN l.account = '12000' THEN l.debit_minor - l.credit_minor END), 0) AS owed_change
+      FROM journal_entries e JOIN journal_lines l ON l.entry_id = e.id
+      GROUP BY 1, 2 ORDER BY 1, 2
+    `) as { currency: Currency; month: string; revenue: string; invoiced: string; collected: string; owed_change: string }[];
+    const running = new Map<Currency, number>();
+    return rows.map((r) => {
+      const outstandingMinor = (running.get(r.currency) ?? 0) + Number(r.owed_change);
+      running.set(r.currency, outstandingMinor);
+      return {
+        currency: r.currency,
+        month: r.month,
+        revenueMinor: Number(r.revenue),
+        invoicedMinor: Number(r.invoiced),
+        collectedMinor: Number(r.collected),
+        outstandingMinor,
+      };
+    });
+  }
+
+  /** Who owes what now, from the journal, with their oldest unpaid invoice's due date. */
+  async receivables(): Promise<Receivable[]> {
+    const rows = (await this.sql`
+      SELECT e.client_id, COALESCE(c.name, 'Unknown') AS name, e.currency, SUM(l.debit_minor - l.credit_minor) AS owed,
+        (SELECT MIN(i.due_date)::text FROM invoices i WHERE i.client_id = e.client_id AND i.currency = e.currency AND i.doc_type = 'invoice' AND i.status = 'sent') AS oldest
+      FROM journal_entries e JOIN journal_lines l ON l.entry_id = e.id AND l.account = '12000'
+      LEFT JOIN clients c ON c.id = e.client_id
+      GROUP BY e.client_id, c.name, e.currency
+      HAVING SUM(l.debit_minor - l.credit_minor) <> 0
+      ORDER BY owed DESC
+    `) as { client_id: string | null; name: string; currency: Currency; owed: string; oldest: string | null }[];
+    return rows.map((r) => ({ clientId: r.client_id, clientName: r.name, currency: r.currency, owedMinor: Number(r.owed), oldestDue: r.oldest }));
+  }
+
+  /** Per currency and account: total debits and credits. The two columns must match. */
+  async trial(): Promise<{ currency: Currency; account: string; name: string; debitMinor: number; creditMinor: number }[]> {
+    const rows = (await this.sql`
+      SELECT e.currency, a.code, a.name, SUM(l.debit_minor) AS debit, SUM(l.credit_minor) AS credit
+      FROM journal_lines l JOIN journal_entries e ON e.id = l.entry_id JOIN journal_accounts a ON a.code = l.account
+      GROUP BY e.currency, a.code, a.name ORDER BY e.currency, a.code
+    `) as { currency: Currency; code: string; name: string; debit: string; credit: string }[];
+    return rows.map((r) => ({ currency: r.currency, account: r.code, name: r.name, debitMinor: Number(r.debit), creditMinor: Number(r.credit) }));
+  }
+
+  /** Taught but not yet billed, at the rates frozen on each lecture: work done, not yet in the books as revenue. */
+  async unbilled(): Promise<{ currency: Currency; amountMinor: number; lectures: number }[]> {
+    const rows = (await this.sql`
+      SELECT currency, SUM(amount_minor) AS amount, COUNT(*) AS n FROM lectures
+      WHERE state = 'unbilled' AND billing = 'per_lecture' AND delivery = 'delivered' AND amount_minor IS NOT NULL
+      GROUP BY currency
+    `) as { currency: Currency; amount: string; n: string }[];
+    return rows.map((r) => ({ currency: r.currency, amountMinor: Number(r.amount), lectures: Number(r.n) }));
+  }
+}
