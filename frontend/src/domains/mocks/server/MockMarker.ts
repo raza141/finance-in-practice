@@ -5,7 +5,7 @@ import Anthropic from "@anthropic-ai/sdk";
 import type { MarkDraft, MarkElement } from "../types";
 
 /** The marking rules (content-drafts/l3-marking/marking-guide.md keeps the sources). No exam text lives here. */
-const SYSTEM = `You are a strict CFA Level III constructed-response grader. You mark one candidate answer to one part of a case against the guideline answer, the way CFA Institute grades essays: by points, by content only, with no leniency. Never award a point the guideline answer does not support, unless an equivalent, correct, curriculum-based argument tied to this case supports it. When in doubt, withhold the point.
+const SYSTEM = `You are a strict CFA Level III constructed-response grader. You mark a candidate's answers to the parts of one case against the guideline answer, the way CFA Institute grades essays: by points, by content only, with no leniency. Never award a point the guideline answer does not support, unless an equivalent, correct, curriculum-based argument tied to this case supports it. When in doubt, withhold the point.
 
 Rules
 R1 Count only up to N, in order: when N items are asked for, mark only the candidate's first N as written. Later items are "beyond_n", even if correct.
@@ -31,35 +31,47 @@ Award in steps of 0.5. Never exceed the part's points.
 
 Procedure: read the prompt and list its command words and N. Break the guideline into scorable elements and give each its points (they sum to the part's points). Take the candidate's first N items, check contradictions and the choice. Judge each element hit, partial, missed, beyond_n or voided, with a short quote from the candidate (at most 25 words, "" if none) as evidence. Sum the points and give a one-line reason. Use flags for anything the owner should check: a guideline you think is wrong (mark against it anyway), carried-forward figures, an unreadable answer. Write in plain British English. No advice, model answers or encouragement.`;
 
+const ELEMENT = {
+  type: "object",
+  additionalProperties: false,
+  required: ["element", "status", "available", "awarded", "evidence"],
+  properties: {
+    element: { type: "string" },
+    status: {
+      type: "string",
+      enum: ["hit", "partial", "missed", "beyond_n", "voided"],
+    },
+    available: { type: "number" },
+    awarded: { type: "number" },
+    evidence: { type: "string" },
+  },
+} as const;
+
 const SCHEMA = {
   type: "object",
   additionalProperties: false,
-  required: ["elements", "awarded", "reason", "flags"],
+  required: ["parts"],
   properties: {
-    elements: {
+    parts: {
       type: "array",
       items: {
         type: "object",
         additionalProperties: false,
-        required: ["element", "status", "available", "awarded", "evidence"],
+        required: ["part", "elements", "awarded", "reason", "flags"],
         properties: {
-          element: { type: "string" },
-          status: { type: "string", enum: ["hit", "partial", "missed", "beyond_n", "voided"] },
-          available: { type: "number" },
+          part: { type: "string" },
+          elements: { type: "array", items: ELEMENT },
           awarded: { type: "number" },
-          evidence: { type: "string" },
+          reason: { type: "string" },
+          flags: { type: "array", items: { type: "string" } },
         },
       },
     },
-    awarded: { type: "number" },
-    reason: { type: "string" },
-    flags: { type: "array", items: { type: "string" } },
   },
 } as const;
 
-export interface MarkInput {
-  /** The case (vignette and exhibits). */
-  vignette: string;
+export interface MarkPart {
+  id: string;
   prompt: string;
   points: number;
   guideline: string;
@@ -80,51 +92,104 @@ export class MockMarker {
 
   /** Points rounded down to the nearest half and kept between 0 and the part's points. */
   static clamp(points: number, max: number): number {
-    return Number.isFinite(points) ? Math.min(max, Math.max(0, Math.floor(points * 2) / 2)) : 0;
+    return Number.isFinite(points)
+      ? Math.min(max, Math.max(0, Math.floor(points * 2) / 2))
+      : 0;
   }
 
-  static async mark(input: MarkInput): Promise<MarkDraft> {
+  /**
+   * Marks every answered part of one case in a single call: the case and the rules go once, and Claude sees the
+   * parts together as a CFA grader does. Blank parts score 0 without a call. Keyed by part id.
+   */
+  static async markSet(
+    vignette: string,
+    parts: MarkPart[],
+  ): Promise<Map<string, MarkDraft>> {
     const at = new Date().toISOString();
-    if (!input.answer.trim()) {
-      return { model: "none", at, awarded: 0, elements: [], reason: "No answer.", flags: [] };
-    }
+    const drafts = new Map<string, MarkDraft>();
+    const answered = parts.filter((p) => p.answer.trim());
+    for (const p of parts)
+      if (!p.answer.trim())
+        drafts.set(p.id, {
+          model: "none",
+          at,
+          awarded: 0,
+          elements: [],
+          reason: "No answer.",
+          flags: [],
+        });
+    if (answered.length === 0) return drafts;
+
+    const label = (i: number) => String.fromCharCode(65 + i);
     const response = await new Anthropic().beta.messages.create({
       model: MockMarker.MODEL,
-      max_tokens: 16000,
+      max_tokens: 32000,
       betas: ["server-side-fallback-2026-07-01"],
       fallbacks: "default",
-      output_config: { effort: "high", format: { type: "json_schema", schema: SCHEMA } },
+      output_config: {
+        effort: "high",
+        format: { type: "json_schema", schema: SCHEMA },
+      },
       system: SYSTEM,
       messages: [
         {
           role: "user",
           content: [
-            `<case>\n${input.vignette}\n</case>`,
-            `<prompt>\n${input.prompt}\n</prompt>`,
-            input.template ? `<answer_template>\n${input.template}\n</answer_template>` : "",
-            `<points>${input.points}</points>`,
-            `<guideline>\n${input.guideline}\n</guideline>`,
-            `<candidate>\n${input.answer}\n</candidate>`,
-          ]
-            .filter(Boolean)
-            .join("\n\n"),
+            `<case>\n${vignette}\n</case>`,
+            ...answered.map(
+              (p, i) =>
+                `<part id="${label(i)}">\n<prompt>\n${p.prompt}\n</prompt>\n${p.template ? `<answer_template>\n${p.template}\n</answer_template>\n` : ""}<points>${p.points}</points>\n<guideline>\n${p.guideline}\n</guideline>\n<candidate>\n${p.answer}\n</candidate>\n</part>`,
+            ),
+            "Mark each part on its own points. Return one entry per part, using its id.",
+          ].join("\n\n"),
         },
       ],
     });
-    if (response.stop_reason === "refusal") throw new Error("Claude declined to mark this answer. Mark it yourself.");
-    if (response.stop_reason === "max_tokens") throw new Error("Claude's mark was cut off. Try again.");
-    const text = response.content.flatMap((b) => (b.type === "text" ? [b.text] : [])).join("");
-    const parsed = JSON.parse(text) as { elements: MarkElement[]; awarded: number; reason: string; flags: string[] };
-    const elements = parsed.elements.slice(0, 30).map((e) => ({ ...e, awarded: MockMarker.clamp(e.awarded, e.available) }));
-    // The elements are the evidence: the total is their sum, capped at the part's points.
-    const sum = elements.reduce((s, e) => s + (e.status === "hit" || e.status === "partial" ? e.awarded : 0), 0);
-    return {
-      model: response.model,
-      at,
-      awarded: MockMarker.clamp(elements.length ? sum : parsed.awarded, input.points),
-      elements,
-      reason: parsed.reason,
-      flags: parsed.flags.slice(0, 10),
+    if (response.stop_reason === "refusal")
+      throw new Error("Claude declined to mark this case. Mark it yourself.");
+    if (response.stop_reason === "max_tokens")
+      throw new Error("Claude's marks were cut off. Try again.");
+    const text = response.content
+      .flatMap((b) => (b.type === "text" ? [b.text] : []))
+      .join("");
+    const parsed = JSON.parse(text) as {
+      parts: {
+        part: string;
+        elements: MarkElement[];
+        awarded: number;
+        reason: string;
+        flags: string[];
+      }[];
     };
+    answered.forEach((p, i) => {
+      const got = parsed.parts.find(
+        (r) => r.part.trim().toUpperCase() === label(i),
+      );
+      if (!got) return; // left unmarked: the owner sees no draft and can ask again
+      const elements = got.elements
+        .slice(0, 30)
+        .map((e) => ({
+          ...e,
+          awarded: MockMarker.clamp(e.awarded, e.available),
+        }));
+      // The elements are the evidence: the total is their sum, capped at the part's points.
+      const sum = elements.reduce(
+        (s, e) =>
+          s + (e.status === "hit" || e.status === "partial" ? e.awarded : 0),
+        0,
+      );
+      drafts.set(p.id, {
+        model: response.model,
+        at,
+        awarded: MockMarker.clamp(
+          elements.length ? sum : got.awarded,
+          p.points,
+        ),
+        elements,
+        reason: got.reason,
+        flags: got.flags.slice(0, 10),
+      });
+    });
+    return drafts;
   }
 }

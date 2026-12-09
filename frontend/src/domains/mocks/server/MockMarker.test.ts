@@ -11,7 +11,7 @@ describe("MockMarker", () => {
   });
 
   it("gives a blank answer 0 without calling Claude", async () => {
-    const draft = await MockMarker.mark({ vignette: "Case.", prompt: "Determine the policy.", points: 3, guideline: "Made-up guideline.", template: "", answer: "  " });
-    expect(draft).toMatchObject({ model: "none", awarded: 0, elements: [] });
+    const drafts = await MockMarker.markSet("Case.", [{ id: "p1", prompt: "Determine the policy.", points: 3, guideline: "Made-up guideline.", template: "", answer: "  " }]);
+    expect(drafts.get("p1")).toMatchObject({ model: "none", awarded: 0, elements: [] });
   });
 });
