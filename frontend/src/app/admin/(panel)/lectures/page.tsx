@@ -223,7 +223,7 @@ export default async function LecturesPage({ searchParams }: { searchParams: Pro
         )}
       </section>
 
-      <AddLectureForm clients={clients.map((c) => ({ id: c.id, name: c.name }))} today={today} goLive={settings.goLive} open={open} />
+      <AddLectureForm clients={clients.map((c) => ({ id: c.id, name: c.name }))} today={today} open={open} />
     </div>
   );
 }

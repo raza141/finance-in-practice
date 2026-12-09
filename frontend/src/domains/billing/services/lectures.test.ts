@@ -87,17 +87,17 @@ describe("LectureContract", () => {
   const ok = { clientId: "11111111-1111-4111-8111-111111111111", date: "2026-12-09", time: "17:00", hours: "1.5", kind: "one_on_one" };
   const now = new Date("2026-12-09T15:00:00Z");
   it("accepts a past lecture in Dubai time", () => {
-    const r = LectureContract.parse(ok, "2026-12-09", "2026-12-09", now);
+    const r = LectureContract.parse(ok, "2026-12-09", now);
     expect(r.ok && r.value.startsAt.toISOString()).toBe("2026-12-09T13:00:00.000Z");
     expect(r.ok && r.value.minutes).toBe(90);
   });
-  it("refuses the future, before go-live, bad length and a group without a rate", () => {
-    expect(LectureContract.parse({ ...ok, date: "2026-12-10" }, "2026-12-09", "2026-12-09", now).ok).toBe(false);
-    expect(LectureContract.parse({ ...ok, date: "2026-12-08" }, "2026-12-09", "2026-12-09", now).ok).toBe(false);
-    expect(LectureContract.parse({ ...ok, hours: "0.1" }, "2026-12-09", "2026-12-09", now).ok).toBe(false);
-    expect(LectureContract.parse({ ...ok, kind: "group" }, "2026-12-09", "2026-12-09", now).ok).toBe(false);
-    expect(LectureContract.parse({ ...ok, kind: "group", rate: "90" }, "2026-12-09", "2026-12-09", now).ok).toBe(true);
-    expect(LectureContract.parse({ ...ok, clientId: "", newName: "" }, "2026-12-09", "2026-12-09", now).ok).toBe(false);
+  it("refuses the future, a bad length and a group without a rate; an older day is fine", () => {
+    expect(LectureContract.parse({ ...ok, date: "2026-12-10" }, "2026-12-09", now).ok).toBe(false);
+    expect(LectureContract.parse({ ...ok, date: "2026-12-01" }, "2026-12-09", now).ok).toBe(true);
+    expect(LectureContract.parse({ ...ok, hours: "0.1" }, "2026-12-09", now).ok).toBe(false);
+    expect(LectureContract.parse({ ...ok, kind: "group" }, "2026-12-09", now).ok).toBe(false);
+    expect(LectureContract.parse({ ...ok, kind: "group", rate: "90" }, "2026-12-09", now).ok).toBe(true);
+    expect(LectureContract.parse({ ...ok, clientId: "", newName: "" }, "2026-12-09", now).ok).toBe(false);
   });
 });
 

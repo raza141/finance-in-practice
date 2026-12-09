@@ -139,7 +139,7 @@ export function LinkPair({ manual, uid, startsAt }: { manual: Lecture; uid: stri
 }
 
 /** Add a past lecture: for a student with no booking, or one the calendar never had. */
-export function AddLectureForm({ clients, today, goLive, open }: { clients: { id: string; name: string }[]; today: string; goLive: string; open: boolean }) {
+export function AddLectureForm({ clients, today, open }: { clients: { id: string; name: string }[]; today: string; open: boolean }) {
   const label = "text-xs text-muted";
   return (
     <details id="add" open={open} className="mt-8 rounded-lg border border-line p-5">
@@ -166,7 +166,7 @@ export function AddLectureForm({ clients, today, goLive, open }: { clients: { id
         </label>
         <label className={label}>
           Date
-          <input name="date" type="date" min={goLive} max={today} defaultValue={today} required className={FIELD} />
+          <input name="date" type="date" max={today} defaultValue={today} required className={FIELD} />
         </label>
         <label className={label}>
           Start time

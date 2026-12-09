@@ -14,13 +14,13 @@ export interface ManualLectureInput {
 
 export type LectureResult = { ok: true; value: ManualLectureInput } | { ok: false; error: string };
 
-/** Validation for "Add past lecture". Pure: limits mirror the 084_lectures CHECKs. The UAE has no daylight saving, so Dubai is a fixed +04:00. */
+/** Validation for "Add past lecture" (any past date: the go-live date only limits what the calendar sync loads). Pure: limits mirror the 084_lectures CHECKs. The UAE has no daylight saving, so Dubai is a fixed +04:00. */
 export class LectureContract {
   static readonly MIN_MINUTES = 15;
   static readonly MAX_MINUTES = 600;
   private static readonly UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-  static parse(fields: Record<string, unknown>, today: string, goLive: string, now: Date = new Date()): LectureResult {
+  static parse(fields: Record<string, unknown>, today: string, now: Date = new Date()): LectureResult {
     const text = (name: string) => (typeof fields[name] === "string" ? (fields[name] as string).trim() : "");
     const clientId = text("clientId");
     const newName = text("newName");
@@ -35,7 +35,6 @@ export class LectureContract {
     const startsAt = new Date(`${date}T${time}:00+04:00`);
     if (Number.isNaN(startsAt.getTime())) return { ok: false, error: "Pick the date and start time." };
     if (date > today || startsAt.getTime() > now.getTime()) return { ok: false, error: "That lecture is in the future: book it in Schedule instead." };
-    if (date < goLive) return { ok: false, error: `Lectures before ${goLive} are not recorded here.` };
 
     const hoursRaw = text("hours").replace(",", ".");
     const minutes = Math.round(Number(hoursRaw) * 60);

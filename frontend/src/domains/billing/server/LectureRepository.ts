@@ -68,11 +68,11 @@ export class LectureRepository {
     await this.sql`UPDATE billing_settings SET last_sync_at = now(), last_sync_error = ${error} WHERE id`;
   }
 
-  /** Lectures from `from` (a Dubai date) on, newest first. */
+  /** Lectures from `from` (a Dubai date) on, newest first, plus every hand-typed one whatever its date. */
   async since(from: string, filter: { clientId?: string; state?: LectureState } = {}): Promise<Lecture[]> {
     const rows = (await this.sql.query(
       `SELECT ${COLUMNS} FROM lectures l JOIN clients c ON c.id = l.client_id
-       WHERE l.starts_at >= ($1::date::text || ' 00:00+04')::timestamptz AND l.state <> 'void'
+       WHERE (l.starts_at >= ($1::date::text || ' 00:00+04')::timestamptz OR l.source = 'manual') AND l.state <> 'void'
          AND ($2::uuid IS NULL OR l.client_id = $2::uuid) AND ($3::text IS NULL OR l.state = $3)
        ORDER BY l.starts_at DESC LIMIT 2000`,
       [from, filter.clientId ?? null, filter.state ?? null],

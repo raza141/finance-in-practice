@@ -53,7 +53,7 @@ export async function addLecture(formData: FormData): Promise<void> {
   if (!clients || !agreements) throw new Error("DATABASE_URL is not configured");
   const today = new ZonedCalendar(InvoiceContract.DEFAULT_TIME_ZONE).today();
   const { goLive } = await lectures.settings();
-  const parsed = LectureContract.parse(Object.fromEntries(formData), today, goLive);
+  const parsed = LectureContract.parse(Object.fromEntries(formData), today);
   if (!parsed.ok) back("add-refused", parsed.error, "#add");
   const input = parsed.value;
 
