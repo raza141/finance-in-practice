@@ -7,6 +7,7 @@ import { Database } from "@/core/db/Database";
 import { ApiError } from "@/core/http/ApiError";
 import { ResendClient } from "@/core/email/ResendClient";
 import { AdminAuth } from "@/domains/admin/server/AdminAuth";
+import { LectureRepository } from "@/domains/billing/server/LectureRepository";
 import { ZonedCalendar } from "@/domains/booking/services/ZonedCalendar";
 import { ServiceRepository } from "@/domains/catalogue/server/ServiceRepository";
 import { SettingsRepository } from "@/domains/settings/server/SettingsRepository";
@@ -338,7 +339,7 @@ export async function voidInvoice(formData: FormData): Promise<void> {
   const id = String(formData.get("id"));
   const doc = await repo.byId(id);
   if (doc?.docType === "receipt" && !doc.relatedId) await repo.voidQuickReceipt(id, actor);
-  else await repo.void(id, actor);
+  else if (await repo.void(id, actor)) await LectureRepository.fromEnv()?.release(id, actor); // a voided proforma lets go of its lectures
   redirect(`/admin/invoices/${id}`);
 }
 

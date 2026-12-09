@@ -150,6 +150,16 @@ export class LectureRepository {
     `;
   }
 
+  /** Lectures still held by a voided proforma (voided by any route) go back to unbilled. */
+  async releaseVoided(): Promise<void> {
+    await this.sql`
+      INSERT INTO lecture_events (lecture_id, actor, kind, detail)
+      SELECT l.id, 'system', 'released', '{}'::jsonb FROM lectures l JOIN invoices i ON i.id = l.document_id WHERE l.state = 'on_proforma' AND i.status = 'void'`;
+    await this.sql`
+      UPDATE lectures l SET state = 'unbilled', document_id = NULL, billed_minutes = NULL, billed_delivery = NULL, updated_at = now()
+      FROM invoices i WHERE i.id = l.document_id AND l.state = 'on_proforma' AND i.status = 'void'`;
+  }
+
   /** The proforma was paid: its lectures now sit on the invoice made from it. */
   async markInvoiced(proformaId: string, invoiceId: string): Promise<void> {
     await this
