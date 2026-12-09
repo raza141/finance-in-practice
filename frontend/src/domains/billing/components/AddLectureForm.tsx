@@ -33,7 +33,7 @@ export function AddLectureForm({
   open,
   message,
 }: {
-  clients: { id: string; name: string }[];
+  clients: { id: string; name: string; /** Their own hourly rate in minor units, if they have one. */ rateMinor: number | null }[];
   services: ServiceOption[];
   today: string;
   /** The usual price per student per hour of a group lecture, as typed (e.g. "100"). */
@@ -50,8 +50,10 @@ export function AddLectureForm({
   const group = kind === "group";
   // The catalogue's hourly price fills the rate for a one-on-one; typing in the box overrides it. A group has no catalogue price: it asks for its own.
   const [typed, setTyped] = useState<string | null>(null);
-  const rate = typed ?? (group ? groupRate : price ? InvoiceMath.majorInput(price.rateMinor) : "");
   const [booked, setBooked] = useState("");
+  const own = clients.find((c) => c.id === booked)?.rateMinor ?? null;
+  // One-on-one: the student's own hourly rate, else the service's catalogue price. Group: the usual price per student. Typing overrides any of them.
+  const rate = typed ?? (group ? groupRate : own !== null ? InvoiceMath.majorInput(own) : price ? InvoiceMath.majorInput(price.rateMinor) : "");
   const [others, setOthers] = useState<string[]>([]);
   const [guests, setGuests] = useState("0");
   const picked = others.filter(Boolean);
@@ -114,7 +116,15 @@ export function AddLectureForm({
 
           <label className={`${LABEL} sm:col-span-2`}>
             {group ? "Student who booked" : "Student"}
-            <select name="clientId" value={booked} onChange={(e) => setBooked(e.target.value)} className={FIELD}>
+            <select
+              name="clientId"
+              value={booked}
+              onChange={(e) => {
+                setBooked(e.target.value);
+                setTyped(null);
+              }}
+              className={FIELD}
+            >
               <option value="">Not on the list: add below</option>
               {clients.map((c) => (
                 <option key={c.id} value={c.id}>

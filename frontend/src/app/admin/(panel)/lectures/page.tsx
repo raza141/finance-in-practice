@@ -15,6 +15,7 @@ import type { Lecture } from "@/domains/billing/types";
 import { ZonedCalendar } from "@/domains/booking/services/ZonedCalendar";
 import { RAISED_GOLD } from "@/core/components/ui/buttonStyles";
 import { ServiceRepository } from "@/domains/catalogue/server/ServiceRepository";
+import { AgreementRepository } from "@/domains/invoices/server/AgreementRepository";
 import { ClientRepository } from "@/domains/invoices/server/ClientRepository";
 import { InvoiceContract } from "@/domains/invoices/services/InvoiceContract";
 import { InvoiceMath } from "@/domains/invoices/services/InvoiceMath";
@@ -57,10 +58,11 @@ export default async function LecturesPage({ searchParams }: { searchParams: Pro
   // Opening the page reads what the last sync left (it runs at login and on Sync now); it never calls the calendar itself.
   const settings = await repo.settings();
 
-  const [all, clients, services] = await Promise.all([
+  const [all, clients, services, agreements] = await Promise.all([
     repo.since(settings.goLive),
     ClientRepository.fromEnv()?.all() ?? [],
     ServiceRepository.fromEnv()?.all() ?? [],
+    AgreementRepository.fromEnv()?.active() ?? [],
   ]);
   const byId = new Map(all.map((l) => [l.id, l]));
   const reviews = all.filter((l) => l.needsReview);
@@ -93,7 +95,11 @@ export default async function LecturesPage({ searchParams }: { searchParams: Pro
               </PendingButton>
             </form>
             <AddLectureForm
-              clients={clients.map((c) => ({ id: c.id, name: c.name }))}
+              clients={clients.map((c) => {
+                // The student's own hourly rate (agreement, else plan), as the ledger would price their lecture today.
+                const rate = LectureRules.pricing(c, agreements, today).rate;
+                return { id: c.id, name: c.name, rateMinor: rate?.unit === "hour" ? rate.minor : null };
+              })}
               services={services.map((x) => ({ id: x.id, code: x.code, name: x.name, prices: x.prices }))}
               today={today}
               groupRate={InvoiceMath.majorInput(settings.groupRateMinor)}
