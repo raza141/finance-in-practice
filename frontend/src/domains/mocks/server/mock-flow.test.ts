@@ -51,7 +51,7 @@ class FakeRepo {
   mockType = "book";
 
   constructor(endsAt: Date) {
-    this.attemptRow = { id: ATTEMPT, clientId: CLIENT, mockId: MOCK, startedAt: new Date(Date.now() - 600_000), endsAt, submittedAt: null, score: null, total: 3, status: "in_progress", session: 1, breakUntil: null, pausedAt: null, questionIds: null, screen: null };
+    this.attemptRow = { id: ATTEMPT, clientId: CLIENT, mockId: MOCK, startedAt: new Date(Date.now() - 600_000), endsAt, submittedAt: null, score: null, total: 3, status: "in_progress", session: 1, breakUntil: null, pausedAt: null, questionIds: null, screen: null, marksReleasedAt: null };
   }
   async attempt(id: string, clientId: string) {
     return id === ATTEMPT && clientId === CLIENT ? { ...this.attemptRow } : null;
@@ -61,6 +61,9 @@ class FakeRepo {
   }
   async openAttempt() {
     return null;
+  }
+  async writtenMarks() {
+    return [];
   }
   async byId() {
     return { id: MOCK, title: "Book 3 · FSA", mockType: this.mockType, source: "Book 3", durationMinutes: 135, level: 1, published: true, questionCount: 3, attempted: true, createdAt: new Date() };

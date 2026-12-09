@@ -24,6 +24,7 @@ import type {
   MockQuestion,
   MockQuestionInput,
   MockResponse,
+  MarkDraft,
   MockStudent,
   MockType,
   OptionLetter,
@@ -33,6 +34,7 @@ import type {
   QuestionTags,
   QuestionUsage,
   TopicMark,
+  WrittenMark,
 } from "../types";
 import { MockContract, type PoolPick } from "../services/MockContract";
 import type { NotebookRow } from "../services/MockNotebook";
@@ -87,6 +89,7 @@ interface AttemptRow {
   paused_at: Date | null;
   question_ids: string[] | null;
   screen: string | null;
+  marks_released_at?: Date | null;
 }
 
 /**
@@ -860,6 +863,64 @@ export class MockRepository {
     return row ? MockRepository.toAttempt(row) : null;
   }
 
+  /** The written parts' marks of one attempt (rows exist only for parts the student saved or the owner marked). */
+  async writtenMarks(attemptId: string): Promise<WrittenMark[]> {
+    const rows = (await this.sql`
+      SELECT r.question_id, r.awarded::float8 AS awarded, r.marked_by, r.marking
+      FROM mock_responses r JOIN mock_questions q ON q.id = r.question_id
+      WHERE r.attempt_id = ${attemptId} AND q.format = 'cr'
+    `) as { question_id: string; awarded: number | null; marked_by: "claude" | "owner" | null; marking: { draft?: MarkDraft; note?: string } | null }[];
+    return rows.map((r) => ({ questionId: r.question_id, awarded: r.awarded, by: r.marked_by, draft: r.marking?.draft ?? null, note: r.marking?.note ?? "" }));
+  }
+
+  /**
+   * Stores Claude's draft for a closed attempt's written part. Its points become the mark only while the owner
+   * hasn't set one: a re-draft never overwrites the owner's points or note.
+   */
+  async saveDraft(attemptId: string, questionId: string, draft: MarkDraft): Promise<void> {
+    await this.sql`
+      INSERT INTO mock_responses (attempt_id, question_id, awarded, marked_by, marking)
+      SELECT a.id, ${questionId}, ${draft.awarded}, 'claude', jsonb_build_object('draft', ${JSON.stringify(draft)}::jsonb)
+      FROM mock_attempts a WHERE a.id = ${attemptId} AND a.status = 'completed'
+      ON CONFLICT (attempt_id, question_id) DO UPDATE SET
+        marking = COALESCE(mock_responses.marking, '{}'::jsonb) || jsonb_build_object('draft', ${JSON.stringify(draft)}::jsonb),
+        awarded = CASE WHEN mock_responses.marked_by = 'owner' THEN mock_responses.awarded ELSE EXCLUDED.awarded END,
+        marked_by = CASE WHEN mock_responses.marked_by = 'owner' THEN 'owner' ELSE 'claude' END
+    `;
+  }
+
+  /** The owner's points and note for a closed attempt's written part, kept beside Claude's draft. Capped at the part's points. */
+  async saveMark(attemptId: string, questionId: string, awarded: number, note: string): Promise<boolean> {
+    const rows = await this.sql`
+      INSERT INTO mock_responses (attempt_id, question_id, awarded, marked_by, marking)
+      SELECT a.id, q.id, ${awarded}, 'owner', jsonb_build_object('note', ${note}::text)
+      FROM mock_attempts a JOIN mock_items i ON i.mock_id = a.mock_id JOIN mock_questions q ON q.id = i.question_id
+      WHERE a.id = ${attemptId} AND a.status = 'completed' AND q.id = ${questionId} AND q.format = 'cr' AND ${awarded}::numeric <= q.points
+      ON CONFLICT (attempt_id, question_id) DO UPDATE SET
+        awarded = EXCLUDED.awarded, marked_by = 'owner',
+        marking = COALESCE(mock_responses.marking, '{}'::jsonb) || jsonb_build_object('note', ${note}::text)
+      RETURNING attempt_id
+    `;
+    return rows.length > 0;
+  }
+
+  /**
+   * Shows the attempt's written marks to the student. Refused (false) while any written part of the attempt
+   * has no points yet; a blank part needs a mark (0) too, so nothing is released half done.
+   */
+  async releaseMarks(attemptId: string): Promise<boolean> {
+    const rows = await this.sql`
+      UPDATE mock_attempts a SET marks_released_at = now()
+      WHERE a.id = ${attemptId} AND a.status = 'completed' AND NOT EXISTS (
+        SELECT 1 FROM mock_items i JOIN mock_questions q ON q.id = i.question_id
+        LEFT JOIN mock_responses r ON r.attempt_id = a.id AND r.question_id = q.id
+        WHERE i.mock_id = a.mock_id AND q.format = 'cr' AND (a.question_ids IS NULL OR q.id = ANY(a.question_ids)) AND r.awarded IS NULL
+      )
+      RETURNING a.id
+    `;
+    return rows.length > 0;
+  }
+
   /** The student's open attempt at a mock, if any, and whether it's a mistakes retake. */
   async openAttempt(clientId: string, mockId: string): Promise<{ id: string; mistakes: boolean } | null> {
     const [row] = (await this.sql`
@@ -1087,6 +1148,7 @@ export class MockRepository {
       pausedAt: r.paused_at,
       questionIds: r.question_ids,
       screen: r.screen ?? null,
+      marksReleasedAt: r.marks_released_at ?? null,
     };
   }
 }

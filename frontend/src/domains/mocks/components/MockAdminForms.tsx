@@ -15,9 +15,10 @@ import {
   uploadBankQuestions,
   type MockActionState,
 } from "../actions/mocks";
+import { markWithClaude, releaseWrittenMarks, saveWrittenMark } from "../actions/marking";
 import { MockContract } from "../services/MockContract";
 import { MockExhibits } from "../services/MockExhibits";
-import type { BankFilter, CfaLevel, MockAudience, MockExam, MockQuestion, MockStudent, MockType, QuestionFormat, QuestionTags, QuestionUsage } from "../types";
+import type { BankFilter, CfaLevel, MarkDraft, MockAudience, MockExam, MockQuestion, MockStudent, MockType, QuestionFormat, QuestionTags, QuestionUsage } from "../types";
 import { QuestionPreview } from "./QuestionPreview";
 
 const SAVE = "h-10 rounded-md px-5 text-sm font-semibold bg-quant/15 text-quant hover:bg-quant/25";
@@ -811,5 +812,117 @@ export function MockAccessForm({ mock, students, granted }: { mock: MockExam; st
         <Notice state={state} />
       </div>
     </form>
+  );
+}
+
+// --- Owner: marking written parts (Level III constructed response) ---
+
+export interface MarkingPart {
+  id: string;
+  number: number;
+  points: number;
+  awarded: number | null;
+  by: "claude" | "owner" | null;
+  draft: MarkDraft | null;
+  note: string;
+}
+
+const STATUS_MARK: Record<MarkDraft["elements"][number]["status"], string> = { hit: "✓", partial: "~", missed: "✗", beyond_n: "⊘", voided: "⊘" };
+
+function ClaudeButton({ attemptId, clientId, questionId, children }: { attemptId: string; clientId: string; questionId?: string; children: string }) {
+  const [state, action, busy] = useActionState(markWithClaude, null);
+  return (
+    <form action={action} className="flex flex-wrap items-center gap-3">
+      <input type="hidden" name="attemptId" value={attemptId} />
+      <input type="hidden" name="clientId" value={clientId} />
+      {questionId && <input type="hidden" name="questionId" value={questionId} />}
+      <SaveButton busy={busy} busyLabel="Claude is marking…">
+        {children}
+      </SaveButton>
+      <Notice state={state} />
+    </form>
+  );
+}
+
+function PartMark({ attemptId, clientId, part }: { attemptId: string; clientId: string; part: MarkingPart }) {
+  const [state, action, busy] = useActionState(saveWrittenMark, null);
+  const d = part.draft;
+  return (
+    <li className="rounded-md border border-line p-4">
+      <p className="font-semibold">
+        Q{part.number} · {part.awarded ?? "–"} / {part.points} points{part.by && ` · ${part.by === "owner" ? "your mark" : "Claude's draft"}`}
+      </p>
+      {d && (
+        <div className="mt-3 text-sm">
+          <p>
+            Claude: {d.awarded} / {part.points}. {d.reason}
+          </p>
+          {d.elements.length > 0 && (
+            <ul className="mt-2 space-y-1">
+              {d.elements.map((e, i) => (
+                <li key={i}>
+                  <span aria-label={e.status}>{STATUS_MARK[e.status]}</span> {e.element} ({e.awarded}/{e.available}){e.evidence && <span className="text-muted">: “{e.evidence}”</span>}
+                </li>
+              ))}
+            </ul>
+          )}
+          {d.flags.length > 0 && <p className="mt-2 text-gold">Check: {d.flags.join("; ")}</p>}
+        </div>
+      )}
+      <form onSubmit={keep(action)} className="mt-3 grid gap-3">
+        <input type="hidden" name="attemptId" value={attemptId} />
+        <input type="hidden" name="questionId" value={part.id} />
+        <Field label="Points">
+          <input name="awarded" type="number" min={0} max={part.points} step={0.5} required defaultValue={part.awarded ?? ""} className={`${FIELD} w-28`} />
+        </Field>
+        <Field label="Note to the student">
+          <textarea name="note" rows={3} defaultValue={part.note} maxLength={MockContract.MAX_ANSWER} className={FIELD} />
+        </Field>
+        <div className="flex flex-wrap items-center gap-3">
+          <SaveButton busy={busy} busyLabel="Saving…">
+            Save mark
+          </SaveButton>
+          <Notice state={state} />
+        </div>
+      </form>
+      <div className="mt-3">
+        <ClaudeButton attemptId={attemptId} clientId={clientId} questionId={part.id}>
+          {d ? "Mark again with Claude" : "Mark with Claude"}
+        </ClaudeButton>
+      </div>
+    </li>
+  );
+}
+
+/** The owner marks an attempt's written parts: Claude drafts, the owner sets the points, then releases them to the student. */
+export function WrittenMarking({ attemptId, clientId, released, parts }: { attemptId: string; clientId: string; released: boolean; parts: MarkingPart[] }) {
+  const [state, action, busy] = useActionState(releaseWrittenMarks, null);
+  const awarded = parts.reduce((s, p) => s + (p.awarded ?? 0), 0);
+  const total = parts.reduce((s, p) => s + p.points, 0);
+  return (
+    <section aria-labelledby="marking" className="mt-10">
+      <h2 id="marking" className="text-lg font-semibold">
+        Written answers · {awarded} / {total} points{released ? " · released" : ""}
+      </h2>
+      <div className="mt-4 flex flex-wrap items-center gap-6">
+        <ClaudeButton attemptId={attemptId} clientId={clientId}>
+          Mark all with Claude
+        </ClaudeButton>
+        {!released && (
+          <form action={action} className="flex flex-wrap items-center gap-3">
+            <input type="hidden" name="attemptId" value={attemptId} />
+            <SaveButton busy={busy} busyLabel="Releasing…">
+              Release marks
+            </SaveButton>
+            <Notice state={state} />
+          </form>
+        )}
+      </div>
+      <ol className="mt-6 space-y-4">
+        {parts.map((p) => (
+          <PartMark key={p.id} attemptId={attemptId} clientId={clientId} part={p} />
+        ))}
+      </ol>
+    </section>
   );
 }

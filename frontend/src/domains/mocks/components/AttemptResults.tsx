@@ -9,7 +9,7 @@ import type { MockRepository } from "../server/MockRepository";
 import { ScoreShare } from "../server/ScoreShare";
 import { MockContract } from "../services/MockContract";
 import { MockGrader } from "../services/MockGrader";
-import type { ActiveQuestion, MockAttempt } from "../types";
+import type { ActiveQuestion, MockAttempt, WrittenMark } from "../types";
 import { ExhibitText } from "./ExhibitText";
 import { MockResults, type RetakeOptions, type ReviewQuestion } from "./MockResults";
 
@@ -33,14 +33,17 @@ const UAE_DAY = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Dubai" });
  * The student also gets the two retakes (whole mock, or only the mistakes) while the mock is still open to them.
  */
 export async function AttemptResults({ repo, attempt, title, readOnly = false }: { repo: MockRepository; attempt: MockAttempt; title: string; readOnly?: boolean }) {
-  const [all, responses, seed, mock, others] = await Promise.all([
+  const [all, responses, seed, mock, others, marks] = await Promise.all([
     repo.questions(attempt.mockId),
     repo.responses(attempt.id),
     repo.seed(attempt),
     repo.byId(attempt.mockId),
     // A mistakes retake is a different test: no class to compare it with.
     attempt.questionIds ? [] : repo.classScores(attempt.mockId, attempt.clientId),
+    repo.writtenMarks(attempt.id),
   ]);
+  // The student sees written marks once the owner releases them; the owner always does.
+  const marked = new Map(readOnly || attempt.marksReleasedAt ? marks.map((m) => [m.questionId, m]) : []);
   const questions = MockGrader.subset(all, attempt.questionIds);
   const mine = new Map(responses.map((r) => [r.questionId, r]));
   const seconds = ((attempt.submittedAt ?? attempt.endsAt).getTime() - attempt.startedAt.getTime()) / 1000;
@@ -73,12 +76,17 @@ export async function AttemptResults({ repo, attempt, title, readOnly = false }:
         flagged: mine.get(q.id)?.flagged ?? false,
         notes: mine.get(q.id)?.notes ?? "",
         answer: mine.get(q.id)?.answer ?? "",
-        // Written parts' marks arrive with the marking step.
-        awarded: null,
-        feedback: null,
+        awarded: marked.get(q.id)?.awarded ?? null,
+        feedback: feedbackOf(marked.get(q.id)),
       }))}
     />
   );
+}
+
+/** The owner's note, else Claude's one-line reason. */
+function feedbackOf(mark: WrittenMark | undefined): ReactNode {
+  const text = mark?.note || mark?.draft?.reason;
+  return text ? <ExhibitText text={text} /> : null;
 }
 
 /** Null once the mock is unpublished or no longer open to the student. */

@@ -171,6 +171,37 @@ export interface MockAttempt {
   questionIds: string[] | null;
   /** The one screen (a browser tab's random id) allowed to save; null until a screen opens it. */
   screen: string | null;
+  /** When the written parts' marks were shown to the student; null: not yet (or no written parts). */
+  marksReleasedAt: Date | null;
+}
+
+/** One guideline element of a written part, as Claude's draft judged it. */
+export interface MarkElement {
+  element: string;
+  status: "hit" | "partial" | "missed" | "beyond_n" | "voided";
+  available: number;
+  awarded: number;
+  evidence: string;
+}
+
+/** Claude's draft mark for one written part: advice for the owner, never shown to a student until the owner releases. */
+export interface MarkDraft {
+  model: string;
+  at: string;
+  awarded: number;
+  elements: MarkElement[];
+  reason: string;
+  flags: string[];
+}
+
+/** A written part's mark: Claude's draft, the owner's final points and note, and who set the points. */
+export interface WrittenMark {
+  questionId: string;
+  awarded: number | null;
+  by: "claude" | "owner" | null;
+  draft: MarkDraft | null;
+  /** The owner's own words to the student ("" none). */
+  note: string;
 }
 
 /** Lobby history row. */
