@@ -202,3 +202,55 @@ describe("LectureSync.plan", () => {
     expect(plan.inserts[0]).toMatchObject({ source: "manual", sessionLogId: "s1", minutesOverride: 90 });
   });
 });
+
+import { ProformaBuilder } from "./ProformaBuilder";
+
+describe("ProformaBuilder", () => {
+  const lec = (over: Record<string, unknown> = {}) =>
+    ({
+      id: "x",
+      state: "unbilled",
+      billing: "per_lecture",
+      rateMinor: 15000,
+      rateUnit: "hour",
+      currency: "AED",
+      amountMinor: 15000,
+      delivery: "delivered",
+      billCancelled: false,
+      minutes: 60,
+      course: "CFA L1",
+      kind: "one_on_one",
+      startsAt: new Date("2026-12-09T13:00:00Z"),
+      ...over,
+    }) as unknown as Lecture;
+  it("groups by course, kind and rate; a price change gives two lines", () => {
+    const r = ProformaBuilder.items([
+      lec({ startsAt: new Date("2026-12-09T13:00:00Z") }),
+      lec({ startsAt: new Date("2026-12-11T13:00:00Z"), minutes: 90, amountMinor: 22500 }),
+      lec({ startsAt: new Date("2026-12-20T13:00:00Z"), rateMinor: 17500, amountMinor: 17500 }),
+    ]);
+    if (typeof r === "string") throw new Error(r);
+    expect(r.items.map((i) => [i.quantity, i.unitMinor, i.amountMinor])).toEqual([
+      [2.5, 15000, 37500],
+      [1, 17500, 17500],
+    ]);
+    expect(ProformaBuilder.total(r.items)).toBe(55000);
+  });
+  it("keeps a group line apart and bills a chosen cancellation as its own fee line", () => {
+    const r = ProformaBuilder.items([
+      lec(),
+      lec({ kind: "group", rateMinor: 9000, amountMinor: 9000 }),
+      lec({ delivery: "cancelled", billCancelled: true, amountMinor: 5000 }),
+    ]);
+    if (typeof r === "string") throw new Error(r);
+    expect(r.items.map((i) => i.description)).toEqual(["One-to-one tutoring: CFA L1", "Group class: CFA L1", "Cancelled lecture"]);
+    expect(r.items[2].unit).toBe("fee");
+  });
+  it("refuses a lecture that is billed, has no rate, is a free cancellation, or mixes currencies", () => {
+    expect(typeof ProformaBuilder.items([lec({ state: "invoiced" })])).toBe("string");
+    expect(typeof ProformaBuilder.items([lec({ rateMinor: null, amountMinor: null })])).toBe("string");
+    expect(typeof ProformaBuilder.items([lec({ delivery: "cancelled" })])).toBe("string");
+    expect(typeof ProformaBuilder.items([lec(), lec({ currency: "USD" })])).toBe("string");
+    expect(typeof ProformaBuilder.items([])).toBe("string");
+  });
+});

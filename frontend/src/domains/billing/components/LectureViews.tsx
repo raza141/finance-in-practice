@@ -37,7 +37,7 @@ function tags(l: Lecture): string {
 }
 
 /** One lecture with the few things the owner can still do to it. */
-export function LectureRow({ l, showStudent = true }: { l: Lecture; showStudent?: boolean }) {
+export function LectureRow({ l, showStudent = true, pick }: { l: Lecture; showStudent?: boolean; pick?: { form: string; checked: boolean } }) {
   const open = l.state === "unbilled" || l.state === "covered";
   const cancelledLike = l.delivery === "cancelled" || l.delivery === "no_show";
   const needsRate = l.state === "unbilled" && l.billing === "per_lecture" && l.rateMinor === null && (!cancelledLike || l.billCancelled);
@@ -45,6 +45,17 @@ export function LectureRow({ l, showStudent = true }: { l: Lecture; showStudent?
     <li className="py-2.5 text-sm">
       <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
         <span className="text-ink">
+          {pick && (
+            <input
+              type="checkbox"
+              name="lecture"
+              value={l.id}
+              form={pick.form}
+              defaultChecked={pick.checked}
+              aria-label="Include in the proforma"
+              className="mr-3 align-middle"
+            />
+          )}
           {WHEN.format(l.startsAt)}
           {showStudent && <span> · {l.clientName}</span>}
           <span className="tabular-nums"> · {hours(l.minutes)}</span>

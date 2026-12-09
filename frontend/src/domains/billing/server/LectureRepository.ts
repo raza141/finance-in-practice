@@ -86,6 +86,48 @@ export class LectureRepository {
     return row ? LectureRepository.toLecture(row) : null;
   }
 
+  /** These lectures, if they are the client's own. */
+  async byIds(clientId: string, ids: readonly string[]): Promise<Lecture[]> {
+    if (!UUID.test(clientId) || ids.length === 0 || ids.some((id) => !UUID.test(id))) return [];
+    const rows = (await this.sql.query(
+      `SELECT ${COLUMNS} FROM lectures l JOIN clients c ON c.id = l.client_id WHERE l.client_id = $1 AND l.id = ANY ($2::uuid[])`,
+      [clientId, [...ids]],
+    )) as Row[];
+    return rows.map(LectureRepository.toLecture);
+  }
+
+  /** Puts unbilled lectures on a proforma and freezes what is billed (rate, length, status). Returns the ones that were still unbilled. */
+  async claim(clientId: string, ids: readonly string[], documentId: string, actor: string): Promise<string[]> {
+    const rows = (await this.sql`
+      UPDATE lectures SET state = 'on_proforma', document_id = ${documentId}, rate_frozen = true, needs_review = NULL,
+        billed_minutes = coalesce(minutes_override, calendar_minutes, 0), billed_delivery = delivery, updated_at = now()
+      WHERE client_id = ${clientId} AND id = ANY (${[...ids]}::uuid[]) AND state = 'unbilled' RETURNING id
+    `) as { id: string }[];
+    if (rows.length > 0) {
+      await this
+        .sql`INSERT INTO lecture_events (lecture_id, actor, kind, detail) SELECT id, ${actor}, 'on_proforma', jsonb_build_object('document', ${documentId}::text) FROM lectures WHERE document_id = ${documentId}`;
+    }
+    return rows.map((r) => r.id);
+  }
+
+  /** A voided or abandoned proforma lets go of its lectures. */
+  async release(documentId: string, actor: string): Promise<void> {
+    await this
+      .sql`INSERT INTO lecture_events (lecture_id, actor, kind, detail) SELECT id, ${actor}, 'released', '{}'::jsonb FROM lectures WHERE document_id = ${documentId} AND state = 'on_proforma'`;
+    await this.sql`
+      UPDATE lectures SET state = 'unbilled', document_id = NULL, billed_minutes = NULL, billed_delivery = NULL, updated_at = now()
+      WHERE document_id = ${documentId} AND state = 'on_proforma'
+    `;
+  }
+
+  /** The proforma was paid: its lectures now sit on the invoice made from it. */
+  async markInvoiced(proformaId: string, invoiceId: string): Promise<void> {
+    await this
+      .sql`UPDATE lectures SET state = 'invoiced', document_id = ${invoiceId}, updated_at = now() WHERE document_id = ${proformaId} AND state = 'on_proforma'`;
+    await this
+      .sql`INSERT INTO lecture_events (lecture_id, actor, kind, detail) SELECT id, 'owner', 'invoiced', jsonb_build_object('document', ${invoiceId}::text) FROM lectures WHERE document_id = ${invoiceId}`;
+  }
+
   /** Hand-logged days (session_log) from go-live that the ledger doesn't hold yet. */
   async unlinkedLogs(from: string): Promise<{ id: string; clientId: string; onDate: string; minutes: number; note: string }[]> {
     const rows = (await this.sql`

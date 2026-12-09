@@ -1,7 +1,7 @@
 import type { Currency, DocumentLayout, ItemUnit, PaymentTerms } from "@/domains/invoices/types";
 
 /** Documents the billing engine issues. Statements are generated, not stored, so they have no number. */
-export type DocumentType = "invoice" | "receipt" | "quote" | "credit_note";
+export type DocumentType = "invoice" | "receipt" | "quote" | "credit_note" | "proforma";
 
 /** Client-facing text for one document type. Message templates take {placeholders}. */
 export interface DocumentTexts {

@@ -15,6 +15,7 @@ import type { BillingSettings } from "@/domains/settings/types";
 import { AgreementRepository } from "../server/AgreementRepository";
 import { BankAccountRepository } from "../server/BankAccountRepository";
 import { ClientRepository } from "../server/ClientRepository";
+import { PaymentReceipt } from "../server/PaymentReceipt";
 import { InvoiceRepository, type PaymentRecord } from "../server/InvoiceRepository";
 import { IssueChecks } from "../server/IssueChecks";
 import { ProofStorage } from "../server/ProofStorage";
@@ -48,7 +49,6 @@ export interface QuickReceiptFormState {
 }
 
 const NO_EMAIL = "Email is not configured (RESEND_API_KEY, EMAIL_FROM).";
-const SYSTEM = "system";
 const NO_SECTIONS = { scope: "", deliverables: "", expenses: "", assumptions: "" };
 
 /** The repository, and who is acting (for the document history). */
@@ -235,7 +235,7 @@ export async function saveInvoice(_state: InvoiceFormState, formData: FormData):
     }
     const invoice = result && (await repo.byId(id));
     if (!result || !invoice) redirect(withReason(path, "payment-refused", "The invoice is issued; record the payment below."));
-    await paymentReceipt(repo, invoice, result.paymentId, payment.amountMinor, payment.paidOn, settings);
+    await PaymentReceipt.issue(repo, invoice, result.paymentId, payment.amountMinor, payment.paidOn, settings);
     redirect(`${path}?notice=${result.settled ? "paid" : "payment"}`);
   }
   let notice = "issued";
@@ -277,42 +277,6 @@ export async function logShare(id: string, channel: ShareChannel): Promise<void>
   await repo.logEvent(id, actor, "shared", SHARE_CHANNELS[channel]);
 }
 
-/** The receipt issued for a payment recorded against an invoice. */
-async function paymentReceipt(repo: InvoiceRepository, invoice: Invoice, paymentId: string, amountMinor: number, paidOn: string, settings: BillingSettings): Promise<void> {
-  const id = await repo.createDraft(
-    {
-      agreement: null,
-      docType: "receipt",
-      relatedId: invoice.id,
-      bookingUid: null,
-      clientId: invoice.clientId,
-      clientName: invoice.clientName,
-      clientEmail: invoice.clientEmail,
-      clientPhone: invoice.clientPhone,
-      clientAddress: invoice.clientAddress,
-      currency: invoice.currency,
-      items: [{ description: `Payment for invoice ${invoice.number ?? ""}`, unit: "fee", quantity: 1, unitMinor: amountMinor, amountMinor }],
-      discountMinor: 0,
-      taxRateBp: 0,
-      trn: "",
-      dueDate: paidOn,
-      notes: "",
-      paymentInstructions: "",
-      bankAccountId: null,
-      paymentTerms: "upfront",
-      termsDays: null,
-      paymentLink: "",
-      layout: "standard",
-      sections: NO_SECTIONS,
-      recurring: false,
-    },
-    null,
-    SYSTEM,
-  );
-  await repo.issue(id, settings.prefixes.receipt, SYSTEM);
-  await repo.completeReceipt(id, paymentId);
-}
-
 /**
  * The uploaded proof file, stored privately. A wrong file type or size is an
  * error; a storage failure (e.g. a public-only Blob store) is not: the payment
@@ -347,7 +311,7 @@ export async function recordInvoicePayment(formData: FormData): Promise<void> {
   if (!result && payment.submissionKey && (await repo.paymentByKey(payment.submissionKey))) redirect(`${path}?notice=payment-duplicate`);
   if (!result) redirect(withReason(path, "payment-refused"));
   const invoice = await repo.byId(id);
-  if (invoice) await paymentReceipt(repo, invoice, result.paymentId, payment.amountMinor, payment.paidOn, await SettingsRepository.load());
+  if (invoice) await PaymentReceipt.issue(repo, invoice, result.paymentId, payment.amountMinor, payment.paidOn, await SettingsRepository.load());
   redirect(`${path}?notice=${result.settled ? "paid" : "payment"}${proof.lost ? "&proof=lost" : ""}`);
 }
 
@@ -358,7 +322,7 @@ export async function markInvoicePaid(formData: FormData): Promise<void> {
   const result = await repo.markPaid(id, actor);
   const invoice = result?.paymentId ? await repo.byId(id) : null;
   const payment = invoice?.payments.find((p) => p.id === result?.paymentId);
-  if (invoice && payment) await paymentReceipt(repo, invoice, payment.id, payment.amountMinor, payment.paidOn, await SettingsRepository.load());
+  if (invoice && payment) await PaymentReceipt.issue(repo, invoice, payment.id, payment.amountMinor, payment.paidOn, await SettingsRepository.load());
   redirect(`/admin/invoices/${id}?notice=paid`);
 }
 

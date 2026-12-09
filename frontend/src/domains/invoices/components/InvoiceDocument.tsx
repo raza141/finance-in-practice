@@ -13,11 +13,12 @@ const TH = "px-3 py-3 print:py-2 text-xs font-semibold text-slate-900 ";
 /** Bank rows whose values are codes, set in mono. */
 const CODE_ROWS = new Set(["Account number", "IBAN", "SWIFT / BIC"]);
 
-const THANKS: Record<"invoice" | "quote" | "credit_note", (business: string) => string> = {
+const THANKS: Record<"invoice" | "quote" | "credit_note" | "proforma", (business: string) => string> = {
   invoice: (business) =>
     `Thank you for choosing ${business}. Questions or your next booking: message us on WhatsApp.`,
   quote: (business) => `Thank you for considering ${business}. Questions: message us on WhatsApp.`,
   credit_note: () => "This credit note reduces the balance of the invoice shown in the details.",
+  proforma: (business) => `Thank you for choosing ${business}. Your invoice and receipt are issued once this is paid.`,
 };
 
 /**
@@ -38,7 +39,7 @@ export function InvoiceDocument({ invoice, settings }: { invoice: Invoice; setti
   const money = (minor: number) => InvoiceMath.money(minor, invoice.currency);
   const today = new ZonedCalendar(InvoiceContract.DEFAULT_TIME_ZONE).today();
   const isInvoice = docType === "invoice";
-  const bankRows = (isInvoice || docType === "quote") && invoice.bank ? InvoiceEmails.bankRows(invoice.bank) : [];
+  const bankRows = (isInvoice || docType === "quote" || docType === "proforma") && invoice.bank ? InvoiceEmails.bankRows(invoice.bank) : [];
   const payOnline = InvoiceEmails.payOnline(invoice, settings);
   const hasPeriod = invoice.items.some((item) => item.period);
   const taxDoc = invoice.trn !== "" && invoice.taxRateBp > 0;
@@ -56,7 +57,7 @@ export function InvoiceDocument({ invoice, settings }: { invoice: Invoice; setti
     (docType === "credit_note"
       ? (["Against invoice", invoice.relatedNumber] as const)
       : docType === "invoice"
-        ? (["From quote", invoice.relatedNumber] as const)
+        ? ([invoice.relatedNumber.startsWith(settings.prefixes.proforma) ? "From proforma" : "From quote", invoice.relatedNumber] as const)
         : null);
 
   return (

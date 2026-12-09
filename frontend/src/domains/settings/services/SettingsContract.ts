@@ -22,6 +22,7 @@ export class SettingsContract {
     receipt: "Receipt",
     quote: "Quote",
     credit_note: "Credit note",
+    proforma: "Proforma invoice",
   };
 
   /** Placeholders the message templates understand. */
@@ -47,7 +48,7 @@ export class SettingsContract {
       milestone: { label: "milestone", rateMinor: null, layout: "consultancy" },
       fee: { label: "fee", rateMinor: null, layout: "consultancy" },
     },
-    prefixes: { invoice: "FIP-INV", receipt: "FIP-REC", quote: "FIP-QUO", credit_note: "FIP-CN" },
+    prefixes: { invoice: "FIP-INV", receipt: "FIP-REC", quote: "FIP-QUO", credit_note: "FIP-CN", proforma: "FIP-PRO" },
     documents: {
       invoice: {
         terms: INVOICE_TERMS,
@@ -72,6 +73,12 @@ export class SettingsContract {
         notes: "",
         whatsapp: `Hi {firstName},\n\nCredit note {number} for {amount} has been issued.\n\nView it here: {link}\n\n${SIGN_OFF}`,
         email: "Credit note {number} for {amount} has been issued.",
+      },
+      proforma: {
+        terms: "Payment: Your invoice and receipt are issued once this proforma is paid.\nThis document is a request for payment, not a tax invoice.",
+        notes: "",
+        whatsapp: `Hi {firstName},\n\nProforma invoice {number} for {amount} is ready.\n\nView it here: {link}\n\n${SIGN_OFF}`,
+        email: "Proforma invoice {number} for {amount} is ready. Your invoice and receipt follow once it is paid.",
       },
     },
     card: { show: false, note: "Card payments may include a processing fee." },

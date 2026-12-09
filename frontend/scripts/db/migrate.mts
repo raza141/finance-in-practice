@@ -1858,6 +1858,16 @@ const MIGRATIONS: Migration[] = [
       `INSERT INTO billing_settings (id) VALUES (true)`,
     ],
   },
+  {
+    // Proforma invoices: a request for payment, not booked anywhere. Paying one issues the real invoice (related_id points
+    // back at the proforma; the existing one-live-invoice-per-related_id index stops a double click making two) and its receipt.
+    id: "085_proforma",
+    statements: [
+      `ALTER TABLE invoices DROP CONSTRAINT invoices_doc_type_check`,
+      `ALTER TABLE invoices ADD CONSTRAINT invoices_doc_type_check CHECK (doc_type IN ('invoice', 'receipt', 'quote', 'credit_note', 'proforma'))`,
+      `CREATE SEQUENCE proforma_number_seq`,
+    ],
+  },
 ];
 
 // Explicit fields, not constructor parameter properties: Node runs this file

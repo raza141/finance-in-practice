@@ -5,12 +5,15 @@ import { PageHeader, PRIMARY_ACTION } from "@/domains/admin/components/PageHeade
 import { PendingButton } from "@/domains/admin/components/PendingButton";
 import { AdminAuth } from "@/domains/admin/server/AdminAuth";
 import { syncLectures } from "@/domains/billing/actions/lectures";
+import { createProforma } from "@/domains/billing/actions/proforma";
 import { AddLectureForm, LectureRow, LinkPair, hours } from "@/domains/billing/components/LectureViews";
 import { LectureRepository } from "@/domains/billing/server/LectureRepository";
+import { proformaProblem } from "@/domains/billing/services/ProformaBuilder";
 import { LectureSyncJob } from "@/domains/billing/server/LectureSyncJob";
 import { LectureRules } from "@/domains/billing/services/LectureRules";
 import type { Lecture } from "@/domains/billing/types";
 import { ZonedCalendar } from "@/domains/booking/services/ZonedCalendar";
+import { RAISED_GOLD } from "@/core/components/ui/buttonStyles";
 import { ClientRepository } from "@/domains/invoices/server/ClientRepository";
 import { InvoiceContract } from "@/domains/invoices/services/InvoiceContract";
 import { InvoiceMath } from "@/domains/invoices/services/InvoiceMath";
@@ -60,9 +63,8 @@ export default async function LecturesPage({ searchParams }: { searchParams: Pro
   const byId = new Map(all.map((l) => [l.id, l]));
   const reviews = all.filter((l) => l.needsReview);
   const needRate = all.filter((l) => LectureRules.billable({ ...l }) && l.rateMinor === null);
-  const unbilled = all.filter(
-    (l) => LectureRules.billable(l) || (l.state === "unbilled" && l.billing === "per_lecture" && (l.delivery === "cancelled" || l.delivery === "no_show")),
-  );
+  // What can go on a proforma: taught lectures, billed cancellations, and upcoming booked ones (prepaid, left unticked).
+  const unbilled = all.filter((l) => l.state === "unbilled" && l.billing === "per_lecture" && (l.delivery !== "delivered" || l.minutes > 0));
   const byClient = new Map<string, Lecture[]>();
   for (const l of unbilled) byClient.set(l.clientId, [...(byClient.get(l.clientId) ?? []), l]);
   const inMonth = all.filter((l) => LectureRules.dayOf(l.startsAt).startsWith(month));
@@ -174,9 +176,20 @@ export default async function LecturesPage({ searchParams }: { searchParams: Pro
                   </summary>
                   <ul className="mt-2 divide-y divide-line/60 pl-4">
                     {list.map((l) => (
-                      <LectureRow key={l.id} l={l} showStudent={false} />
+                      <LectureRow
+                        key={l.id}
+                        l={l}
+                        showStudent={false}
+                        pick={proformaProblem(l) === null ? { form: `bill-${clientId}`, checked: l.delivery !== "scheduled" } : undefined}
+                      />
                     ))}
                   </ul>
+                  <form id={`bill-${clientId}`} action={createProforma} className="mt-3 pl-4">
+                    <input type="hidden" name="clientId" value={clientId} />
+                    <PendingButton pendingLabel="Billing…" className={`${RAISED_GOLD} h-9 rounded-md px-4 text-sm font-medium`}>
+                      Bill now
+                    </PendingButton>
+                  </form>
                 </details>
               );
             })}

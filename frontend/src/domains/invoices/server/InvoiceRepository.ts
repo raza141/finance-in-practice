@@ -391,6 +391,13 @@ export class InvoiceRepository {
     return { paymentId: row.payment_id };
   }
 
+  /** A proforma that has been paid: its invoice now stands in for it. */
+  async markProformaPaid(id: string, invoiceNumber: string | null, actor: string): Promise<void> {
+    if (!UUID.test(id)) return;
+    const rows = await this.sql`UPDATE invoices SET status = 'paid', paid_at = now(), updated_at = now() WHERE id = ${id} AND doc_type = 'proforma' AND status = 'sent' RETURNING id`;
+    if (rows.length > 0) await this.logEvent(id, actor, "paid", `became invoice ${invoiceNumber ?? ""}`.trim());
+  }
+
   /** An invoice whose payments and credit notes now cover it is marked paid (after a credit note is issued). */
   async settleIfCovered(id: string, actor: string): Promise<void> {
     if (!UUID.test(id)) return;

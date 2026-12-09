@@ -93,7 +93,7 @@ export class InvoiceContract {
   };
   /** Units on documents issued before migration 029, printed as issued. */
   static readonly LEGACY_UNITS: Readonly<Record<LegacyUnit, string>> = { "on-demand": "on demand", contract: "contract" };
-  static readonly DOC_TYPES: readonly DocumentType[] = ["invoice", "receipt", "quote", "credit_note"];
+  static readonly DOC_TYPES: readonly DocumentType[] = ["invoice", "receipt", "quote", "credit_note", "proforma"];
   static readonly PAYMENT_TERMS: Readonly<Record<PaymentTerms, string>> = {
     upfront: "Paid upfront",
     on_receipt: "Due on receipt",

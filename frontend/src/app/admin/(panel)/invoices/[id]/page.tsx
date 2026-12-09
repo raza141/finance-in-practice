@@ -1,3 +1,4 @@
+import { payProforma, voidProforma } from "@/domains/billing/actions/proforma";
 import { randomUUID } from "node:crypto";
 
 import type { Metadata } from "next";
@@ -53,6 +54,7 @@ const NOTICES: Record<string, { text: string; tone: "ok" | "warn" }> = {
   duplicated: { text: "Copied into a new draft. Edit it and issue it when ready.", tone: "ok" },
   "next-month": { text: "Next month’s draft is ready: due date and months moved on. Check it, then issue it.", tone: "ok" },
   "from-quote": { text: "Invoice drafted from the accepted quote. Check it, then issue it.", tone: "ok" },
+  proforma: { text: "Proforma issued. Send it to the student: when they pay, record it here and the invoice and receipt are made for you.", tone: "ok" },
   "quote-invoiced": { text: "This quote already has an invoice: here it is. Void it first to convert the quote again.", tone: "warn" },
   "credit-draft": { text: "Credit note drafted with the invoice’s lines. Edit them down to the amount credited, then issue it.", tone: "ok" },
   receipt: { text: "Receipt issued and payment recorded. Share it below.", tone: "ok" },
@@ -120,7 +122,7 @@ export default async function DocumentPage({ params, searchParams }: PageProps<"
   const id = { id: doc.id };
   const url = `${siteConfig.url}/invoice/${doc.token}`;
   const expires = DocumentAccess.expiresAt(doc);
-  const quoteInvoice = doc.docType === "quote" ? related.find((r) => r.docType === "invoice" && r.status !== "void") : undefined;
+  const quoteInvoice = doc.docType === "quote" || doc.docType === "proforma" ? related.find((r) => r.docType === "invoice" && r.status !== "void") : undefined;
 
   return (
     <div className="max-w-4xl">
@@ -160,7 +162,7 @@ export default async function DocumentPage({ params, searchParams }: PageProps<"
       )}
       {doc.relatedId && doc.relatedNumber && (
         <p className="mt-1 text-sm text-muted">
-          {doc.docType === "credit_note" ? "Credits invoice" : doc.docType === "receipt" ? "Receipt for invoice" : "From quote"}{" "}
+          {doc.docType === "credit_note" ? "Credits invoice" : doc.docType === "receipt" ? "Receipt for invoice" : doc.relatedNumber.startsWith(settings.prefixes.proforma) ? "From proforma" : "From quote"}{" "}
           <Link href={`/admin/invoices/${doc.relatedId}`} className="font-mono text-quant underline decoration-ink/30 underline-offset-4 hover:decoration-current">
             {doc.relatedNumber}
           </Link>
@@ -308,6 +310,44 @@ export default async function DocumentPage({ params, searchParams }: PageProps<"
                   </PendingButton>
                 </form>
               )}
+            </section>
+          )}
+
+          {doc.docType === "proforma" && doc.status === "sent" && !quoteInvoice && (
+            <section className="mt-8 rounded-lg border border-line p-5">
+              <h2 className="text-lg">Payment received</h2>
+              <form action={payProforma} className="mt-4 grid items-end gap-3 sm:grid-cols-3">
+                <input type="hidden" name="id" value={doc.id} />
+                <input type="hidden" name="submissionKey" value={randomUUID()} />
+                <label className="text-xs text-muted">
+                  Amount ({doc.currency})
+                  <input name="amount" inputMode="decimal" required defaultValue={InvoiceMath.majorInput(doc.totalMinor)} className={`${FIELD} mt-1`} />
+                </label>
+                <label className="text-xs text-muted">
+                  Received on
+                  <input name="paidOn" type="date" required defaultValue={today} className={`${FIELD} mt-1`} />
+                </label>
+                <label className="text-xs text-muted">
+                  Method
+                  <select name="method" defaultValue="bank" className={`${FIELD} mt-1`}>
+                    {Object.entries(InvoiceContract.PAYMENT_METHODS).map(([value, name]) => (
+                      <option key={value} value={value}>
+                        {name}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <label className="text-xs text-muted">
+                  Reference (optional)
+                  <input name="reference" maxLength={80} className={`${FIELD} mt-1`} />
+                </label>
+                <PendingButton pendingLabel="Saving…" className={`${BUTTON} sm:col-span-3 sm:justify-self-start`}>
+                  Record payment and make the invoice
+                </PendingButton>
+              </form>
+              <div className="mt-4">
+                <Action action={voidProforma} extra={id} label="Void this proforma" pending="Voiding…" className="text-sm text-red-300/90 hover:underline" />
+              </div>
             </section>
           )}
 
