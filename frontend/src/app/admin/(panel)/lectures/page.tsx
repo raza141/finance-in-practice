@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 
 import { FIELD } from "@/domains/admin/components/FormField";
-import { PageHeader, PRIMARY_ACTION } from "@/domains/admin/components/PageHeader";
+import { PageHeader } from "@/domains/admin/components/PageHeader";
 import { PendingButton } from "@/domains/admin/components/PendingButton";
 import { AdminAuth } from "@/domains/admin/server/AdminAuth";
 import { syncLectures } from "@/domains/billing/actions/lectures";
@@ -91,9 +91,12 @@ export default async function LecturesPage({ searchParams }: { searchParams: Pro
                 Sync now
               </PendingButton>
             </form>
-            <a href="#add" className={PRIMARY_ACTION}>
-              Add a past lecture
-            </a>
+            <AddLectureForm
+              clients={clients.map((c) => ({ id: c.id, name: c.name }))}
+              services={services.map((x) => ({ id: x.id, code: x.code, name: x.name, prices: x.prices }))}
+              today={today}
+              open={open}
+            />
           </>
         }
       />
@@ -228,13 +231,6 @@ export default async function LecturesPage({ searchParams }: { searchParams: Pro
           </ul>
         )}
       </section>
-
-      <AddLectureForm
-        clients={clients.map((c) => ({ id: c.id, name: c.name }))}
-        services={services.map((x) => ({ id: x.id, code: x.code, name: x.name, prices: x.prices }))}
-        today={today}
-        open={open}
-      />
     </div>
   );
 }
