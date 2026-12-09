@@ -4,6 +4,7 @@ import { Database, type Sql } from "@/core/db/Database";
 import type { Currency } from "@/domains/invoices/types";
 
 import { JournalRules } from "../services/JournalRules";
+import type { AccountBalance } from "../services/Reports";
 import { ACCOUNT, type Account, type Entry, Line, MonthRow, Posted, Receivable, Source } from "../types";
 
 interface SourceRow {
@@ -63,7 +64,30 @@ export class JournalRepository {
       rate_minor: number | null;
       minutes: number;
     })[];
+    const expenses = clientId
+      ? []
+      : ((await this.sql`SELECT id, spent_on::text AS on_date, account, amount_minor AS amount, currency, paid_from, note, kind FROM expenses`) as {
+          id: string;
+          on_date: string;
+          account: string;
+          amount: number;
+          currency: Currency;
+          paid_from: "bank" | "cash" | "owner";
+          note: string;
+          kind: string;
+        }[]);
     return [
+      ...expenses.map((x): Source => ({
+        kind: "expense",
+        id: x.id,
+        clientId: null,
+        currency: x.currency,
+        date: x.on_date,
+        amountMinor: Number(x.amount),
+        memo: `${x.kind === "drawing" ? "Drawing" : "Expense"}${x.note ? ` · ${x.note}` : ""}`.slice(0, 200),
+        account: x.account,
+        funding: x.paid_from,
+      })),
       ...lectures.map((l): Source => {
         const delivered = l.delivery === "delivered";
         const party = Number(l.party_size);
@@ -142,7 +166,7 @@ export class JournalRepository {
 
   /** Writes whatever the journal is missing, in one transaction; running it twice, or at once from two pages, writes nothing twice. Returns how many entries were added. */
   async sync(today: string): Promise<number> {
-    const entries = JournalRules.plan(await this.sources(), await this.posted(), today);
+    const entries = JournalRules.plan(await this.sources(), await this.posted(), today, await this.closedThrough());
     if (entries.length === 0) return 0;
     const data = entries.map((e: Entry) => ({
       source: e.source,
@@ -174,6 +198,59 @@ export class JournalRepository {
   }
 
   /** Per currency and month: revenue earned (invoiced less credit notes), invoiced, collected, and what was still owed at the month's end. */
+  /** The last day of the closed period, or null. */
+  async closedThrough(): Promise<string | null> {
+    const r = (await this.sql`SELECT closed_through::text AS d FROM billing_settings LIMIT 1`) as { d: string | null }[];
+    return r[0]?.d ?? null;
+  }
+
+  /** Every account's movement between two days (either end open), per currency, with its kind: the input to the reports. */
+  async balances(from: string | null, to: string | null): Promise<AccountBalance[]> {
+    const rows = (await this.sql`
+      SELECT e.currency, a.code, a.name, a.kind, SUM(l.debit_minor) AS debit, SUM(l.credit_minor) AS credit
+      FROM journal_lines l JOIN journal_entries e ON e.id = l.entry_id JOIN journal_accounts a ON a.code = l.account
+      WHERE (${from}::date IS NULL OR e.entry_date >= ${from}::date) AND (${to}::date IS NULL OR e.entry_date <= ${to}::date)
+      GROUP BY e.currency, a.code, a.name, a.kind ORDER BY e.currency, a.code
+    `) as { currency: Currency; code: string; name: string; kind: AccountBalance["kind"]; debit: string; credit: string }[];
+    return rows.map((r) => ({ currency: r.currency, code: r.code, name: r.name, kind: r.kind, debitMinor: Number(r.debit), creditMinor: Number(r.credit) }));
+  }
+
+  /** Every journal line in a period, for the CSV export. */
+  async lines(from: string | null, to: string | null) {
+    return (await this.sql`
+      SELECT e.entry_date::text AS date, e.source, e.kind, e.revision, e.currency, e.memo, l.account, l.debit_minor AS debit, l.credit_minor AS credit
+      FROM journal_lines l JOIN journal_entries e ON e.id = l.entry_id
+      WHERE (${from}::date IS NULL OR e.entry_date >= ${from}::date) AND (${to}::date IS NULL OR e.entry_date <= ${to}::date)
+      ORDER BY e.entry_date, e.created_at, l.id
+    `) as { date: string; source: string; kind: string; revision: number; currency: string; memo: string; account: string; debit: number; credit: number }[];
+  }
+
+  /** Expenses and drawings, newest first. */
+  async expenses() {
+    return (await this.sql`
+      SELECT x.id, x.spent_on::text AS date, x.kind, x.account, a.name AS account_name, x.amount_minor AS amount, x.currency, x.paid_from, x.note
+      FROM expenses x JOIN journal_accounts a ON a.code = x.account ORDER BY x.spent_on DESC, x.created_at DESC LIMIT 200
+    `) as {
+      id: string;
+      date: string;
+      kind: string;
+      account: string;
+      account_name: string;
+      amount: number;
+      currency: Currency;
+      paid_from: string;
+      note: string;
+    }[];
+  }
+
+  /** The accounts expenses and drawings can be charged to. */
+  async expenseAccounts(): Promise<{ code: string; name: string }[]> {
+    return (await this.sql`SELECT code, name FROM journal_accounts WHERE kind = 'expense' AND NOT is_summary AND is_active ORDER BY code`) as {
+      code: string;
+      name: string;
+    }[];
+  }
+
   async months(): Promise<MonthRow[]> {
     const rows = (await this.sql`
       SELECT e.currency, to_char(e.entry_date, 'YYYY-MM') AS month,

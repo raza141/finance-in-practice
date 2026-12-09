@@ -13,12 +13,12 @@ export class StatementRepository {
     if (!journal) return [];
     const sources = await journal.sources(clientId);
     return sources
-      .filter((s) => s.amountMinor > 0)
+      .filter((s) => s.amountMinor > 0 && s.kind !== "expense")
       .map((s): LedgerEntry => {
         const charge = s.kind === "lecture" || s.kind === "invoice";
         return {
           date: s.date,
-          kind: s.kind === "invoice" ? (s.memo.startsWith("Receipt") ? "receipt" : "invoice") : s.kind,
+          kind: s.kind === "invoice" ? (s.memo.startsWith("Receipt") ? "receipt" : "invoice") : (s.kind as LedgerEntry["kind"]),
           documentId: s.documentId ?? s.id,
           number: s.ref ?? null,
           currency: s.currency,

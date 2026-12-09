@@ -24,6 +24,7 @@ const sameLines = (a: readonly Line[], b: readonly Line[]) => {
 export class JournalRules {
   /** One source on its own, with no student balance in play. */
   static lines(source: Source["kind"], amountMinor: number, revenue: string = ACCOUNT.REVENUE, method: Source["method"] = "bank"): Line[] {
+    if (source === "expense") throw new Error("an expense is posted from its own account and funding");
     const money = method === "cash" ? ACCOUNT.CASH : ACCOUNT.BANK;
     const [debit, credit] =
       source === "invoice" || source === "lecture"
@@ -44,6 +45,14 @@ export class JournalRules {
     const groups = new Map<string, Source[]>();
     for (const s of sources) {
       if (s.amountMinor <= 0) continue;
+      if (s.kind === "expense") {
+        const from = s.funding === "cash" ? ACCOUNT.CASH : s.funding === "owner" ? ACCOUNT.CAPITAL : ACCOUNT.BANK;
+        out.set(`${s.kind}:${s.id}`, [
+          { account: s.account ?? "55000", debitMinor: s.amountMinor, creditMinor: 0 },
+          { account: from, debitMinor: 0, creditMinor: s.amountMinor },
+        ]);
+        continue;
+      }
       if (!s.clientId) {
         out.set(`${s.kind}:${s.id}`, JournalRules.lines(s.kind, s.amountMinor, s.revenueAccount, s.method));
         continue;
@@ -86,7 +95,9 @@ export class JournalRules {
   }
 
   /** The entries still to write so the journal matches the sources. */
-  static plan(sources: readonly Source[], posted: readonly Posted[], today: string): Entry[] {
+  static plan(sources: readonly Source[], posted: readonly Posted[], today: string, closedThrough: string | null = null): Entry[] {
+    // Nothing is dated in a closed period: a change to it lands on the first open day.
+    const open = (date: string) => (closedThrough && date <= closedThrough ? JournalRules.nextDay(closedThrough) : date);
     const key = (kind: string, id: string) => `${kind}:${id}`;
     const byKey = new Map<string, Posted[]>();
     for (const p of posted) byKey.set(key(p.source, p.sourceId), [...(byKey.get(key(p.source, p.sourceId)) ?? []), p]);
@@ -110,7 +121,7 @@ export class JournalRules {
           clientId: active.clientId,
           currency: active.currency,
           // Undoing an entry to replace it keeps the original day, so the month nets out; undoing one for good (voided, removed) is dated the day it is noticed.
-          date: source && target.length > 0 ? active.date : today,
+          date: open(source && target.length > 0 ? active.date : today),
           memo: `Reversal: ${active.memo}`.slice(0, 200),
           lines: active.lines.map((l) => ({ account: l.account, debitMinor: l.creditMinor, creditMinor: l.debitMinor })),
         });
@@ -123,13 +134,18 @@ export class JournalRules {
           revision: Math.max(0, ...history.map((p) => p.revision)) + 1,
           clientId: source.clientId,
           currency: source.currency,
-          date: source.date,
+          date: open(source.date),
           memo: source.memo,
           lines: target,
         });
       }
     }
     return entries;
+  }
+
+  /** The day after a YYYY-MM-DD. */
+  static nextDay(date: string): string {
+    return new Date(Date.parse(`${date}T00:00:00Z`) + 86_400_000).toISOString().slice(0, 10);
   }
 
   /** Debits equal credits, for the trial balance and for tests. */

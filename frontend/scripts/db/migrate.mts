@@ -2008,6 +2008,38 @@ const MIGRATIONS: Migration[] = [
       `CREATE INDEX invoice_payments_client_idx ON invoice_payments (client_id) WHERE client_id IS NOT NULL`,
     ],
   },
+  {
+    // The owner's own costs (petrol, meals, software) and drawings, entered by hand and posted like everything else; and a period lock: nothing is
+    // dated on or before the closed day, a late change lands on the first open day.
+    id: "093_expenses_and_lock",
+    statements: [
+      `CREATE TABLE expenses (
+        id           uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+        spent_on     date NOT NULL,
+        kind         text NOT NULL DEFAULT 'expense' CHECK (kind IN ('expense', 'drawing')),
+        account      text NOT NULL REFERENCES journal_accounts (code),
+        amount_minor integer NOT NULL CHECK (amount_minor > 0),
+        currency     text NOT NULL DEFAULT 'AED' CHECK (currency IN ('AED', 'USD', 'PKR', 'GBP', 'EUR')),
+        paid_from    text NOT NULL CHECK (paid_from IN ('bank', 'cash', 'owner')),
+        note         text NOT NULL DEFAULT '' CHECK (char_length(note) <= 120),
+        created_at   timestamptz NOT NULL DEFAULT now(),
+        CHECK ((kind = 'drawing' AND account = '32000' AND paid_from <> 'owner') OR (kind = 'expense' AND left(account, 1) = '5'))
+      )`,
+      `CREATE INDEX expenses_spent_idx ON expenses (spent_on DESC)`,
+      `ALTER TABLE journal_entries DROP CONSTRAINT journal_entries_source_check`,
+      `ALTER TABLE journal_entries ADD CONSTRAINT journal_entries_source_check CHECK (source IN ('invoice', 'credit_note', 'payment', 'lecture', 'expense'))`,
+      `ALTER TABLE billing_settings ADD COLUMN closed_through date`,
+      `CREATE FUNCTION journal_check_period() RETURNS trigger LANGUAGE plpgsql AS $fn$
+        BEGIN
+          IF NEW.entry_date <= (SELECT closed_through FROM billing_settings LIMIT 1) THEN
+            RAISE EXCEPTION 'the period up to % is closed', (SELECT closed_through FROM billing_settings LIMIT 1);
+          END IF;
+          RETURN NEW;
+        END
+      $fn$`,
+      `CREATE TRIGGER journal_entries_period BEFORE INSERT ON journal_entries FOR EACH ROW EXECUTE FUNCTION journal_check_period()`,
+    ],
+  },
 ];
 
 // Explicit fields, not constructor parameter properties: Node runs this file

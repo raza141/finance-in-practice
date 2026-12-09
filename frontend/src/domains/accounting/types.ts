@@ -1,12 +1,22 @@
 import type { Currency } from "@/domains/invoices/types";
 
 /** The accounts the app posts to by itself; the rest of the chart is for the owner's own entries. */
-export const ACCOUNT = { BANK: "11001", CASH: "11002", AR: "12000", CREDIT: "21000", DEFERRED: "22000", REVENUE: "41000", CANCELLATION_FEES: "41900" } as const;
+export const ACCOUNT = {
+  BANK: "11001",
+  CASH: "11002",
+  AR: "12000",
+  CREDIT: "21000",
+  DEFERRED: "22000",
+  CAPITAL: "31000",
+  DRAWINGS: "32000",
+  REVENUE: "41000",
+  CANCELLATION_FEES: "41900",
+} as const;
 export type Account = string;
 
 /** A document or payment that belongs in the books, as the invoices tables hold it. */
 export interface Source {
-  kind: "invoice" | "credit_note" | "payment" | "lecture";
+  kind: "invoice" | "credit_note" | "payment" | "lecture" | "expense";
   id: string;
   clientId: string | null;
   currency: Currency;
@@ -18,6 +28,9 @@ export interface Source {
   revenueAccount?: Account;
   /** For a payment: how the money arrived. Cash goes to Cash in hand, anything else to the bank. */
   method?: "bank" | "cash" | "card";
+  /** An expense or drawing: the account it is charged to, and where the money came from (the owner paying personally is their capital put in). */
+  account?: Account;
+  funding?: "bank" | "cash" | "owner";
   /** What a statement shows for it: the document or receipt number, where to open it, a description, and a lecture's hours and rate per hour (per person times people). */
   ref?: string | null;
   documentId?: string;
