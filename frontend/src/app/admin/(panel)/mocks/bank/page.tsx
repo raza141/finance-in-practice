@@ -48,9 +48,12 @@ export default async function QuestionBankPage({ searchParams }: PageProps<"/adm
     const query = new URLSearchParams([...filters, ...Object.entries(extra)]).toString();
     return `/admin/mocks/bank${query && `?${query}`}`;
   };
-  // ponytail: every question's preview is rendered into the page; past a few thousand, load a topic's list on open.
-  const [pool, topics, chapters, editing, copying] = await Promise.all([
-    repo.pool(),
+  // While a question is open the list is left out, and a level or source filter is applied in SQL: each
+  // load used to read the whole bank from Neon. ponytail: no filter still reads every question; page it if that grows.
+  const listing = !edit && !copy;
+  const [pool, bankTags, topics, chapters, editing, copying] = await Promise.all([
+    listing ? repo.pool(undefined, [], level, tags.source) : [],
+    repo.bankTags(),
     repo.topicNames(),
     repo.chapterNames(),
     MockContract.isUuid(edit) ? repo.bankQuestion(edit) : null,
@@ -68,9 +71,7 @@ export default async function QuestionBankPage({ searchParams }: PageProps<"/adm
       MockContract.matches(q, search),
   );
   // The bank's own values, so the dropdowns only offer what's there.
-  const distinct = (k: "source" | "session") => [...new Set(pool.map((q) => q[k].trim()).filter(Boolean))].sort();
-  const sources = distinct("source");
-  const sessions = distinct("session");
+  const { sources, sessions } = bankTags;
   const groups = new Map<string, typeof shown>();
   for (const q of shown) {
     const key = q.topic.trim().toLowerCase();
@@ -127,7 +128,7 @@ export default async function QuestionBankPage({ searchParams }: PageProps<"/adm
         </section>
       )}
 
-      <details open={pool.length === 0} className="mt-6 rounded-lg border border-line p-5">
+      <details open={bankTags.total === 0} className="mt-6 rounded-lg border border-line p-5">
         <summary className="cursor-pointer text-lg">Upload a sheet</summary>
         <div className="mt-4">
           <BankUploadForm />
@@ -231,8 +232,8 @@ export default async function QuestionBankPage({ searchParams }: PageProps<"/adm
         </button>
       </form>
 
-      {shown.length === 0 ? (
-        <p className="mt-6 text-muted">{pool.length === 0 ? "The bank is empty: upload a sheet above." : "No questions match."}</p>
+      {!listing ? null : shown.length === 0 ? (
+        <p className="mt-6 text-muted">{bankTags.total === 0 ? "The bank is empty: upload a sheet above." : "No questions match."}</p>
       ) : (
         <form action={updateBankQuestions} className="mt-6 grid gap-4">
           <div className="flex flex-wrap items-center gap-2">

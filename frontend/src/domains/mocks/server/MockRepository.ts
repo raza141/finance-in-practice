@@ -380,9 +380,15 @@ export class MockRepository {
    * Every bank question, or with `mock` only what can still go into it: active, the right usage, and not
    * already in it. Topics are matched ignoring case and spaces at the ends, as Progress matches them.
    * `avoid` leaves out what those clients have met: anything in an assessment they've started, under any copy.
-   * `level` keeps to one CFA level (a mock's own, when given); null: every level.
+   * `level` keeps to one CFA level (a mock's own, when given); null: every level. `source` keeps to one source ("" any),
+   * so the bank page reads one paper rather than the whole bank (Neon bills the transfer).
    */
-  async pool(mock?: Pick<MockExam, "id" | "mockType" | "level">, avoid: string[] = [], level: CfaLevel | null = mock?.level ?? null): Promise<PoolQuestion[]> {
+  async pool(
+    mock?: Pick<MockExam, "id" | "mockType" | "level">,
+    avoid: string[] = [],
+    level: CfaLevel | null = mock?.level ?? null,
+    source = "",
+  ): Promise<PoolQuestion[]> {
     const usages = mock ? MockContract.usages(mock.mockType) : [];
     const rows = (await this.sql`
       SELECT DISTINCT ON (q.content_key) q.id, COALESCE(q.number, 0) AS number, q.topic, q.chapter, q.usage, q.level, q.retired, q.vignette, q.question,
@@ -400,11 +406,23 @@ export class MockRepository {
       ))
         AND q.content_key NOT IN (SELECT s.content_key FROM mock_attempts a JOIN mock_items i ON i.mock_id = a.mock_id JOIN mock_questions s ON s.id = i.question_id WHERE a.client_id = ANY(${avoid}::uuid[]))
         AND (${level}::smallint IS NULL OR q.level = ${level}::smallint)
+        AND (${source} = '' OR lower(trim(q.source)) = lower(trim(${source})))
       ORDER BY q.content_key, q.id
     `) as BankRow[];
     return rows
       .map(MockRepository.toBank)
       .sort((a, b) => a.topic.toLowerCase().localeCompare(b.topic.toLowerCase()) || a.chapter.toLowerCase().localeCompare(b.chapter.toLowerCase()) || a.question.localeCompare(b.question));
+  }
+
+  /** The bank's sources and sessions for the filter lists, and its size, without reading any question text. */
+  async bankTags(): Promise<{ sources: string[]; sessions: string[]; total: number }> {
+    const [row] = (await this.sql`
+      SELECT
+        ARRAY(SELECT DISTINCT trim(source) FROM mock_questions WHERE trim(source) <> '' ORDER BY 1) AS sources,
+        ARRAY(SELECT DISTINCT trim(session) FROM mock_questions WHERE trim(session) <> '' ORDER BY 1) AS sessions,
+        (SELECT count(DISTINCT content_key)::int FROM mock_questions) AS total
+    `) as { sources: string[]; sessions: string[]; total: number }[];
+    return row;
   }
 
   /** One bank question by the id of any of its copies: an assessment may hold a copy `pool` doesn't list. */
