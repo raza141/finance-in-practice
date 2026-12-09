@@ -9,10 +9,10 @@ export interface ManualLectureInput {
   startsAt: Date;
   minutes: number;
   kind: "one_on_one" | "group";
-  /** Students sharing a group lecture (2 or more), else null. */
-  groupSize: number | null;
+  /** The students of a group lecture (2 or more, each billed their own rate); empty for a one-on-one. */
+  clientIds: string[];
   course: string;
-  /** Per hour in major units as typed (a group line's price); null = use the student's own rate. */
+  /** Per hour in major units as typed (per student for a group); null = the usual rate for the student. */
   rate: number | null;
   note: string;
 }
@@ -27,9 +27,14 @@ export class LectureContract {
 
   static parse(fields: Record<string, unknown>, today: string, now: Date = new Date()): LectureResult {
     const text = (name: string) => (typeof fields[name] === "string" ? (fields[name] as string).trim() : "");
-    const clientId = text("clientId");
+    const kind = text("kind") === "group" ? "group" : "one_on_one";
+    const clientIds = kind === "group" ? [...new Set(text("clientIds").split(",").filter(Boolean))] : [];
+    if (kind === "group" && (clientIds.length < 2 || clientIds.length > 50 || clientIds.some((id) => !LectureContract.UUID.test(id))))
+      return { ok: false, error: "Pick the students of the group (at least two)." };
+    const clientId = kind === "group" ? "" : text("clientId");
     const newName = text("newName");
-    if (clientId ? !LectureContract.UUID.test(clientId) : newName.length < 2) return { ok: false, error: "Pick the student, or type a new student's name." };
+    if (kind === "one_on_one" && (clientId ? !LectureContract.UUID.test(clientId) : newName.length < 2))
+      return { ok: false, error: "Pick the student, or type a new student's name." };
     if (newName.length > 120) return { ok: false, error: "Keep the name under 120 characters." };
     const newEmail = text("newEmail").toLowerCase();
     if (newEmail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(newEmail)) return { ok: false, error: "That email doesn't look right." };
@@ -49,20 +54,16 @@ export class LectureContract {
     if (!/^\d+(\.\d{1,2})?$/.test(hoursRaw) || minutes < LectureContract.MIN_MINUTES || minutes > LectureContract.MAX_MINUTES) {
       return { ok: false, error: "Enter the length in hours, from 0.25 to 10 (e.g. 1.5)." };
     }
-    const kind = text("kind") === "group" ? "group" : "one_on_one";
     const rateRaw = text("rate").replace(",", ".");
     const rate = rateRaw === "" ? null : Number(rateRaw);
     if (rate !== null && (!/^\d+(\.\d{1,2})?$/.test(rateRaw) || rate <= 0 || rate > 100_000))
       return { ok: false, error: "Enter the rate per hour as a number." };
-    if (kind === "group" && rate === null) return { ok: false, error: "A group lecture needs its own rate per hour for this student." };
+    if (kind === "group" && rate === null) return { ok: false, error: "Enter the rate per student per hour." };
     const serviceId = text("serviceId");
     if (serviceId && !LectureContract.UUID.test(serviceId)) return { ok: false, error: "Pick the service again." };
-    const groupSize = kind === "group" ? Number(text("groupSize")) : null;
-    if (groupSize !== null && (!Number.isInteger(groupSize) || groupSize < 2 || groupSize > 50))
-      return { ok: false, error: "Enter how many students are in the group (2 to 50)." };
     const course = text("course");
     const note = text("note");
     if (course.length > 120 || note.length > 200) return { ok: false, error: "Keep the course under 120 and the note under 200 characters." };
-    return { ok: true, value: { clientId, newName, newEmail, newPhone, serviceId, startsAt, minutes, kind, groupSize, course, rate, note } };
+    return { ok: true, value: { clientId, newName, newEmail, newPhone, serviceId, startsAt, minutes, kind, clientIds, course, rate, note } };
   }
 }

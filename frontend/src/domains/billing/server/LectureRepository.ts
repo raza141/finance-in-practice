@@ -48,6 +48,15 @@ export interface BillingSettingsRow {
   goLive: string;
   lastSyncAt: Date | null;
   lastSyncError: string | null;
+  /** What the last sync left for the owner: calendar bookings that match a typed lecture, and bookings from people who aren't clients. */
+  attention: SyncAttention;
+  /** The usual price per student per hour of a group lecture, in minor units. */
+  groupRateMinor: number;
+}
+
+export interface SyncAttention {
+  duplicates: { manualId: string; uid: string; startsAt: string }[];
+  unmatched: { uid: string; start: string; email: string; name: string }[];
 }
 
 /** The lecture ledger (migration 084). All SQL for it lives here; billed rows are protected here, not just in the screens. */
@@ -60,16 +69,29 @@ export class LectureRepository {
   }
 
   async settings(): Promise<BillingSettingsRow> {
-    const [row] = (await this.sql`SELECT go_live::text AS go_live, last_sync_at, last_sync_error FROM billing_settings WHERE id`) as {
+    const [row] = (await this.sql`
+      SELECT go_live::text AS go_live, last_sync_at, last_sync_error, attention, group_rate_minor FROM billing_settings WHERE id
+    `) as {
       go_live: string;
       last_sync_at: Date | null;
       last_sync_error: string | null;
+      attention: SyncAttention;
+      group_rate_minor: number;
     }[];
-    return { goLive: row.go_live, lastSyncAt: row.last_sync_at, lastSyncError: row.last_sync_error };
+    return {
+      goLive: row.go_live,
+      lastSyncAt: row.last_sync_at,
+      lastSyncError: row.last_sync_error,
+      attention: row.attention,
+      groupRateMinor: row.group_rate_minor,
+    };
   }
 
-  async stampSync(error: string | null): Promise<void> {
-    await this.sql`UPDATE billing_settings SET last_sync_at = now(), last_sync_error = ${error} WHERE id`;
+  /** Records that a sync ran; a good one also keeps what it left for the owner. */
+  async stampSync(error: string | null, attention?: SyncAttention): Promise<void> {
+    if (attention)
+      await this.sql`UPDATE billing_settings SET last_sync_at = now(), last_sync_error = NULL, attention = ${JSON.stringify(attention)}::jsonb WHERE id`;
+    else await this.sql`UPDATE billing_settings SET last_sync_at = now(), last_sync_error = ${error} WHERE id`;
   }
 
   /** Lectures from `from` (a Dubai date) on, newest first, plus every hand-typed one whatever its date. */

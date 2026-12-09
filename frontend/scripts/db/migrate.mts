@@ -1966,6 +1966,15 @@ const MIGRATIONS: Migration[] = [
       `CREATE TRIGGER journal_entries_no_edit BEFORE UPDATE ON journal_entries FOR EACH ROW EXECUTE FUNCTION journal_no_edit()`,
     ],
   },
+  {
+    // The sync runs at admin login and on "Sync now" only, so what needs the owner after it (possible duplicates, bookings from non-clients) is kept; and the usual price per student of a group lecture.
+    id: "089_billing_attention",
+    statements: [
+      `ALTER TABLE billing_settings
+        ADD COLUMN attention jsonb NOT NULL DEFAULT '{"duplicates":[],"unmatched":[]}',
+        ADD COLUMN group_rate_minor integer NOT NULL DEFAULT 10000 CHECK (group_rate_minor > 0)`,
+    ],
+  },
 ];
 
 // Explicit fields, not constructor parameter properties: Node runs this file

@@ -72,10 +72,10 @@ export class ProformaBuilder {
     return name ?? "Tutoring";
   }
 
-  /** As on the invoice form: the group rate and each student's share. */
+  /** A group line says how many students shared the lecture and the price each pays. */
   private static groupNote(l: Lecture): string {
     if (l.kind !== "group" || !l.groupSize || l.rateMinor === null || !l.currency) return "";
-    return `Group rate ${InvoiceMath.money(l.rateMinor, l.currency)}/hour for ${l.groupSize} students (${InvoiceMath.money(Math.round(l.rateMinor / l.groupSize), l.currency)} per student)`;
+    return `Group of ${l.groupSize} students, ${InvoiceMath.money(l.rateMinor, l.currency)} per student per hour`;
   }
 
   static total(items: readonly InvoiceItem[]): number {

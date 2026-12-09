@@ -28,24 +28,31 @@ export function AddLectureForm({
   clients,
   services,
   today,
+  groupRate,
   open,
   message,
 }: {
   clients: { id: string; name: string }[];
   services: ServiceOption[];
   today: string;
+  /** The usual price per student per hour of a group lecture, as typed (e.g. "100"). */
+  groupRate: string;
   open: boolean;
   message?: string;
 }) {
   const [serviceId, setServiceId] = useState("");
   const [kind, setKind] = useState<"one_on_one" | "group">("one_on_one");
   const [date, setDate] = useState(today);
+  const [hoursText, setHoursText] = useState("1");
   const service = services.find((s) => s.id === serviceId);
   const price = service ? CatalogueContract.priceOn(service.prices, "hour", "AED", date) : null;
   const group = kind === "group";
   // The catalogue's hourly price fills the rate for a one-on-one; typing in the box overrides it. A group has no catalogue price: it asks for its own.
   const [typed, setTyped] = useState<string | null>(null);
-  const rate = typed ?? (!group && price ? InvoiceMath.majorInput(price.rateMinor) : "");
+  const rate = typed ?? (group ? groupRate : price ? InvoiceMath.majorInput(price.rateMinor) : "");
+  const [students, setStudents] = useState<string[]>([]);
+  const hours = Number(hoursText.replace(",", "."));
+  const total = Number(rate.replace(",", ".")) * students.length * (Number.isFinite(hours) ? hours : 0);
   const dialog = useRef<HTMLDialogElement>(null);
   const heading = useId();
   // A refused save sends the page back with the form wanted open: show it again, with the message on the page behind.
@@ -73,34 +80,82 @@ export function AddLectureForm({
               {message}
             </p>
           )}
-          <label className={`${LABEL} sm:col-span-2`}>
-            Student
-            <select name="clientId" defaultValue="" className={FIELD}>
-              <option value="">Not on the list: add below</option>
-              {clients.map((c) => (
-                <option key={c.id} value={c.id}>
-                  {c.name}
-                </option>
+          <fieldset className="sm:col-span-2">
+            <legend className={LABEL}>Kind</legend>
+            <input type="hidden" name="kind" value={kind} />
+            <div className="mt-1 inline-flex rounded-md border border-line p-0.5" role="radiogroup" aria-label="Kind">
+              {(
+                [
+                  ["one_on_one", "One-on-one"],
+                  ["group", "Group"],
+                ] as const
+              ).map(([value, text]) => (
+                <button
+                  key={value}
+                  type="button"
+                  role="radio"
+                  aria-checked={kind === value}
+                  onClick={() => {
+                    setKind(value);
+                    setTyped(null);
+                  }}
+                  className={`min-h-9 rounded px-4 text-sm transition-colors ${kind === value ? "bg-surface-raised text-ink" : "text-muted hover:text-ink"}`}
+                >
+                  {text}
+                </button>
               ))}
-            </select>
-          </label>
-          <details className="sm:col-span-2">
-            <summary className="cursor-pointer text-sm text-muted">New student</summary>
-            <div className="mt-3 grid gap-4 sm:grid-cols-3">
-              <label className={LABEL}>
-                Name
-                <input name="newName" maxLength={120} className={FIELD} />
-              </label>
-              <label className={LABEL}>
-                Email
-                <input name="newEmail" type="email" maxLength={160} className={FIELD} />
-              </label>
-              <label className={LABEL}>
-                Phone
-                <input name="newPhone" type="tel" maxLength={40} className={FIELD} />
-              </label>
             </div>
-          </details>
+          </fieldset>
+
+          {group ? (
+            <fieldset className="sm:col-span-2">
+              <legend className={LABEL}>Students ({students.length} picked)</legend>
+              <input type="hidden" name="clientIds" value={students.join(",")} />
+              <div className="mt-1 grid max-h-44 gap-1 overflow-y-auto rounded-md border border-line p-2 sm:grid-cols-2">
+                {clients.map((c) => (
+                  <label key={c.id} className="flex min-h-9 items-center gap-2 text-sm">
+                    <input
+                      type="checkbox"
+                      checked={students.includes(c.id)}
+                      onChange={(e) => setStudents((list) => (e.target.checked ? [...list, c.id] : list.filter((id) => id !== c.id)))}
+                    />
+                    {c.name}
+                  </label>
+                ))}
+              </div>
+            </fieldset>
+          ) : (
+            <>
+              <label className={`${LABEL} sm:col-span-2`}>
+                Student
+                <select name="clientId" defaultValue="" className={FIELD}>
+                  <option value="">Not on the list: add below</option>
+                  {clients.map((c) => (
+                    <option key={c.id} value={c.id}>
+                      {c.name}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <details className="sm:col-span-2">
+                <summary className="cursor-pointer text-sm text-muted">New student</summary>
+                <div className="mt-3 grid gap-4 sm:grid-cols-3">
+                  <label className={LABEL}>
+                    Name
+                    <input name="newName" maxLength={120} className={FIELD} />
+                  </label>
+                  <label className={LABEL}>
+                    Email
+                    <input name="newEmail" type="email" maxLength={160} className={FIELD} />
+                  </label>
+                  <label className={LABEL}>
+                    Phone
+                    <input name="newPhone" type="tel" maxLength={40} className={FIELD} />
+                  </label>
+                </div>
+              </details>
+            </>
+          )}
 
           <label className={`${LABEL} sm:col-span-2`}>
             Service code
@@ -122,29 +177,6 @@ export function AddLectureForm({
             </select>
           </label>
           <label className={LABEL}>
-            Kind
-            <select
-              name="kind"
-              value={kind}
-              onChange={(e) => {
-                setKind(e.target.value as typeof kind);
-                setTyped(null);
-              }}
-              className={FIELD}
-            >
-              <option value="one_on_one">One-on-one session</option>
-              <option value="group">Group session</option>
-            </select>
-          </label>
-          {group ? (
-            <label className={LABEL}>
-              Students in the group
-              <input name="groupSize" inputMode="numeric" defaultValue="2" required className={FIELD} />
-            </label>
-          ) : (
-            <span aria-hidden="true" className="hidden sm:block" />
-          )}
-          <label className={LABEL}>
             Date
             <input name="date" type="date" max={today} value={date} onChange={(e) => setDate(e.target.value)} required className={FIELD} />
           </label>
@@ -154,12 +186,17 @@ export function AddLectureForm({
           </label>
           <label className={LABEL}>
             Hours
-            <input name="hours" inputMode="decimal" defaultValue="1" required className={FIELD} />
+            <input name="hours" inputMode="decimal" value={hoursText} onChange={(e) => setHoursText(e.target.value)} required className={FIELD} />
           </label>
           <label className={LABEL}>
-            {group ? "Group rate per hour (all students)" : "Rate per hour"}
+            {group ? "Rate per student per hour" : "Rate per hour"}
             <input name="rate" inputMode="decimal" required={group} value={rate} onChange={(e) => setTyped(e.target.value)} className={FIELD} />
           </label>
+          {group && students.length > 0 && total > 0 && (
+            <p className="text-sm text-ink sm:col-span-2">
+              {students.length} students × {rate} × {hoursText} h = {InvoiceMath.money(Math.round(total * 100), "AED")}
+            </p>
+          )}
           <label className={`${LABEL} sm:col-span-2`}>
             Note
             <input name="note" maxLength={200} className={FIELD} />

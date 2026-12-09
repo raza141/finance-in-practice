@@ -2,6 +2,9 @@ import type { Metadata } from "next";
 import Link from "next/link";
 
 import { PageHeader } from "@/domains/admin/components/PageHeader";
+import { PendingButton } from "@/domains/admin/components/PendingButton";
+import { syncBooks } from "@/domains/accounting/actions/books";
+import { LectureRepository } from "@/domains/billing/server/LectureRepository";
 import { AdminAuth } from "@/domains/admin/server/AdminAuth";
 import { JournalRepository } from "@/domains/accounting/server/JournalRepository";
 import { ZonedCalendar } from "@/domains/booking/services/ZonedCalendar";
@@ -11,6 +14,16 @@ import type { Currency } from "@/domains/invoices/types";
 
 export const metadata: Metadata = { title: "Accounts" };
 
+const ago = (at: Date) => {
+  const minutes = Math.max(0, Math.round((Date.now() - at.getTime()) / 60_000));
+  return minutes < 1
+    ? "just now"
+    : minutes < 60
+      ? `${minutes} min ago`
+      : minutes < 1440
+        ? `${Math.round(minutes / 60)} h ago`
+        : `${Math.round(minutes / 1440)} d ago`;
+};
 const H2 = "mt-10 text-lg";
 const TH = "py-2 pr-4 text-left text-xs font-normal text-muted";
 const TD = "py-2 pr-4";
@@ -24,8 +37,14 @@ export default async function AccountsPage() {
   const repo = JournalRepository.fromEnv();
   if (!repo) return <p className="text-muted">The database is not configured.</p>;
   const today = new ZonedCalendar(InvoiceContract.DEFAULT_TIME_ZONE).today();
-  await repo.sync(today);
-  const [months, receivables, trial, unbilled] = await Promise.all([repo.months(), repo.receivables(), repo.trial(), repo.unbilled()]);
+  // Reads the books as the last sync left them (login or Update now); opening the page writes nothing.
+  const [months, receivables, trial, unbilled, settings] = await Promise.all([
+    repo.months(),
+    repo.receivables(),
+    repo.trial(),
+    repo.unbilled(),
+    LectureRepository.fromEnv()?.settings(),
+  ]);
 
   const currencies = [...new Set([...months.map((m) => m.currency), ...receivables.map((r) => r.currency)])] as Currency[];
   const money = (minor: number, currency: Currency) => InvoiceMath.money(minor, currency);
@@ -33,7 +52,20 @@ export default async function AccountsPage() {
 
   return (
     <div>
-      <PageHeader title="Accounts" />
+      <PageHeader
+        title="Accounts"
+        actions={
+          <form action={syncBooks}>
+            <PendingButton
+              pendingLabel="Updating…"
+              className="inline-flex h-9 items-center rounded-md border border-line px-3.5 text-sm text-muted transition-colors hover:border-quant/50 hover:text-ink"
+            >
+              Update now
+            </PendingButton>
+          </form>
+        }
+      />
+      <p className="mt-4 text-xs text-muted">{settings?.lastSyncAt ? `Updated ${ago(settings.lastSyncAt)}` : "Not updated yet"}</p>
 
       {unbilled.length > 0 && (
         <p className="mt-4 text-sm">

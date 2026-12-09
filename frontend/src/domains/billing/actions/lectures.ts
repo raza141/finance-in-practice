@@ -8,10 +8,12 @@ import { ServiceRepository } from "@/domains/catalogue/server/ServiceRepository"
 import { CatalogueContract } from "@/domains/catalogue/services/CatalogueContract";
 import { AgreementRepository } from "@/domains/invoices/server/AgreementRepository";
 import { ClientRepository } from "@/domains/invoices/server/ClientRepository";
+import type { Client } from "@/domains/invoices/types";
 import { InvoiceContract } from "@/domains/invoices/services/InvoiceContract";
 import { InvoiceMath } from "@/domains/invoices/services/InvoiceMath";
 
 import { LectureRepository } from "../server/LectureRepository";
+import { BooksSync } from "@/domains/accounting/server/BooksSync";
 import { LectureSyncJob } from "../server/LectureSyncJob";
 import { LectureContract } from "../services/LectureContract";
 import { LectureRules } from "../services/LectureRules";
@@ -42,7 +44,7 @@ async function repo(): Promise<LectureRepository> {
 
 export async function syncLectures(): Promise<void> {
   await repo();
-  const { error } = await LectureSyncJob.run({ apply: true });
+  const { error } = await BooksSync.run();
   if (error) back("sync-failed", error);
   back("synced");
 }
@@ -59,58 +61,76 @@ export async function addLecture(formData: FormData): Promise<void> {
   if (!parsed.ok) back("add-refused", parsed.error, "#add");
   const input = parsed.value;
 
-  let client = input.clientId ? await clients.byId(input.clientId) : null;
-  if (!client && !input.clientId) {
-    client =
-      (input.newEmail ? await clients.byEmail(input.newEmail) : null) ??
-      (await clients.byId(await clients.create({ name: input.newName, email: input.newEmail, phone: input.newPhone, address: "" })));
+  // Who the lecture is for: the students picked for a group, else the one student (made now if new).
+  const students: Client[] = [];
+  if (input.kind === "group") {
+    for (const id of input.clientIds) {
+      const found = await clients.byId(id);
+      if (!found) back("add-refused", "A student of the group can't be found.", "#add");
+      students.push(found);
+    }
+  } else {
+    let client = input.clientId ? await clients.byId(input.clientId) : null;
+    if (!client && !input.clientId) {
+      client =
+        (input.newEmail ? await clients.byEmail(input.newEmail) : null) ??
+        (await clients.byId(await clients.create({ name: input.newName, email: input.newEmail, phone: input.newPhone, address: "" })));
+    }
+    if (!client) back("add-refused", "That student can't be found.", "#add");
+    students.push(client);
   }
-  if (!client) back("add-refused", "That student can't be found.", "#add");
 
-  const mine = await lectures.since(goLive, { clientId: client.id });
-  const clash = mine.find((l) => LectureRules.overlaps(l, { startsAt: input.startsAt, minutes: input.minutes }));
-  if (clash && formData.get("anyway") !== "on") {
-    back(
-      "add-overlap",
-      `Overlaps ${TIME.format(clash.startsAt)} (${clash.minutes} min, ${clash.source === "manual" ? "typed by hand" : "from the calendar"}). Tick "Save anyway" to keep both.`,
-      "#add",
-    );
+  // Nothing is written until every student's day is clear (or the owner said save anyway).
+  if (formData.get("anyway") !== "on") {
+    for (const student of students) {
+      const mine = await lectures.since(goLive, { clientId: student.id });
+      const clash = mine.find((l) => LectureRules.overlaps(l, { startsAt: input.startsAt, minutes: input.minutes }));
+      if (clash) {
+        back(
+          "add-overlap",
+          `${student.name} already has ${TIME.format(clash.startsAt)} (${clash.minutes} min, ${clash.source === "manual" ? "typed by hand" : "from the calendar"}). Tick "Save anyway" to keep both.`,
+          "#add",
+        );
+      }
+    }
   }
 
   const service = input.serviceId ? await ServiceRepository.fromEnv()?.byId(input.serviceId) : null;
   if (input.serviceId && !service) back("add-refused", "That service can't be found.", "#add");
   const day = LectureRules.dayOf(input.startsAt);
-  const price = service ? CatalogueContract.priceOn(service.prices, "hour", client.planCurrency, day) : null;
-  const priced = LectureRules.pricing(
-    client,
-    await agreements.forClient(client.id),
-    day,
-    price ? { minor: price.rateMinor, unit: "hour", currency: price.currency } : null,
-  );
-  const typed = input.rate !== null ? { minor: Math.round(input.rate * 100), unit: "hour" as const, currency: client.planCurrency } : null;
-  const rate = typed ?? (input.kind === "group" ? null : priced.rate);
-  const draft: LectureDraft = {
-    clientId: client.id,
-    source: "manual",
-    bookingUid: null,
-    sessionLogId: null,
-    kind: input.kind,
-    groupSize: input.groupSize,
-    course: service?.name ?? "",
-    serviceId: service?.id ?? null,
-    startsAt: input.startsAt,
-    delivery: "delivered",
-    calendarMinutes: null,
-    minutesOverride: input.minutes,
-    // A rate typed here is the price of this lecture, even for a student whose monthly fee would cover it.
-    billing: typed || input.kind === "group" ? "per_lecture" : priced.billing,
-    rateMinor: rate?.minor ?? null,
-    rateUnit: rate?.unit ?? null,
-    currency: rate?.currency ?? null,
-    note: input.note,
-  };
-  await lectures.insertManual(draft, "owner");
-  back("added", client.name);
+  for (const client of students) {
+    const price = service ? CatalogueContract.priceOn(service.prices, "hour", client.planCurrency, day) : null;
+    const priced = LectureRules.pricing(
+      client,
+      await agreements.forClient(client.id),
+      day,
+      price ? { minor: price.rateMinor, unit: "hour", currency: price.currency } : null,
+    );
+    // The rate typed here is what this student pays per hour (each student of a group pays it), even if a monthly fee would cover a one-on-one.
+    const typed = input.rate !== null ? { minor: Math.round(input.rate * 100), unit: "hour" as const, currency: client.planCurrency } : null;
+    const rate = typed ?? priced.rate;
+    const draft: LectureDraft = {
+      clientId: client.id,
+      source: "manual",
+      bookingUid: null,
+      sessionLogId: null,
+      kind: input.kind,
+      groupSize: input.kind === "group" ? students.length : null,
+      course: service?.name ?? "",
+      serviceId: service?.id ?? null,
+      startsAt: input.startsAt,
+      delivery: "delivered",
+      calendarMinutes: null,
+      minutesOverride: input.minutes,
+      billing: typed ? "per_lecture" : priced.billing,
+      rateMinor: rate?.minor ?? null,
+      rateUnit: rate?.unit ?? null,
+      currency: rate?.currency ?? null,
+      note: input.note,
+    };
+    await lectures.insertManual(draft, "owner");
+  }
+  back("added", students.map((c) => c.name).join(", "));
 }
 
 /** Cancelled or no-show: bill it (with an amount, default the full lecture) or leave it free. */

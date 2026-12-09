@@ -10,7 +10,6 @@ import { AddLectureForm } from "@/domains/billing/components/AddLectureForm";
 import { LectureRow, LinkPair, hours } from "@/domains/billing/components/LectureViews";
 import { LectureRepository } from "@/domains/billing/server/LectureRepository";
 import { proformaProblem } from "@/domains/billing/services/ProformaBuilder";
-import { LectureSyncJob } from "@/domains/billing/server/LectureSyncJob";
 import { LectureRules } from "@/domains/billing/services/LectureRules";
 import type { Lecture } from "@/domains/billing/types";
 import { ZonedCalendar } from "@/domains/booking/services/ZonedCalendar";
@@ -55,11 +54,8 @@ export default async function LecturesPage({ searchParams }: { searchParams: Pro
   const notice = typeof query.notice === "string" ? NOTICES[query.notice] : undefined;
   const reason = typeof query.reason === "string" ? query.reason.slice(0, 200) : "";
 
-  // Opening the page brings it up to date (at most every five minutes); the plan it returns is what still needs the owner.
-  let settings = await repo.settings();
-  const stale = LectureSyncJob.isStale(settings.lastSyncAt);
-  const { plan, error } = await LectureSyncJob.run({ apply: stale });
-  if (stale) settings = await repo.settings();
+  // Opening the page reads what the last sync left (it runs at login and on Sync now); it never calls the calendar itself.
+  const settings = await repo.settings();
 
   const [all, clients, services] = await Promise.all([
     repo.since(settings.goLive),
@@ -74,7 +70,12 @@ export default async function LecturesPage({ searchParams }: { searchParams: Pro
   const byClient = new Map<string, Lecture[]>();
   for (const l of unbilled) byClient.set(l.clientId, [...(byClient.get(l.clientId) ?? []), l]);
   const inMonth = all.filter((l) => LectureRules.dayOf(l.startsAt).startsWith(month));
-  const attention = reviews.length + plan.duplicates.length + plan.unmatched.length + needRate.length;
+  const duplicates = settings.attention.duplicates.flatMap((d) => {
+    const manual = byId.get(d.manualId);
+    return manual && !manual.bookingUid ? [{ manual, uid: d.uid, startsAt: new Date(d.startsAt) }] : [];
+  });
+  const unmatched = settings.attention.unmatched;
+  const attention = reviews.length + duplicates.length + unmatched.length + needRate.length;
   const open = typeof query.notice === "string" && query.notice.startsWith("add-");
 
   return (
@@ -95,14 +96,15 @@ export default async function LecturesPage({ searchParams }: { searchParams: Pro
               clients={clients.map((c) => ({ id: c.id, name: c.name }))}
               services={services.map((x) => ({ id: x.id, code: x.code, name: x.name, prices: x.prices }))}
               today={today}
+              groupRate={InvoiceMath.majorInput(settings.groupRateMinor)}
               open={open}
               message={notice ? `${notice.text} ${reason}`.trim() : undefined}
             />
           </>
         }
       />
-      <p className={`mt-4 text-xs ${error || settings.lastSyncError ? "text-red-300" : "text-muted"}`}>
-        {error ?? settings.lastSyncError ?? (settings.lastSyncAt ? `Synced ${ago(settings.lastSyncAt)}` : "Not synced yet")} · counting from {settings.goLive}
+      <p className={`mt-4 text-xs ${settings.lastSyncError ? "text-red-300" : "text-muted"}`}>
+        {settings.lastSyncError ?? (settings.lastSyncAt ? `Synced ${ago(settings.lastSyncAt)}` : "Not synced yet")} · counting from {settings.goLive}
       </p>
       {notice && !open && (
         <p role="status" className={`mt-4 text-sm ${notice.tone === "warn" ? "text-gold" : "text-ink"}`}>
@@ -122,26 +124,21 @@ export default async function LecturesPage({ searchParams }: { searchParams: Pro
               ))}
             </ul>
           )}
-          {plan.duplicates.length > 0 && (
+          {duplicates.length > 0 && (
             <>
               <h3 className="mt-5 text-sm text-muted">Possible duplicates</h3>
               <ul className="mt-1 divide-y divide-line/60">
-                {plan.duplicates.map((d) => (
-                  <LinkPair
-                    key={d.manual.id + d.draft.bookingUid}
-                    manual={byId.get(d.manual.id) ?? d.manual}
-                    uid={d.draft.bookingUid!}
-                    startsAt={d.draft.startsAt}
-                  />
+                {duplicates.map((d) => (
+                  <LinkPair key={d.manual.id + d.uid} manual={d.manual} uid={d.uid} startsAt={d.startsAt} />
                 ))}
               </ul>
             </>
           )}
-          {plan.unmatched.length > 0 && (
+          {unmatched.length > 0 && (
             <>
               <h3 className="mt-5 text-sm text-muted">Bookings from someone who isn&rsquo;t a client</h3>
               <ul className="mt-1 divide-y divide-line/60 text-sm">
-                {plan.unmatched.map((u) => (
+                {unmatched.map((u) => (
                   <li key={u.uid + u.email} className="py-2 text-ink">
                     {u.name} · {u.email}{" "}
                     <span className="text-muted">

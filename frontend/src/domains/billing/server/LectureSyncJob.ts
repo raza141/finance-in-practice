@@ -14,16 +14,9 @@ export interface SyncReport {
   error: string | null;
 }
 
-/** Reads Cal.com, plans the changes (LectureSync) and applies them. Runs when the lectures page opens or the owner presses Sync; no cron. */
+/** Reads Cal.com, plans the changes (LectureSync) and applies them. Runs at admin login and when the owner presses Sync now; opening a page never syncs, and there is no cron. */
 export class LectureSyncJob {
-  /** Syncs at most this often when the page merely opens. */
-  static readonly STALE_MS = 5 * 60_000;
-
-  static isStale(lastSyncAt: Date | null, now: Date = new Date()): boolean {
-    return !lastSyncAt || now.getTime() - lastSyncAt.getTime() > LectureSyncJob.STALE_MS;
-  }
-
-  /** `apply: false` only plans: the page uses it to show what still needs the owner without writing anything. */
+  /** `apply: false` only plans, without writing anything. */
   static async run({ apply, now = new Date() }: { apply: boolean; now?: Date }): Promise<SyncReport> {
     const lectures = LectureRepository.fromEnv();
     const clients = ClientRepository.fromEnv();
@@ -65,7 +58,10 @@ export class LectureSyncJob {
       for (const move of plan.moves) await lectures.moveUid(move.clientId, move.from, move.to);
       for (const draft of plan.inserts) await lectures.insert(draft, "sync");
       for (const u of plan.updates) await lectures.applySync(u.existing, u.draft, u.review);
-      await lectures.stampSync(null);
+      await lectures.stampSync(null, {
+        duplicates: plan.duplicates.map((d) => ({ manualId: d.manual.id, uid: d.draft.bookingUid!, startsAt: d.draft.startsAt.toISOString() })),
+        unmatched: plan.unmatched,
+      });
     }
     return { plan, error: null };
   }

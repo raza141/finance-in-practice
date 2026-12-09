@@ -102,9 +102,12 @@ describe("LectureContract", () => {
     expect(LectureContract.parse({ ...ok, date: "2026-12-10" }, "2026-12-09", now).ok).toBe(false);
     expect(LectureContract.parse({ ...ok, date: "2026-12-01" }, "2026-12-09", now).ok).toBe(true);
     expect(LectureContract.parse({ ...ok, hours: "0.1" }, "2026-12-09", now).ok).toBe(false);
-    expect(LectureContract.parse({ ...ok, kind: "group" }, "2026-12-09", now).ok).toBe(false);
-    expect(LectureContract.parse({ ...ok, kind: "group", rate: "90" }, "2026-12-09", now).ok).toBe(false);
-    expect(LectureContract.parse({ ...ok, kind: "group", rate: "90", groupSize: "2" }, "2026-12-09", now).ok).toBe(true);
+    const pair = "11111111-1111-4111-8111-111111111111,22222222-2222-4222-8222-222222222222";
+    expect(LectureContract.parse({ ...ok, kind: "group", clientIds: pair }, "2026-12-09", now).ok).toBe(false); // no rate
+    expect(LectureContract.parse({ ...ok, kind: "group", rate: "100" }, "2026-12-09", now).ok).toBe(false); // no students
+    expect(LectureContract.parse({ ...ok, kind: "group", rate: "100", clientIds: "11111111-1111-4111-8111-111111111111" }, "2026-12-09", now).ok).toBe(false); // one is not a group
+    const group = LectureContract.parse({ ...ok, kind: "group", rate: "100", clientIds: pair }, "2026-12-09", now);
+    expect(group.ok && group.value.clientIds).toEqual(["11111111-1111-4111-8111-111111111111", "22222222-2222-4222-8222-222222222222"]);
     expect(LectureContract.parse({ ...ok, clientId: "", newName: "" }, "2026-12-09", now).ok).toBe(false);
   });
 });

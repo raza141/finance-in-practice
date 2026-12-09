@@ -1,6 +1,9 @@
 "use server";
 
 import { redirect } from "next/navigation";
+import { after } from "next/server";
+
+import { BooksSync } from "@/domains/accounting/server/BooksSync";
 
 import { AdminAuth } from "../server/AdminAuth";
 
@@ -21,6 +24,13 @@ export async function login(_state: FormState, formData: FormData): Promise<Form
 
   const result = await AdminAuth.loginWithPassword(email, password);
   if (!result.ok) return { message: result.message, email };
+  // Bring the calendar and the books up to date once per login, after the page is already on its way.
+  after(() =>
+    BooksSync.run().then(
+      () => undefined,
+      () => undefined,
+    ),
+  );
   redirect("/admin");
 }
 
