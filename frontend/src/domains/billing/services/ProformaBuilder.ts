@@ -15,7 +15,7 @@ export function proformaProblem(l: Lecture): string | null {
   return l.minutes > 0 ? null : "no length";
 }
 
-/** Turns chosen lectures into proforma lines: one line per course, kind and rate (hours or lectures at the frozen rate), one line per billed cancellation. Pure. */
+/** Turns chosen lectures into proforma lines: one line per lecture in date order (hours or the lecture at its frozen rate), one per billed cancellation. Pure. */
 export class ProformaBuilder {
   static items(lectures: readonly Lecture[]): { items: InvoiceItem[]; currency: Currency } | string {
     if (lectures.length === 0) return "Pick at least one lecture.";
@@ -27,12 +27,11 @@ export class ProformaBuilder {
     if (lectures.some((l) => l.currency !== currency)) return "These lectures are in different currencies: make one proforma per currency.";
 
     const items: InvoiceItem[] = [];
-    const groups = new Map<string, Lecture[]>();
+    const lines: InvoiceItem[] = [];
     for (const l of [...lectures].sort((a, b) => a.startsAt.getTime() - b.startsAt.getTime())) {
       if (l.delivery === "cancelled" || l.delivery === "no_show") {
         items.push({
           description: `${l.delivery === "no_show" ? "Missed" : "Cancelled"} lecture`,
-          detail: DAY.format(l.startsAt),
           period: LectureRules.dayOf(l.startsAt),
           unit: "fee",
           quantity: 1,
@@ -41,43 +40,27 @@ export class ProformaBuilder {
         });
         continue;
       }
-      const key = `${l.serviceId ?? l.course}|${l.kind}|${l.groupSize}|${l.partySize}|${l.rateUnit}|${l.rateMinor}`;
-      groups.set(key, [...(groups.get(key) ?? []), l]);
-    }
-    const lines: InvoiceItem[] = [];
-    for (const list of groups.values()) {
-      const first = list[0];
-      const hourly = first.rateUnit === "hour";
-      const dates = list.map((l) => DAY.format(l.startsAt));
-      // Hours billed: a student who pays for a party of 2 for 1 hour is 2 student-hours at the per-student rate.
-      const quantity = hourly ? Math.round((list.reduce((sum, l) => sum + l.minutes * l.partySize, 0) / 60) * 100) / 100 : list.length;
+      // One line per lecture, in date order: the date is its Period, so nothing is merged and every line can be checked against the calendar.
+      const hourly = l.rateUnit === "hour";
       lines.push({
-        description: ProformaBuilder.describe(first),
-        ...(first.serviceId && first.serviceCode ? { serviceId: first.serviceId, code: first.serviceCode, pricingSource: "manual" as const } : {}),
-        detail: [ProformaBuilder.groupNote(first), dates.length <= 12 ? dates.join(", ") : `${dates.length} lectures`].filter(Boolean).join(". "),
-        period: `${LectureRules.dayOf(list[0].startsAt)}/${LectureRules.dayOf(list[list.length - 1].startsAt)}`.replace(/^(.{10})\/\1$/, "$1"),
+        description: ProformaBuilder.describe(l),
+        ...(l.serviceId && l.serviceCode ? { serviceId: l.serviceId, code: l.serviceCode, pricingSource: "manual" as const } : {}),
+        period: LectureRules.dayOf(l.startsAt),
         unit: hourly ? "hour" : "session",
-        quantity,
-        unitMinor: first.rateMinor!,
-        // The lectures' own frozen amounts, so the proforma total is exactly what the ledger holds (a 1.67 h line may differ from qty x rate by a fil).
-        amountMinor: list.reduce((sum, l) => sum + l.amountMinor!, 0),
+        quantity: hourly ? Math.round((l.minutes / 60) * 100) / 100 : 1,
+        // A party of 2 at AED 100 each is AED 200 an hour; the description says how it is made up.
+        unitMinor: hourly ? l.rateMinor! * l.partySize : l.rateMinor!,
+        amountMinor: l.amountMinor!,
       });
     }
     return { items: [...lines, ...items], currency };
   }
 
-  /** The service's own name (with "group" when it is a group session); without one, the course or plain "Tutoring". */
+  /** The service's own name; a group says how many students share the hour and what each pays. Without a service: the course or plain "Tutoring". */
   private static describe(l: Lecture): string {
-    const name = l.serviceName ?? (l.course || null);
-    if (l.kind === "group") return `${name ?? "Tutoring"} (group${l.groupSize ? `, ${l.groupSize} students` : ""})`;
-    return name ?? "Tutoring";
-  }
-
-  /** A group line says how many students shared the lecture and the price each pays. */
-  private static groupNote(l: Lecture): string {
-    if (l.kind !== "group" || !l.groupSize || l.rateMinor === null || !l.currency) return "";
-    const each = `${InvoiceMath.money(l.rateMinor, l.currency)} per student per hour`;
-    return l.partySize > 1 ? `${l.partySize} of ${l.groupSize} students on this invoice, ${each}` : `Group of ${l.groupSize} students, ${each}`;
+    const name = l.serviceName ?? (l.course || "Tutoring");
+    if (l.kind !== "group" || !l.currency || l.rateMinor === null) return name;
+    return l.partySize > 1 ? `${name} (group: ${l.partySize} students × ${InvoiceMath.money(l.rateMinor, l.currency)})` : `${name} (group)`;
   }
 
   static total(items: readonly InvoiceItem[]): number {

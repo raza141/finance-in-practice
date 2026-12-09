@@ -14,11 +14,10 @@ const TH = "px-3 py-3 print:py-2 text-xs font-semibold text-slate-900 ";
 const CODE_ROWS = new Set(["Account number", "IBAN", "SWIFT / BIC"]);
 
 const THANKS: Record<"invoice" | "quote" | "credit_note" | "proforma", (business: string) => string> = {
-  invoice: (business) =>
-    `Thank you for choosing ${business}. Questions or your next booking: message us on WhatsApp.`,
+  invoice: (business) => `Thank you for choosing ${business}. Questions or your next booking: message us on WhatsApp.`,
   quote: (business) => `Thank you for considering ${business}. Questions: message us on WhatsApp.`,
   credit_note: () => "This credit note reduces the balance of the invoice shown in the details.",
-  proforma: (business) => `Thank you for choosing ${business}. Your invoice and receipt are issued once this is paid.`,
+  proforma: (business) => `Thank you for choosing ${business}.`,
 };
 
 /**
@@ -140,12 +139,8 @@ export function InvoiceDocument({ invoice, settings }: { invoice: Invoice; setti
                   {item.unit && <span className="ml-1 text-xs text-slate-500">{SettingsContract.unitLabel(settings, item.unit, item.quantity)}</span>}
                 </td>
                 <td className="px-3 py-4 print:py-2 text-right whitespace-nowrap tabular-nums">{money(item.unitMinor)}</td>
-                {taxDoc && (
-                  <td className="px-3 py-4 print:py-2 text-right whitespace-nowrap tabular-nums">{InvoiceMath.percent(invoice.taxRateBp)}%</td>
-                )}
-                <td className="px-3 py-4 print:py-2 text-right font-bold whitespace-nowrap text-slate-900 tabular-nums">
-                  {money(item.amountMinor)}
-                </td>
+                {taxDoc && <td className="px-3 py-4 print:py-2 text-right whitespace-nowrap tabular-nums">{InvoiceMath.percent(invoice.taxRateBp)}%</td>}
+                <td className="px-3 py-4 print:py-2 text-right font-bold whitespace-nowrap text-slate-900 tabular-nums">{money(item.amountMinor)}</td>
               </tr>
             ))}
           </tbody>
@@ -197,7 +192,9 @@ export function InvoiceDocument({ invoice, settings }: { invoice: Invoice; setti
                     : "Total due"
                 : docType === "quote"
                   ? "Quote total"
-                  : "Credit total"}
+                  : docType === "proforma"
+                    ? "Total"
+                    : "Credit total"}
             </dt>
             <dd className="font-serif text-2xl font-bold whitespace-nowrap text-canvas print:text-xl">
               {money(isInvoice ? Math.abs(remaining) : invoice.totalMinor)}

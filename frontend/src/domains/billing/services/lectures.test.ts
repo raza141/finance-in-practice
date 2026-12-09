@@ -236,7 +236,7 @@ describe("ProformaBuilder", () => {
       startsAt: new Date("2026-12-09T13:00:00Z"),
       ...over,
     }) as unknown as Lecture;
-  it("groups by course, kind and rate; a price change gives two lines", () => {
+  it("one line per lecture in date order, each with its own date", () => {
     const r = ProformaBuilder.items([
       lec({ startsAt: new Date("2026-12-09T13:00:00Z") }),
       lec({ startsAt: new Date("2026-12-11T13:00:00Z"), minutes: 90, amountMinor: 22500 }),
@@ -244,9 +244,11 @@ describe("ProformaBuilder", () => {
     ]);
     if (typeof r === "string") throw new Error(r);
     expect(r.items.map((i) => [i.quantity, i.unitMinor, i.amountMinor])).toEqual([
-      [2.5, 15000, 37500],
+      [1, 15000, 15000],
+      [1.5, 15000, 22500],
       [1, 17500, 17500],
     ]);
+    expect(r.items.map((i) => i.period)).toEqual(["2026-12-09", "2026-12-11", "2026-12-20"]);
     expect(ProformaBuilder.total(r.items)).toBe(55000);
   });
   it("keeps a group line apart and bills a chosen cancellation as its own fee line", () => {
@@ -256,9 +258,9 @@ describe("ProformaBuilder", () => {
       lec({ delivery: "cancelled", billCancelled: true, amountMinor: 5000 }),
     ]);
     if (typeof r === "string") throw new Error(r);
-    expect(r.items.map((i) => i.description)).toEqual(["CFA L1", "CFA L1 (group, 2 students)", "Cancelled lecture"]);
-    // a student who pays for two at 90 an hour for one hour: 2 student-hours x 90 = 180
-    expect(r.items[1]).toMatchObject({ quantity: 2, unitMinor: 9000, amountMinor: 18000 });
+    expect(r.items.map((i) => i.description)).toEqual(["CFA L1", "CFA L1 (group: 2 students × AED 90.00)", "Cancelled lecture"]);
+    // two students at 90 each for one hour: 1 hour at 180
+    expect(r.items[1]).toMatchObject({ quantity: 1, unitMinor: 18000, amountMinor: 18000 });
     expect(r.items[2].unit).toBe("fee");
   });
   it("refuses a lecture that is billed, has no rate, is a free cancellation, or mixes currencies", () => {
