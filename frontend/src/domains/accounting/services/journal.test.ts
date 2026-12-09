@@ -70,6 +70,59 @@ describe("JournalRules", () => {
     expect(JournalRules.plan([{ ...inv, amountMinor: 0 }], [], "2026-12-10")).toEqual([]);
     expect(JournalRules.plan([{ ...inv, amountMinor: 0 }], [asPosted(inv)], "2026-12-10").map((e) => e.kind)).toEqual(["reversal"]);
   });
+  const lec = (id: string, date: string, amountMinor: number): Source => ({
+    kind: "lecture",
+    id,
+    clientId: "c1",
+    currency: "AED",
+    date,
+    amountMinor,
+    memo: "Lecture",
+  });
+  const pay2 = (id: string, date: string, amountMinor: number, method?: "cash"): Source => ({
+    kind: "payment",
+    id,
+    clientId: "c1",
+    currency: "AED",
+    date,
+    amountMinor,
+    memo: "Payment",
+    method,
+  });
+  const net = (entries: ReturnType<typeof JournalRules.plan>, account: string) =>
+    entries
+      .flatMap((e) => e.lines)
+      .filter((l) => l.account === account)
+      .reduce((n, l) => n + l.debitMinor - l.creditMinor, 0);
+  it("a payment clears what is owed and keeps the rest as the student's credit", () => {
+    const entries = JournalRules.plan([lec("a", "2026-12-01", 50000), pay2("p", "2026-12-05", 80000)], [], "2026-12-10");
+    expect(JournalRules.balanced(entries)).toBe(true);
+    expect(net(entries, "12000")).toBe(0); // owed 500, paid 800: receivable cleared
+    expect(net(entries, "21000")).toBe(-30000); // 300 kept as credit (a liability)
+    expect(net(entries, "11001")).toBe(80000);
+  });
+  it("cash goes to Cash in hand, not the bank", () => {
+    const entries = JournalRules.plan([lec("a", "2026-12-01", 10000), pay2("p", "2026-12-02", 10000, "cash")], [], "2026-12-10");
+    expect(net(entries, "11002")).toBe(10000);
+    expect(net(entries, "11001")).toBe(0);
+  });
+  it("credit is used up by the next lecture, in the same entry", () => {
+    const entries = JournalRules.plan([pay2("p", "2026-12-01", 20000), lec("a", "2026-12-03", 15000)], [], "2026-12-10");
+    expect(JournalRules.balanced(entries)).toBe(true);
+    expect(net(entries, "21000")).toBe(-5000); // 200 in, 150 used: 50 left
+    expect(net(entries, "12000")).toBe(0);
+    expect(net(entries, "41000")).toBe(-15000);
+  });
+  it("an earlier lecture added later changes what a payment clears: that payment is reversed and posted again", () => {
+    const before = JournalRules.plan([pay2("p", "2026-12-05", 10000)], [], "2026-12-06"); // no lecture yet: all of it is credit
+    const posted: Posted[] = before.map((e) => ({ ...e }));
+    const after = JournalRules.plan([lec("a", "2026-12-01", 10000), pay2("p", "2026-12-05", 10000)], posted, "2026-12-07");
+    expect(after.filter((e) => e.source === "payment").map((e) => [e.kind, e.revision])).toEqual([
+      ["reversal", 1],
+      ["post", 2],
+    ]);
+    expect(after.some((e) => e.source === "lecture" && e.kind === "post")).toBe(true);
+  });
   it("skips zero-value sources", () => {
     expect(JournalRules.plan([{ ...inv, amountMinor: 0 }], [], "2026-12-10")).toEqual([]);
   });

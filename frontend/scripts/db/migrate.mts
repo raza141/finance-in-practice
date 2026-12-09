@@ -1996,6 +1996,18 @@ const MIGRATIONS: Migration[] = [
         ('57000', 'Meals and entertainment', 'expense', true, false, '50000')`,
     ],
   },
+  {
+    // Money received from a student on account, not against one invoice: the payment belongs to the student (and a currency), its receipt is a plain receipt.
+    id: "092_on_account_payments",
+    statements: [
+      `ALTER TABLE invoice_payments ALTER COLUMN invoice_id DROP NOT NULL`,
+      `ALTER TABLE invoice_payments
+        ADD COLUMN client_id uuid REFERENCES clients (id) ON DELETE RESTRICT,
+        ADD COLUMN currency  text CHECK (currency IN ('AED', 'USD', 'PKR', 'GBP', 'EUR'))`,
+      `ALTER TABLE invoice_payments ADD CONSTRAINT invoice_payments_owner_check CHECK (invoice_id IS NOT NULL OR (client_id IS NOT NULL AND currency IS NOT NULL))`,
+      `CREATE INDEX invoice_payments_client_idx ON invoice_payments (client_id) WHERE client_id IS NOT NULL`,
+    ],
+  },
 ];
 
 // Explicit fields, not constructor parameter properties: Node runs this file

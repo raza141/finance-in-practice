@@ -369,6 +369,18 @@ export class InvoiceRepository {
     return { paymentId: row.payment_id, settled: row.settled > 0 };
   }
 
+  /** Money received from a student on account (not against one invoice). Returns its id, or null when the same form was already submitted. */
+  async addOnAccountPayment(clientId: string, currency: Currency, payment: PaymentRecord): Promise<string | null> {
+    if (!UUID.test(clientId)) return null;
+    const rows = (await this.sql`
+      INSERT INTO invoice_payments (invoice_id, client_id, currency, amount_minor, paid_on, note, method, reference, proof_url, submission_key)
+      VALUES (NULL, ${clientId}, ${currency}, ${payment.amountMinor}, ${payment.paidOn}, ${payment.note}, ${payment.method}, ${payment.reference}, NULL, ${payment.submissionKey})
+      ON CONFLICT (submission_key) DO NOTHING
+      RETURNING id
+    `) as { id: string }[];
+    return rows[0]?.id ?? null;
+  }
+
   /** "Mark as paid": records whatever is still due as received today (Dubai) by bank transfer. Returns the payment, if any was needed. */
   async markPaid(id: string, actor: string): Promise<{ paymentId: string | null } | null> {
     if (!UUID.test(id)) return null;
@@ -420,13 +432,15 @@ export class InvoiceRepository {
   /** A Quick Receipt issued by mistake: its own payment is removed and the receipt voided (its number stays used). */
   async voidQuickReceipt(id: string, actor: string): Promise<boolean> {
     if (!UUID.test(id)) return false;
+    const [before] = (await this.sql`SELECT payment_id FROM invoices WHERE id = ${id}`) as { payment_id: string | null }[];
     const rows = await this.sql`
       UPDATE invoices SET status = 'void', voided_at = now(), payment_id = NULL, updated_at = now()
       WHERE id = ${id} AND doc_type = 'receipt' AND related_id IS NULL AND status IN ('sent', 'paid')
       RETURNING id
     `;
     if (rows.length === 0) return false;
-    await this.sql`DELETE FROM invoice_payments WHERE invoice_id = ${id}`;
+    // A quick receipt's own payment, or money received on account that this receipt confirmed.
+    await this.sql`DELETE FROM invoice_payments WHERE invoice_id = ${id} OR (id = ${before?.payment_id ?? null} AND invoice_id IS NULL)`;
     await this.logEvent(id, actor, "voided", "payment removed");
     return true;
   }

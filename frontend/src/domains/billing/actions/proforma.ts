@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 
 import { Database } from "@/core/db/Database";
 import { AdminAuth } from "@/domains/admin/server/AdminAuth";
+import { BooksSync } from "@/domains/accounting/server/BooksSync";
 import { ZonedCalendar } from "@/domains/booking/services/ZonedCalendar";
 import { BankAccountRepository } from "@/domains/invoices/server/BankAccountRepository";
 import { ClientRepository } from "@/domains/invoices/server/ClientRepository";
@@ -136,6 +137,7 @@ export async function payProforma(formData: FormData): Promise<void> {
   if (invoice) await PaymentReceipt.issue(invoices, invoice, result.paymentId, payment.amountMinor, payment.paidOn, settings);
   await lectures.markInvoiced(id, invoiceId);
   await invoices.markProformaPaid(id, invoice?.number ?? null, actor);
+  await BooksSync.journal();
   redirect(`/admin/invoices/${invoiceId}?notice=${result.settled ? "paid" : "payment"}`);
 }
 

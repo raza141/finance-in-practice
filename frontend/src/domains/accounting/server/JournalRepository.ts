@@ -31,13 +31,16 @@ export class JournalRepository {
         -- the lecture lines of an invoice were booked the day they were taught; only the rest is booked here
         GREATEST(total_minor - COALESCE((SELECT SUM(l.amount_minor) FROM lectures l WHERE l.document_id = invoices.id AND l.state = 'invoiced'), 0), 0) AS amount
       FROM invoices
-      WHERE (status IN ('sent', 'paid') AND (doc_type = 'invoice' OR (doc_type = 'receipt' AND related_id IS NULL)))
+      WHERE (status IN ('sent', 'paid') AND (doc_type = 'invoice' OR (doc_type = 'receipt' AND related_id IS NULL
+               AND NOT EXISTS (SELECT 1 FROM invoice_payments op WHERE op.id = invoices.payment_id AND op.invoice_id IS NULL))))
          OR (doc_type = 'credit_note' AND status = 'sent')
+      -- a receipt for money received on account is just a receipt: its payment is the source, not a sale
     `) as (SourceRow & { doc_type: string })[];
     const payments = (await this.sql`
-      SELECT p.id, i.client_id, i.currency, p.paid_on::text AS on_date, p.amount_minor AS amount, i.number
-      FROM invoice_payments p JOIN invoices i ON i.id = p.invoice_id
-    `) as SourceRow[];
+      SELECT p.id, COALESCE(i.client_id, p.client_id) AS client_id, COALESCE(i.currency, p.currency) AS currency, p.paid_on::text AS on_date, p.amount_minor AS amount,
+        COALESCE(i.number, (SELECT r.number FROM invoices r WHERE r.payment_id = p.id AND r.status <> 'void' LIMIT 1)) AS number, p.method
+      FROM invoice_payments p LEFT JOIN invoices i ON i.id = p.invoice_id
+    `) as (SourceRow & { method: "bank" | "cash" | "card" })[];
     const settings = (await this.sql`SELECT go_live::text AS go_live FROM billing_settings LIMIT 1`) as { go_live: string }[];
     const lectures = (await this.sql`
       SELECT l.id, l.client_id, l.currency, (l.starts_at AT TIME ZONE 'Asia/Dubai')::date::text AS on_date, l.amount_minor AS amount,
@@ -75,6 +78,7 @@ export class JournalRepository {
         date: p.on_date,
         amountMinor: Number(p.amount),
         memo: `Payment ${p.number ?? ""}`.trim(),
+        method: p.method,
       })),
     ];
   }
@@ -178,6 +182,16 @@ export class JournalRepository {
       ORDER BY owed DESC
     `) as { client_id: string | null; name: string; currency: Currency; owed: string; oldest: string | null }[];
     return rows.map((r) => ({ clientId: r.client_id, clientName: r.name, currency: r.currency, owedMinor: Number(r.owed), oldestDue: r.oldest }));
+  }
+
+  /** What a student owes and what they hold in credit, per the journal. */
+  async balanceOf(clientId: string, currency: Currency): Promise<{ owedMinor: number; creditMinor: number }> {
+    const [row] = (await this.sql`
+      SELECT COALESCE(SUM(CASE WHEN l.account = '12000' THEN l.debit_minor - l.credit_minor END), 0) AS owed,
+             COALESCE(SUM(CASE WHEN l.account = '21000' THEN l.credit_minor - l.debit_minor END), 0) AS credit
+      FROM journal_entries e JOIN journal_lines l ON l.entry_id = e.id WHERE e.client_id = ${clientId} AND e.currency = ${currency}
+    `) as { owed: string; credit: string }[];
+    return { owedMinor: Number(row?.owed ?? 0), creditMinor: Number(row?.credit ?? 0) };
   }
 
   /** Per currency and account: total debits and credits. The two columns must match. */

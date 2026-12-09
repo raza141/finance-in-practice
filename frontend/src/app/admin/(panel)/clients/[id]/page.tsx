@@ -1,3 +1,5 @@
+import { JournalRepository } from "@/domains/accounting/server/JournalRepository";
+import { ReceivePaymentForm } from "@/domains/billing/components/ReceivePaymentForm";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -58,6 +60,8 @@ const NOTICES: Record<string, { text: string; tone: "ok" | "warn" }> = {
   "agreement-added": { text: "Agreement added. It is offered on this client's new documents for that service.", tone: "ok" },
   "agreement-ended": { text: "Agreement ended. Documents that used it keep their rates.", tone: "ok" },
   "agreement-refused": { text: "Agreement not added.", tone: "warn" },
+  "payment-refused": { text: "Payment not recorded.", tone: "warn" },
+  "payment-duplicate": { text: "That payment was already recorded.", tone: "ok" },
   "plan-saved": { text: "Study plan saved.", tone: "ok" },
   "package-applied": { text: "Package applied from today: their previous package agreement ended and the new one is under Agreements.", tone: "ok" },
   "package-dismissed": { text: "Request closed.", tone: "ok" },
@@ -155,6 +159,10 @@ export default async function ClientPage({ params, searchParams }: PageProps<"/a
   const notice = NOTICES[String(query.notice)];
   const reason = typeof query.reason === "string" ? query.reason : null;
   const ledger = Ledger.running(entries);
+  const balance = await (JournalRepository.fromEnv()?.balanceOf(client.id, "AED") ?? Promise.resolve({ owedMinor: 0, creditMinor: 0 })).catch(() => ({
+    owedMinor: 0,
+    creditMinor: 0,
+  }));
 
   const allowance =
     bookings &&
@@ -213,6 +221,14 @@ export default async function ClientPage({ params, searchParams }: PageProps<"/a
                   View as student
                 </Link>
               )}
+              <ReceivePaymentForm
+                submissionKey={crypto.randomUUID()}
+                clientId={client.id}
+                owedMinor={balance.owedMinor}
+                creditMinor={balance.creditMinor}
+                today={today}
+                open={String(query.notice) === "payment-refused"}
+              />
               <Link href={`/admin/invoices/new?client=${client.id}&type=quote`} className={SECONDARY_ACTION}>
                 New quote
               </Link>

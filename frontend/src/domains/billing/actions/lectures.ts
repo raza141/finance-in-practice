@@ -130,6 +130,7 @@ export async function addLecture(formData: FormData): Promise<void> {
     };
     await lectures.insertManual(draft, "owner");
   }
+  await BooksSync.journal();
   back("added", students.map((c) => c.name).join(", "));
 }
 

@@ -1,36 +1,97 @@
 import { ACCOUNT, type Entry, type Line, type Posted, type Source } from "../types";
 
+const sameLines = (a: readonly Line[], b: readonly Line[]) => {
+  const norm = (lines: readonly Line[]) =>
+    lines
+      .map((l) => `${l.account}:${l.debitMinor}:${l.creditMinor}`)
+      .sort()
+      .join("|");
+  return norm(a) === norm(b);
+};
+
 /**
  * The posting rules, one place. Pure. Only things that happen post: a lecture taught, an invoice's non-lecture lines, a credit note, a payment.
  *   lecture delivered (or a billed cancellation)  Dr Accounts receivable / Cr Tutoring fees (Cancellation fees)
  *   invoice (or a quick receipt), its non-lecture part  Dr Accounts receivable / Cr Tutoring fees
  *   credit note                                   Dr Tutoring fees / Cr Accounts receivable
- *   payment                                       Dr Bank and cash / Cr Accounts receivable
+ *   payment                                       Dr Bank (or Cash) / Cr Accounts receivable up to what the student owes, the rest Cr Student credit
+ * A student's money in advance is used up by what they are charged next: Dr Student credit / Cr Accounts receivable, in the same entry as the charge.
+ * Who owes what is worked out per student and currency in date order, so every entry is a function of the sources alone.
  * Documents that only ask for money (quotes, proformas, statements) post nothing, and an invoice's lecture lines were already booked when taught.
- * A source that stops qualifying (voided, removed) is undone by one reversing entry dated the day it is noticed; one whose amount changed is reversed and
- * posted again as the next revision. Nothing is ever edited.
+ * A source that stops qualifying (voided, removed) is undone by one reversing entry dated the day it is noticed; one whose entry would now differ
+ * (amount changed, or an earlier charge shifted what a payment clears) is reversed and posted again as the next revision. Nothing is ever edited.
  */
 export class JournalRules {
-  static lines(source: Source["kind"], amountMinor: number, revenue: string = ACCOUNT.REVENUE): Line[] {
+  /** One source on its own, with no student balance in play. */
+  static lines(source: Source["kind"], amountMinor: number, revenue: string = ACCOUNT.REVENUE, method: Source["method"] = "bank"): Line[] {
+    const money = method === "cash" ? ACCOUNT.CASH : ACCOUNT.BANK;
     const [debit, credit] =
       source === "invoice" || source === "lecture"
         ? ([ACCOUNT.AR, revenue] as const)
         : source === "credit_note"
           ? ([revenue, ACCOUNT.AR] as const)
-          : ([ACCOUNT.BANK, ACCOUNT.AR] as const);
+          : ([money, ACCOUNT.AR] as const);
     return [
       { account: debit, debitMinor: amountMinor, creditMinor: 0 },
       { account: credit, debitMinor: 0, creditMinor: amountMinor },
     ];
   }
 
+  /** What each source's entry should be, given what its student owed and held in credit when it happened. */
+  static desired(sources: readonly Source[]): Map<string, Line[]> {
+    const out = new Map<string, Line[]>();
+    const rank = (s: Source) => (s.kind === "payment" ? 2 : s.kind === "credit_note" ? 1 : 0);
+    const groups = new Map<string, Source[]>();
+    for (const s of sources) {
+      if (s.amountMinor <= 0) continue;
+      if (!s.clientId) {
+        out.set(`${s.kind}:${s.id}`, JournalRules.lines(s.kind, s.amountMinor, s.revenueAccount, s.method));
+        continue;
+      }
+      const g = `${s.clientId}|${s.currency}`;
+      groups.set(g, [...(groups.get(g) ?? []), s]);
+    }
+    for (const list of groups.values()) {
+      list.sort((a, b) => a.date.localeCompare(b.date) || rank(a) - rank(b) || a.id.localeCompare(b.id));
+      let owed = 0;
+      let credit = 0;
+      for (const s of list) {
+        const lines: Line[] = [];
+        const add = (account: string, debitMinor: number, creditMinor: number) =>
+          debitMinor + creditMinor > 0 && lines.push({ account, debitMinor, creditMinor });
+        if (s.kind === "payment") {
+          const toOwed = Math.min(s.amountMinor, Math.max(owed, 0));
+          add(s.method === "cash" ? ACCOUNT.CASH : ACCOUNT.BANK, s.amountMinor, 0);
+          add(ACCOUNT.AR, 0, toOwed);
+          add(ACCOUNT.CREDIT, 0, s.amountMinor - toOwed);
+          owed -= toOwed;
+          credit += s.amountMinor - toOwed;
+        } else if (s.kind === "credit_note") {
+          add(s.revenueAccount ?? ACCOUNT.REVENUE, s.amountMinor, 0);
+          add(ACCOUNT.AR, 0, s.amountMinor);
+          owed -= s.amountMinor;
+        } else {
+          const used = Math.min(credit, s.amountMinor);
+          add(ACCOUNT.AR, s.amountMinor, 0);
+          add(s.revenueAccount ?? ACCOUNT.REVENUE, 0, s.amountMinor);
+          add(ACCOUNT.CREDIT, used, 0);
+          add(ACCOUNT.AR, 0, used);
+          owed += s.amountMinor - used;
+          credit -= used;
+        }
+        out.set(`${s.kind}:${s.id}`, lines);
+      }
+    }
+    return out;
+  }
+
   /** The entries still to write so the journal matches the sources. */
   static plan(sources: readonly Source[], posted: readonly Posted[], today: string): Entry[] {
     const key = (kind: string, id: string) => `${kind}:${id}`;
-    const amountOf = (p: Posted) => p.lines.reduce((n, l) => n + l.debitMinor, 0);
     const byKey = new Map<string, Posted[]>();
     for (const p of posted) byKey.set(key(p.source, p.sourceId), [...(byKey.get(key(p.source, p.sourceId)) ?? []), p]);
     const live = new Map(sources.map((s) => [key(s.kind, s.id), s]));
+    const wanted = JournalRules.desired(sources);
     const entries: Entry[] = [];
 
     for (const k of new Set([...byKey.keys(), ...live.keys()])) {
@@ -38,8 +99,8 @@ export class JournalRules {
       const source = live.get(k);
       const reversed = new Set(history.filter((p) => p.kind === "reversal").map((p) => p.revision));
       const active = history.filter((p) => p.kind === "post" && !reversed.has(p.revision)).sort((a, b) => b.revision - a.revision)[0];
-      const target = source && source.amountMinor > 0 ? source.amountMinor : 0;
-      const same = active !== undefined && amountOf(active) === target;
+      const target = source ? (wanted.get(k) ?? []) : [];
+      const same = active !== undefined ? sameLines(active.lines, target) : target.length === 0;
       if (active && !same) {
         entries.push({
           source: active.source,
@@ -53,7 +114,7 @@ export class JournalRules {
           lines: active.lines.map((l) => ({ account: l.account, debitMinor: l.creditMinor, creditMinor: l.debitMinor })),
         });
       }
-      if (source && target > 0 && !same) {
+      if (source && target.length > 0 && !same) {
         entries.push({
           source: source.kind,
           sourceId: source.id,
@@ -63,7 +124,7 @@ export class JournalRules {
           currency: source.currency,
           date: source.date,
           memo: source.memo,
-          lines: JournalRules.lines(source.kind, target, source.revenueAccount),
+          lines: target,
         });
       }
     }
