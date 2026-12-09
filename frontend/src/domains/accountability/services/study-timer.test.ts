@@ -42,3 +42,16 @@ describe("StudyTimerClock", () => {
     expect(C.span(45)).toBe("45 min");
   });
 });
+
+describe("break due", () => {
+  it("after 50 minutes running since the start or the last resume, never while paused", () => {
+    const t0 = 1_000_000;
+    const s = C.start(t0, 60);
+    expect(C.breakDue(s, t0 + 49 * 60_000)).toBe(false);
+    expect(C.breakDue(s, t0 + 50 * 60_000)).toBe(true);
+    const paused = C.pause(s, t0 + 55 * 60_000);
+    expect(C.breakDue(paused, t0 + 60 * 60_000)).toBe(false);
+    const resumed = C.resume(paused, t0 + 60 * 60_000);
+    expect(C.breakDue(resumed, t0 + 61 * 60_000)).toBe(false);
+  });
+});

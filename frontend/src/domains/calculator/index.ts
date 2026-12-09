@@ -5,3 +5,4 @@ export { FinancialCalculator, type CalculatorMode } from "./components/Financial
 export type { CalcState, CalcView, TapeLine } from "./types";
 export { CalculatorDock } from "./components/CalculatorDock";
 export { CalculatorButton } from "./components/CalculatorButton";
+export { usePopOut } from "./components/usePopOut";

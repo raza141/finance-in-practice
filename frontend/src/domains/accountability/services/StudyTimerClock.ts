@@ -28,6 +28,8 @@ export class StudyTimerClock {
   /** Running this long without a word: ask before counting more. */
   static readonly CHECK_IN_MS = 3 * 60 * MINUTE;
   static readonly STEP_MIN = 15;
+  /** Running this long since the last start, resume or check-in: time for a short break. */
+  static readonly BREAK_MS = 50 * MINUTE;
 
   static start(now: number, targetMin: number, pick: { kind?: StudyKind | null; topic?: string | null; readingId?: string | null } = {}): TimerState {
     return { startedAt: now, pausedAt: null, pausedMs: 0, targetMin, confirmedAt: now, kind: pick.kind ?? null, topic: pick.topic ?? null, readingId: pick.readingId ?? null };
@@ -52,6 +54,10 @@ export class StudyTimerClock {
 
   static capped(s: TimerState, now: number): boolean {
     return StudyTimerClock.elapsedMs(s, now) >= StudyTimerClock.CAP_MS;
+  }
+
+  static breakDue(s: TimerState, now: number): boolean {
+    return s.pausedAt === null && now - s.confirmedAt >= StudyTimerClock.BREAK_MS;
   }
 
   static needsCheckIn(s: TimerState, now: number): boolean {

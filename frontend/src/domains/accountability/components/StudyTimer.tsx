@@ -1,7 +1,10 @@
 "use client";
 
-import { Maximize2, Minimize2, Minus, Pause, Play, Plus, Square } from "lucide-react";
+import { Maximize2, Minimize2, Minus, Pause, PictureInPicture2, Play, Plus, Square } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
+
+import { usePopOut } from "@/domains/calculator";
 
 import { BUTTON, JOIN_BUTTON } from "@/domains/students/components/buttons";
 
@@ -55,6 +58,8 @@ export function StudyTimer({ storageKey, loggedToday, defaultTarget, today, star
   /** Picked before starting (both optional): fills in the log form at the end. */
   const [pick, setPick] = useState<{ kind: StudyKind | null; topic: string | null }>({ kind: null, topic: null });
   const [focus, setFocus] = useState(false);
+  // A small always-on-top window, so the clock stays in sight over a PDF or another app.
+  const pop = usePopOut({ width: 300, height: 260, name: "fip-timer", title: "Study timer · Finance in Practice" });
 
   // The session lives on the device: load it after mount, and follow other tabs (Home and Plan both show it).
   useEffect(() => {
@@ -131,6 +136,7 @@ export function StudyTimer({ storageKey, loggedToday, defaultTarget, today, star
   const finish = () => {
     if (!state) return;
     exitFocus();
+    window.focus();
     const paused = C.pause(state, Date.now());
     save(paused);
     setFinishMin(C.minutes(paused, Date.now()));
@@ -174,6 +180,12 @@ export function StudyTimer({ storageKey, loggedToday, defaultTarget, today, star
         <button type="button" onClick={finish} className={`${BUTTON} h-11 px-4 text-sm`}>
           <Square aria-hidden className="size-4" />
           Finish
+        </button>
+      )}
+      {state && !pop.target && (
+        <button type="button" onClick={() => void pop.open()} className={`${BUTTON} h-11 px-4 text-sm`}>
+          <PictureInPicture2 aria-hidden className="size-4" />
+          Float
         </button>
       )}
       {state && (
@@ -296,6 +308,47 @@ export function StudyTimer({ storageKey, loggedToday, defaultTarget, today, star
           </div>
         </div>
       )}
+
+      {pop.target &&
+        createPortal(
+          <div className="grid min-h-dvh content-center gap-3 p-4 text-center">
+            <p className="flex items-center justify-center gap-2 text-sm">
+              <span aria-hidden className={`size-2.5 rounded-full ${running ? "bg-emerald-400" : "bg-gold"}`} />
+              <span className={running ? "text-ink" : "text-gold"}>{status}</span>
+              {state && C.breakDue(state, now) && <span className="font-semibold text-gold">· Break due</span>}
+            </p>
+            <p role="timer" aria-live="off" className="text-5xl font-semibold tabular-nums text-ink">
+              {C.clock(elapsed)}
+            </p>
+            {what && <p className="truncate text-xs text-muted">{what}</p>}
+            {bar}
+            <div className="flex justify-center gap-2">
+              {state && running && (
+                <button type="button" onClick={() => save(C.pause(state, Date.now()))} className={`${BUTTON} h-10 px-4 text-sm`}>
+                  <Pause aria-hidden className="size-4" />
+                  Pause
+                </button>
+              )}
+              {state && !running && !C.capped(state, now) && (
+                <button type="button" onClick={() => save(C.resume(state, Date.now()))} className={`${JOIN_BUTTON} h-10 px-4 text-sm`}>
+                  <Play aria-hidden className="size-4" />
+                  Resume
+                </button>
+              )}
+              {state ? (
+                <button type="button" onClick={() => (pop.close(), finish())} className={`${BUTTON} h-10 px-4 text-sm`}>
+                  <Square aria-hidden className="size-4" />
+                  Finish
+                </button>
+              ) : (
+                <button type="button" onClick={pop.close} className={`${BUTTON} h-10 px-4 text-sm`}>
+                  Close
+                </button>
+              )}
+            </div>
+          </div>,
+          pop.target,
+        )}
 
       <dialog
         ref={dialog}

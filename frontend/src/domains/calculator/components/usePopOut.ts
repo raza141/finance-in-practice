@@ -6,14 +6,12 @@ interface PipApi {
   requestWindow(options: { width: number; height: number }): Promise<Window>;
 }
 
-const SIZE = { width: 360, height: 700 };
-
 /**
- * Float the calculator in its own always-on-top window (Document Picture-in-Picture: Chrome, Edge, Firefox 151+),
+ * Float the calculator (or the study timer) in its own always-on-top window (Document Picture-in-Picture: Chrome, Edge, Firefox 151+),
  * or a small popup where that API is missing (Safari). Either way the caller portals into `target`,
  * so it stays one React tree with one state.
  */
-export function usePopOut() {
+export function usePopOut({ width = 360, height = 700, name = "fip-calc", title = "Calculator · Finance in Practice" } = {}) {
   const [target, setTarget] = useState<HTMLElement | null>(null);
   const [win, setWin] = useState<Window | null>(null);
 
@@ -26,18 +24,18 @@ export function usePopOut() {
   const open = useCallback(async () => {
     const pip = (window as Window & { documentPictureInPicture?: PipApi }).documentPictureInPicture;
     // Call window.open synchronously inside the click, or popup blockers step in.
-    const popup = pip ? null : window.open("", "fip-calc", `popup,width=${SIZE.width + 20},height=${SIZE.height + 20}`);
-    const next = pip ? await pip.requestWindow(SIZE) : popup;
+    const popup = pip ? null : window.open("", name, `popup,width=${width + 20},height=${height + 20}`);
+    const next = pip ? await pip.requestWindow({ width, height }) : popup;
     if (!next) return;
     PopOutStyles.copy(document, next.document);
-    next.document.title = "Calculator · Finance in Practice";
+    next.document.title = title;
     next.addEventListener("pagehide", () => {
       setWin(null);
       setTarget(null);
     });
     setWin(next);
     setTarget(next.document.body);
-  }, []);
+  }, [width, height, name, title]);
 
   // Leaving the page takes the floating window with it.
   useEffect(() => () => win?.close(), [win]);
