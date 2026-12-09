@@ -43,6 +43,9 @@ export function AddLectureForm({
   const service = services.find((s) => s.id === serviceId);
   const price = service ? CatalogueContract.priceOn(service.prices, "hour", "AED", date) : null;
   const group = kind === "group";
+  // The catalogue's hourly price fills the rate for a one-on-one; typing in the box overrides it. A group has no catalogue price: it asks for its own.
+  const [typed, setTyped] = useState<string | null>(null);
+  const rate = typed ?? (!group && price ? InvoiceMath.majorInput(price.rateMinor) : "");
   const dialog = useRef<HTMLDialogElement>(null);
   const heading = useId();
   // A refused save sends the page back with the form wanted open: show it again, with the message on the page behind.
@@ -101,7 +104,15 @@ export function AddLectureForm({
 
           <label className={`${LABEL} sm:col-span-2`}>
             Service code
-            <select name="serviceId" value={serviceId} onChange={(e) => setServiceId(e.target.value)} className={FIELD}>
+            <select
+              name="serviceId"
+              value={serviceId}
+              onChange={(e) => {
+                setServiceId(e.target.value);
+                setTyped(null);
+              }}
+              className={FIELD}
+            >
               <option value="">No service</option>
               {services.map((s) => (
                 <option key={s.id} value={s.id}>
@@ -110,13 +121,29 @@ export function AddLectureForm({
               ))}
             </select>
           </label>
-          {service && (
-            <p className="text-sm text-ink sm:col-span-2">
-              {service.code} · {service.name}
-              {price ? ` · ${InvoiceMath.money(price.rateMinor, price.currency)} per hour` : ""}
-            </p>
+          <label className={LABEL}>
+            Kind
+            <select
+              name="kind"
+              value={kind}
+              onChange={(e) => {
+                setKind(e.target.value as typeof kind);
+                setTyped(null);
+              }}
+              className={FIELD}
+            >
+              <option value="one_on_one">One-on-one session</option>
+              <option value="group">Group session</option>
+            </select>
+          </label>
+          {group ? (
+            <label className={LABEL}>
+              Students in the group
+              <input name="groupSize" inputMode="numeric" defaultValue="2" required className={FIELD} />
+            </label>
+          ) : (
+            <span aria-hidden="true" className="hidden sm:block" />
           )}
-
           <label className={LABEL}>
             Date
             <input name="date" type="date" max={today} value={date} onChange={(e) => setDate(e.target.value)} required className={FIELD} />
@@ -130,27 +157,8 @@ export function AddLectureForm({
             <input name="hours" inputMode="decimal" defaultValue="1" required className={FIELD} />
           </label>
           <label className={LABEL}>
-            Kind
-            <select name="kind" value={kind} onChange={(e) => setKind(e.target.value as typeof kind)} className={FIELD}>
-              <option value="one_on_one">One-on-one session</option>
-              <option value="group">Group session</option>
-            </select>
-          </label>
-          {group && (
-            <label className={LABEL}>
-              Students in the group
-              <input name="groupSize" inputMode="numeric" defaultValue="2" required className={FIELD} />
-            </label>
-          )}
-          <label className={`${LABEL} ${group ? "" : "sm:col-span-2"}`}>
             {group ? "Group rate per hour (all students)" : "Rate per hour"}
-            <input
-              name="rate"
-              inputMode="decimal"
-              required={group}
-              placeholder={!group && price ? InvoiceMath.majorInput(price.rateMinor) : ""}
-              className={`${FIELD} sm:max-w-xs`}
-            />
+            <input name="rate" inputMode="decimal" required={group} value={rate} onChange={(e) => setTyped(e.target.value)} className={FIELD} />
           </label>
           <label className={`${LABEL} sm:col-span-2`}>
             Note
