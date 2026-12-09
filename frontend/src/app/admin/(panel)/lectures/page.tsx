@@ -1,0 +1,216 @@
+import type { Metadata } from "next";
+
+import { FIELD } from "@/domains/admin/components/FormField";
+import { PageHeader, PRIMARY_ACTION } from "@/domains/admin/components/PageHeader";
+import { PendingButton } from "@/domains/admin/components/PendingButton";
+import { AdminAuth } from "@/domains/admin/server/AdminAuth";
+import { syncLectures } from "@/domains/billing/actions/lectures";
+import { AddLectureForm, LectureRow, LinkPair, hours } from "@/domains/billing/components/LectureViews";
+import { LectureRepository } from "@/domains/billing/server/LectureRepository";
+import { LectureSyncJob } from "@/domains/billing/server/LectureSyncJob";
+import { LectureRules } from "@/domains/billing/services/LectureRules";
+import type { Lecture } from "@/domains/billing/types";
+import { ZonedCalendar } from "@/domains/booking/services/ZonedCalendar";
+import { ClientRepository } from "@/domains/invoices/server/ClientRepository";
+import { InvoiceContract } from "@/domains/invoices/services/InvoiceContract";
+import { InvoiceMath } from "@/domains/invoices/services/InvoiceMath";
+
+export const metadata: Metadata = { title: "Lectures" };
+
+const NOTICES: Record<string, { text: string; tone: "ok" | "warn" }> = {
+  synced: { text: "Synced with the calendar.", tone: "ok" },
+  "sync-failed": { text: "Couldn't read the calendar.", tone: "warn" },
+  added: { text: "Lecture added.", tone: "ok" },
+  "add-refused": { text: "Lecture not added.", tone: "warn" },
+  "add-overlap": { text: "Lecture not added.", tone: "warn" },
+  "rate-refused": { text: "Not saved.", tone: "warn" },
+  saved: { text: "Saved.", tone: "ok" },
+};
+const ago = (at: Date) => {
+  const minutes = Math.max(0, Math.round((Date.now() - at.getTime()) / 60_000));
+  return minutes < 1
+    ? "just now"
+    : minutes < 60
+      ? `${minutes} min ago`
+      : minutes < 1440
+        ? `${Math.round(minutes / 60)} h ago`
+        : `${Math.round(minutes / 1440)} d ago`;
+};
+const SECTION = "mt-8";
+const H2 = "text-lg";
+
+/** Every lecture taught, from the calendar or typed by hand, and what is still unbilled. */
+export default async function LecturesPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
+  await AdminAuth.requireOwner();
+  const query = await searchParams;
+  const repo = LectureRepository.fromEnv();
+  if (!repo) return <p className="text-muted">The database is not configured.</p>;
+  const today = new ZonedCalendar(InvoiceContract.DEFAULT_TIME_ZONE).today();
+  const month = typeof query.month === "string" && /^\d{4}-(0[1-9]|1[0-2])$/.test(query.month) ? query.month : today.slice(0, 7);
+  const notice = typeof query.notice === "string" ? NOTICES[query.notice] : undefined;
+  const reason = typeof query.reason === "string" ? query.reason.slice(0, 200) : "";
+
+  // Opening the page brings it up to date (at most every five minutes); the plan it returns is what still needs the owner.
+  let settings = await repo.settings();
+  const stale = LectureSyncJob.isStale(settings.lastSyncAt);
+  const { plan, error } = await LectureSyncJob.run({ apply: stale });
+  if (stale) settings = await repo.settings();
+
+  const [all, clients] = await Promise.all([repo.since(settings.goLive), ClientRepository.fromEnv()?.all() ?? []]);
+  const byId = new Map(all.map((l) => [l.id, l]));
+  const reviews = all.filter((l) => l.needsReview);
+  const needRate = all.filter((l) => LectureRules.billable({ ...l }) && l.rateMinor === null);
+  const unbilled = all.filter(
+    (l) => LectureRules.billable(l) || (l.state === "unbilled" && l.billing === "per_lecture" && (l.delivery === "cancelled" || l.delivery === "no_show")),
+  );
+  const byClient = new Map<string, Lecture[]>();
+  for (const l of unbilled) byClient.set(l.clientId, [...(byClient.get(l.clientId) ?? []), l]);
+  const inMonth = all.filter((l) => LectureRules.dayOf(l.startsAt).startsWith(month));
+  const attention = reviews.length + plan.duplicates.length + plan.unmatched.length + needRate.length;
+  const open = typeof query.notice === "string" && query.notice.startsWith("add-");
+
+  return (
+    <div className="max-w-5xl">
+      <PageHeader
+        title="Lectures"
+        actions={
+          <>
+            <form action={syncLectures}>
+              <PendingButton
+                pendingLabel="Syncing…"
+                className="inline-flex h-9 items-center rounded-md border border-line px-3.5 text-sm text-muted transition-colors hover:border-quant/50 hover:text-ink"
+              >
+                Sync now
+              </PendingButton>
+            </form>
+            <a href="#add" className={PRIMARY_ACTION}>
+              Add a past lecture
+            </a>
+          </>
+        }
+      />
+      <p className={`mt-4 text-xs ${error || settings.lastSyncError ? "text-red-300" : "text-muted"}`}>
+        {error ?? settings.lastSyncError ?? (settings.lastSyncAt ? `Synced ${ago(settings.lastSyncAt)}` : "Not synced yet")} · counting from {settings.goLive}
+      </p>
+      {notice && (
+        <p role="status" className={`mt-4 text-sm ${notice.tone === "warn" ? "text-gold" : "text-ink"}`}>
+          {notice.text} {reason}
+        </p>
+      )}
+
+      {attention > 0 && (
+        <section className={SECTION}>
+          <h2 className={H2}>
+            Needs you <span className="text-gold tabular-nums">{attention}</span>
+          </h2>
+          {reviews.length > 0 && (
+            <ul className="mt-2 divide-y divide-line/60">
+              {reviews.map((l) => (
+                <LectureRow key={l.id} l={l} />
+              ))}
+            </ul>
+          )}
+          {plan.duplicates.length > 0 && (
+            <>
+              <h3 className="mt-5 text-sm text-muted">Possible duplicates</h3>
+              <ul className="mt-1 divide-y divide-line/60">
+                {plan.duplicates.map((d) => (
+                  <LinkPair
+                    key={d.manual.id + d.draft.bookingUid}
+                    manual={byId.get(d.manual.id) ?? d.manual}
+                    uid={d.draft.bookingUid!}
+                    startsAt={d.draft.startsAt}
+                  />
+                ))}
+              </ul>
+            </>
+          )}
+          {plan.unmatched.length > 0 && (
+            <>
+              <h3 className="mt-5 text-sm text-muted">Bookings from someone who isn&rsquo;t a client</h3>
+              <ul className="mt-1 divide-y divide-line/60 text-sm">
+                {plan.unmatched.map((u) => (
+                  <li key={u.uid + u.email} className="py-2 text-ink">
+                    {u.name} · {u.email}{" "}
+                    <span className="text-muted">
+                      · {new Date(u.start).toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: InvoiceContract.DEFAULT_TIME_ZONE })}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            </>
+          )}
+          {needRate.length > 0 && (
+            <>
+              <h3 className="mt-5 text-sm text-muted">Needs a rate</h3>
+              <ul className="mt-1 divide-y divide-line/60">
+                {needRate.map((l) => (
+                  <LectureRow key={l.id} l={l} />
+                ))}
+              </ul>
+            </>
+          )}
+        </section>
+      )}
+
+      <section className={SECTION}>
+        <h2 className={H2}>Unbilled</h2>
+        {byClient.size === 0 ? (
+          <p className="mt-2 text-sm text-muted">Nothing unbilled.</p>
+        ) : (
+          <div className="mt-2 divide-y divide-line/60">
+            {[...byClient.entries()].map(([clientId, list]) => {
+              const totals = new Map<string, number>();
+              for (const l of list)
+                if (l.amountMinor !== null && l.currency && LectureRules.billable(l)) totals.set(l.currency, (totals.get(l.currency) ?? 0) + l.amountMinor);
+              return (
+                <details key={clientId} className="py-2.5">
+                  <summary className="flex cursor-pointer flex-wrap items-center justify-between gap-3 text-sm">
+                    <span className="text-ink">{list[0].clientName}</span>
+                    <span className="tabular-nums text-ink">
+                      {hours(list.filter((l) => LectureRules.billable(l)).reduce((sum, l) => sum + l.minutes, 0))} ·{" "}
+                      {totals.size ? [...totals].map(([c, m]) => InvoiceMath.money(m, c as Lecture["currency"] & string)).join(" + ") : "–"}
+                    </span>
+                  </summary>
+                  <ul className="mt-2 divide-y divide-line/60 pl-4">
+                    {list.map((l) => (
+                      <LectureRow key={l.id} l={l} showStudent={false} />
+                    ))}
+                  </ul>
+                </details>
+              );
+            })}
+          </div>
+        )}
+      </section>
+
+      <section className={SECTION}>
+        <div className="flex flex-wrap items-end justify-between gap-3">
+          <h2 className={H2}>
+            All lectures{" "}
+            <span className="text-sm text-muted tabular-nums">
+              {hours(inMonth.filter((l) => l.delivery === "delivered").reduce((s, l) => s + l.minutes, 0))} taught
+            </span>
+          </h2>
+          <form className="flex items-end gap-2">
+            <input name="month" type="month" defaultValue={month} aria-label="Month" className={`${FIELD} !mt-0 h-9 !py-1.5`} />
+            <button type="submit" className="h-9 rounded-md border border-line px-3 text-sm text-muted hover:text-ink">
+              Show
+            </button>
+          </form>
+        </div>
+        {inMonth.length === 0 ? (
+          <p className="mt-2 text-sm text-muted">No lectures this month.</p>
+        ) : (
+          <ul className="mt-2 divide-y divide-line/60">
+            {inMonth.map((l) => (
+              <LectureRow key={l.id} l={l} />
+            ))}
+          </ul>
+        )}
+      </section>
+
+      <AddLectureForm clients={clients.map((c) => ({ id: c.id, name: c.name }))} today={today} goLive={settings.goLive} open={open} />
+    </div>
+  );
+}

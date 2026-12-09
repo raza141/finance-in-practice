@@ -37,8 +37,11 @@ export interface CalBookingDetail extends CalBooking {
   title: string;
   meetingUrl: string | null;
   metadata: Record<string, string>;
-  attendees: { name: string; email: string; timeZone: string }[];
+  attendees: { name: string; email: string; timeZone: string; absent?: boolean }[];
   createdAt: string;
+  /** A reschedule makes a new booking: it points back at the old uid, and the old (cancelled) one points forward. */
+  rescheduledFromUid?: string | null;
+  rescheduledToUid?: string | null;
   /** Free text: an address, a meeting URL or an integration key. */
   location?: string | null;
   /** Which event was booked, e.g. the free diagnostic or a student "session". */

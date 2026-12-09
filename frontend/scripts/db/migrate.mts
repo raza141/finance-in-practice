@@ -1795,6 +1795,69 @@ const MIGRATIONS: Migration[] = [
       `ALTER TABLE mock_attempts ADD COLUMN marks_released_at timestamptz`,
     ],
   },
+  {
+    // The lecture ledger: one row per lecture taught, booked or cancelled, from Cal.com (source 'calendar', keyed by the
+    // booking uid so syncing twice changes nothing) or typed by the owner ('manual', e.g. a past lecture for a student
+    // with no booking). minutes = the owner's correction if any, else Cal.com's length. The rate is copied onto the row and
+    // frozen once the lecture is delivered, so a later price change only affects later lectures. state: unbilled ->
+    // on_proforma -> invoiced; covered = included in a monthly fee or package, never billed per lecture. A change in
+    // Cal.com after a lecture is billed sets needs_review; billed rows are never silently edited (billed_* = what was billed).
+    id: "084_lectures",
+    statements: [
+      `CREATE TABLE lectures (
+        id               uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+        client_id        uuid NOT NULL REFERENCES clients (id) ON DELETE RESTRICT,
+        source           text NOT NULL CHECK (source IN ('calendar', 'manual')),
+        booking_uid      text CHECK (char_length(booking_uid) <= 100),
+        session_log_id   uuid REFERENCES session_log (id) ON DELETE SET NULL,
+        kind             text NOT NULL DEFAULT 'one_on_one' CHECK (kind IN ('one_on_one', 'group')),
+        course           text NOT NULL DEFAULT '' CHECK (char_length(course) <= 120),
+        starts_at        timestamptz NOT NULL,
+        delivery         text NOT NULL CHECK (delivery IN ('scheduled', 'delivered', 'cancelled', 'no_show')),
+        calendar_minutes integer CHECK (calendar_minutes BETWEEN 0 AND 600),
+        minutes_override integer CHECK (minutes_override BETWEEN 0 AND 600),
+        billing          text NOT NULL DEFAULT 'per_lecture' CHECK (billing IN ('per_lecture', 'covered', 'free')),
+        bill_cancelled   boolean NOT NULL DEFAULT false,
+        rate_minor       integer CHECK (rate_minor >= 0),
+        rate_unit        text CHECK (rate_unit IN ('hour', 'session')),
+        currency         text CHECK (currency IN ('AED', 'USD', 'PKR', 'GBP', 'EUR')),
+        rate_frozen      boolean NOT NULL DEFAULT false,
+        amount_minor     integer CHECK (amount_minor >= 0),
+        amount_custom    boolean NOT NULL DEFAULT false,
+        state            text NOT NULL DEFAULT 'unbilled' CHECK (state IN ('unbilled', 'on_proforma', 'invoiced', 'written_off', 'covered', 'void')),
+        document_id      uuid REFERENCES invoices (id) ON DELETE SET NULL,
+        billed_minutes   integer,
+        billed_delivery  text,
+        needs_review     text CHECK (char_length(needs_review) <= 200),
+        note             text NOT NULL DEFAULT '' CHECK (char_length(note) <= 200),
+        created_at       timestamptz NOT NULL DEFAULT now(),
+        updated_at       timestamptz NOT NULL DEFAULT now(),
+        CHECK (source = 'manual' OR booking_uid IS NOT NULL),
+        CHECK (minutes_override IS NOT NULL OR calendar_minutes IS NOT NULL)
+      )`,
+      `CREATE UNIQUE INDEX lectures_client_booking_key ON lectures (client_id, booking_uid) WHERE booking_uid IS NOT NULL`,
+      `CREATE UNIQUE INDEX lectures_session_log_key ON lectures (session_log_id) WHERE session_log_id IS NOT NULL`,
+      `CREATE INDEX lectures_client_start_idx ON lectures (client_id, starts_at)`,
+      `CREATE INDEX lectures_state_idx ON lectures (state)`,
+      `CREATE TABLE lecture_events (
+        id         bigserial PRIMARY KEY,
+        lecture_id uuid NOT NULL REFERENCES lectures (id) ON DELETE CASCADE,
+        at         timestamptz NOT NULL DEFAULT now(),
+        actor      text NOT NULL,
+        kind       text NOT NULL,
+        detail     jsonb NOT NULL DEFAULT '{}'::jsonb
+      )`,
+      `CREATE INDEX lecture_events_lecture_idx ON lecture_events (lecture_id, at)`,
+      // go_live: nothing before this Dubai date is loaded. It defaults to the day this migration runs.
+      `CREATE TABLE billing_settings (
+        id              boolean PRIMARY KEY DEFAULT true CHECK (id),
+        go_live         date NOT NULL DEFAULT (now() AT TIME ZONE 'Asia/Dubai')::date,
+        last_sync_at    timestamptz,
+        last_sync_error text
+      )`,
+      `INSERT INTO billing_settings (id) VALUES (true)`,
+    ],
+  },
 ];
 
 // Explicit fields, not constructor parameter properties: Node runs this file

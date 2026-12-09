@@ -6,6 +6,7 @@ export type AdminIconName =
   | "people"
   | "clock"
   | "receipt"
+  | "ledger"
   | "inbox"
   | "tag"
   | "question"
@@ -57,6 +58,7 @@ export class AdminNavigation {
         { href: "/admin/schedule", label: "Schedule", icon: "calendar" },
         { href: "/admin/clients", label: "Clients", icon: "people", ownerOnly: true },
         { href: "/admin/hours", label: "Hours & pay", icon: "clock", ownerOnly: true },
+        { href: "/admin/lectures", label: "Lectures", icon: "ledger", ownerOnly: true },
       ],
     },
     {
