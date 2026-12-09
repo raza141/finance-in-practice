@@ -43,6 +43,22 @@ export const writeTimer = (key: string, state: TimerState | null) => {
   }
 };
 
+/** A labelled − value + group, as the session goal has. */
+function Stepper({ label, value, less, more, onLess, onMore }: { label: string; value: string; less: string; more: string; onLess: () => void; onMore: () => void }) {
+  return (
+    <div className="flex items-center gap-2 text-sm" role="group" aria-label={label}>
+      <span className="text-muted">{label}</span>
+      <button type="button" onClick={onLess} aria-label={less} className={`${BUTTON} size-9 px-0`}>
+        <Minus aria-hidden strokeWidth={2.25} className="size-5 shrink-0" />
+      </button>
+      <span className="min-w-16 text-center tabular-nums text-ink">{value}</span>
+      <button type="button" onClick={onMore} aria-label={more} className={`${BUTTON} size-9 px-0`}>
+        <Plus aria-hidden strokeWidth={2.25} className="size-5 shrink-0" />
+      </button>
+    </div>
+  );
+}
+
 /**
  * Start, pause and finish a study session against today's goal, then log it with the usual form (so the streak rules
  * stay one place). Plain tabular digits, no flip animation: a timer is glanced at, not watched. Never pauses on its own
@@ -58,6 +74,9 @@ export function StudyTimer({ storageKey, loggedToday, defaultTarget, today, star
   /** Picked before starting (both optional): fills in the log form at the end. */
   const [pick, setPick] = useState<{ kind: StudyKind | null; topic: string | null }>({ kind: null, topic: null });
   const [focus, setFocus] = useState(false);
+  /** Planned breaks (study every…, rest for…), kept on this device like the session. */
+  const [brk, setBrk] = useState(C.BREAK_DEFAULT);
+  const breakKey = `${storageKey}:breaks`;
   // A small always-on-top window, so the clock stays in sight over a PDF or another app.
   const pop = usePopOut({ width: 300, height: 340, name: "fip-timer", title: "Study timer · Finance in Practice" });
 
@@ -67,12 +86,18 @@ export function StudyTimer({ storageKey, loggedToday, defaultTarget, today, star
       const saved = readTimer(storageKey);
       setState(saved);
       if (saved) setTarget(saved.targetMin);
+      try {
+        const breaks = JSON.parse(localStorage.getItem(breakKey) ?? "null") as typeof C.BREAK_DEFAULT | null;
+        if (breaks && Number.isFinite(breaks.everyMin) && Number.isFinite(breaks.lenMin)) setBrk(breaks);
+      } catch {
+        // Not stored: the default breaks.
+      }
     };
     load();
     const onStorage = (e: StorageEvent) => e.key === storageKey && load();
     window.addEventListener("storage", onStorage);
     return () => window.removeEventListener("storage", onStorage);
-  }, [storageKey]);
+  }, [storageKey, breakKey]);
 
   const running = state !== null && state.pausedAt === null;
   const save = useCallback(
@@ -106,16 +131,27 @@ export function StudyTimer({ storageKey, loggedToday, defaultTarget, today, star
     };
   }, [focus, exitFocus]);
 
-  // One tick a second while running; at the cap the clock stops itself (a session never counts more than a day can hold).
+  const changeBreak = (next: typeof C.BREAK_DEFAULT) => {
+    setBrk(next);
+    try {
+      localStorage.setItem(breakKey, JSON.stringify(next));
+    } catch {
+      // Not remembered, still used for this page.
+    }
+  };
+
+  // One tick a second while running or on a break. At the cap the clock stops itself (a session never counts more than
+  // a day can hold); when the stretch reaches the break setting it pauses into the break.
   useEffect(() => {
-    if (!state || state.pausedAt !== null) return;
+    if (!state || (state.pausedAt !== null && !C.onBreak(state))) return;
     const id = window.setInterval(() => {
       const t = Date.now();
-      if (C.capped(state, t)) save(C.pause(state, state.startedAt + state.pausedMs + C.CAP_MS));
+      if (state.pausedAt === null && C.capped(state, t)) save(C.pause(state, state.startedAt + state.pausedMs + C.CAP_MS));
+      else if (C.untilBreakMs(state, t, brk.everyMin) === 0) save(C.takeBreak(state, brk.everyMin, brk.lenMin));
       else setNow(t);
     }, 1000);
     return () => window.clearInterval(id);
-  }, [state, save]);
+  }, [state, save, brk]);
 
   const elapsed = state ? C.elapsedMs(state, now) : 0;
   const sessionMin = elapsed / 60_000;
@@ -151,7 +187,25 @@ export function StudyTimer({ storageKey, loggedToday, defaultTarget, today, star
     window.setTimeout(() => dialog.current?.close(), 1200);
   }, [save, defaultTarget]);
 
-  const status = !state ? "Ready" : state.pausedAt !== null ? (C.capped(state, now) ? "Stopped at 8 hours" : "Paused") : "Studying";
+  const onBreak = state ? C.onBreak(state) : false;
+  const breakLeft = state ? C.breakLeftMs(state, now) : 0;
+  const untilBreak = state ? C.untilBreakMs(state, now, brk.everyMin) : null;
+  // The last minute before a break: the clock turns gold and blinks (still, with reduced motion), and says so in words.
+  const warning = untilBreak !== null && untilBreak <= C.WARN_MS;
+  const clockMs = onBreak ? breakLeft + 999 : elapsed;
+  const clockTone = warning || onBreak ? `text-gold${warning ? " animate-pulse motion-reduce:animate-none" : ""}` : "text-ink";
+  const note = warning ? `Break in ${C.clock(untilBreak + 999)}` : onBreak ? (breakLeft > 0 ? `Break · ${C.span(brk.lenMin)}` : "Back to study") : null;
+  const status = !state
+    ? "Ready"
+    : onBreak
+      ? breakLeft > 0
+        ? "On break"
+        : "Break over"
+      : state.pausedAt !== null
+        ? C.capped(state, now)
+          ? "Stopped at 8 hours"
+          : "Paused"
+        : "Studying";
   const reading = state?.readingId?.split(".")[2];
   const what = state ? [state.topic, reading && `Reading ${reading}`, state.kind && StudyGoalContract.KIND_LABEL[state.kind]].filter(Boolean).join(" · ") : "";
   const SELECT = "h-10 min-w-0 rounded-lg border border-line bg-surface-raised px-3 text-sm text-ink";
@@ -229,15 +283,33 @@ export function StudyTimer({ storageKey, loggedToday, defaultTarget, today, star
         <h2 id="timer-heading" className="text-sm text-muted">
           Study timer · <span className={running ? "text-ink" : ""}>{status}</span>
         </h2>
-        <div className="flex items-center gap-2 text-sm" role="group" aria-label="Session goal">
-          <span className="text-muted">Goal</span>
-          <button type="button" onClick={() => changeTarget(-C.STEP_MIN)} aria-label="15 minutes less" className={`${BUTTON} size-9 px-0`}>
-            <Minus aria-hidden strokeWidth={2.25} className="size-5 shrink-0" />
-          </button>
-          <span className="min-w-20 text-center tabular-nums text-ink">{C.span(target)}</span>
-          <button type="button" onClick={() => changeTarget(C.STEP_MIN)} aria-label="15 minutes more" className={`${BUTTON} size-9 px-0`}>
-            <Plus aria-hidden strokeWidth={2.25} className="size-5 shrink-0" />
-          </button>
+        <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
+          <Stepper
+            label="Goal"
+            value={C.span(target)}
+            less="15 minutes less"
+            more="15 minutes more"
+            onLess={() => changeTarget(-C.STEP_MIN)}
+            onMore={() => changeTarget(C.STEP_MIN)}
+          />
+          <Stepper
+            label="Break every"
+            value={brk.everyMin ? C.span(brk.everyMin) : "Off"}
+            less="Break 15 minutes sooner"
+            more="Break 15 minutes later"
+            onLess={() => changeBreak({ ...brk, everyMin: C.stepBreak(brk.everyMin, -C.BREAK_EVERY.step, C.BREAK_EVERY, true) })}
+            onMore={() => changeBreak({ ...brk, everyMin: C.stepBreak(brk.everyMin, C.BREAK_EVERY.step, C.BREAK_EVERY, true) })}
+          />
+          {brk.everyMin > 0 && (
+            <Stepper
+              label="for"
+              value={C.span(brk.lenMin)}
+              less="5 minutes shorter break"
+              more="5 minutes longer break"
+              onLess={() => changeBreak({ ...brk, lenMin: C.stepBreak(brk.lenMin, -C.BREAK_LEN.step, C.BREAK_LEN, false) })}
+              onMore={() => changeBreak({ ...brk, lenMin: C.stepBreak(brk.lenMin, C.BREAK_LEN.step, C.BREAK_LEN, false) })}
+            />
+          )}
         </div>
       </div>
 
@@ -271,9 +343,12 @@ export function StudyTimer({ storageKey, loggedToday, defaultTarget, today, star
       {state && what && <p className="mt-3 text-sm text-ink">{what}</p>}
 
       <div className="mt-4 flex flex-wrap items-end justify-between gap-4">
-        <p role="timer" aria-live="off" className="text-5xl font-semibold tabular-nums text-ink">
-          {C.clock(elapsed)}
-        </p>
+        <div>
+          {note && <p className="text-sm font-semibold text-gold">{note}</p>}
+          <p role="timer" aria-live="off" className={`text-5xl font-semibold tabular-nums ${clockTone}`}>
+            {C.clock(clockMs)}
+          </p>
+        </div>
         {buttons}
       </div>
 
@@ -300,8 +375,9 @@ export function StudyTimer({ storageKey, loggedToday, defaultTarget, today, star
               {status}
               {what && <span className="text-ink"> · {what}</span>}
             </p>
-            <p role="timer" aria-live="off" className="text-7xl font-semibold tabular-nums text-ink sm:text-9xl">
-              {C.clock(elapsed)}
+            {note && <p className="text-lg font-semibold text-gold">{note}</p>}
+            <p role="timer" aria-live="off" className={`text-7xl font-semibold tabular-nums sm:text-9xl ${clockTone}`}>
+              {C.clock(clockMs)}
             </p>
             <div className="w-full text-left">{bar}</div>
             {buttons}
@@ -315,10 +391,10 @@ export function StudyTimer({ storageKey, loggedToday, defaultTarget, today, star
             <p className="flex items-center justify-center gap-2 text-sm">
               <span aria-hidden className={`size-2.5 rounded-full ${running ? "bg-emerald-400" : "bg-gold"}`} />
               <span className={running ? "text-ink" : "text-gold"}>{status}</span>
-              {state && C.breakDue(state, now) && <span className="font-semibold text-gold">· Break due</span>}
+              {note && <span className="font-semibold text-gold">· {note}</span>}
             </p>
-            <p role="timer" aria-live="off" className="text-5xl font-semibold tabular-nums text-ink">
-              {C.clock(elapsed)}
+            <p role="timer" aria-live="off" className={`text-5xl font-semibold tabular-nums ${clockTone}`}>
+              {C.clock(clockMs)}
             </p>
             {what && <p className="truncate text-xs text-muted">{what}</p>}
             {bar}

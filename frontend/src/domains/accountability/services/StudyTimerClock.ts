@@ -17,6 +17,10 @@ export interface TimerState {
   topic?: string | null;
   /** The Level II syllabus reading it was started from ("L2.2027.19"). */
   readingId?: string | null;
+  /** When this stretch of study began (start or last resume): the break clock counts from here. */
+  runFrom?: number;
+  /** Set while on a planned break: when it ends. */
+  breakUntil?: number | null;
 }
 
 const MINUTE = 60_000;
@@ -28,11 +32,15 @@ export class StudyTimerClock {
   /** Running this long without a word: ask before counting more. */
   static readonly CHECK_IN_MS = 3 * 60 * MINUTE;
   static readonly STEP_MIN = 15;
-  /** Running this long since the last start, resume or check-in: time for a short break. */
-  static readonly BREAK_MS = 50 * MINUTE;
+  /** Planned breaks: study this long, then rest this long. Every 0 = off. Kept on the device. */
+  static readonly BREAK_DEFAULT = { everyMin: 60, lenMin: 15 };
+  static readonly BREAK_EVERY = { min: 30, max: 180, step: 15 };
+  static readonly BREAK_LEN = { min: 5, max: 30, step: 5 };
+  /** The clock warns for this long before a break. */
+  static readonly WARN_MS = MINUTE;
 
   static start(now: number, targetMin: number, pick: { kind?: StudyKind | null; topic?: string | null; readingId?: string | null } = {}): TimerState {
-    return { startedAt: now, pausedAt: null, pausedMs: 0, targetMin, confirmedAt: now, kind: pick.kind ?? null, topic: pick.topic ?? null, readingId: pick.readingId ?? null };
+    return { startedAt: now, pausedAt: null, pausedMs: 0, targetMin, confirmedAt: now, runFrom: now, breakUntil: null, kind: pick.kind ?? null, topic: pick.topic ?? null, readingId: pick.readingId ?? null };
   }
 
   static pause(s: TimerState, now: number): TimerState {
@@ -40,7 +48,7 @@ export class StudyTimerClock {
   }
 
   static resume(s: TimerState, now: number): TimerState {
-    return s.pausedAt === null ? s : { ...s, pausedMs: s.pausedMs + (now - s.pausedAt), pausedAt: null, confirmedAt: now };
+    return s.pausedAt === null ? s : { ...s, pausedMs: s.pausedMs + (now - s.pausedAt), pausedAt: null, confirmedAt: now, runFrom: now, breakUntil: null };
   }
 
   static elapsedMs(s: TimerState, now: number): number {
@@ -56,8 +64,37 @@ export class StudyTimerClock {
     return StudyTimerClock.elapsedMs(s, now) >= StudyTimerClock.CAP_MS;
   }
 
-  static breakDue(s: TimerState, now: number): boolean {
-    return s.pausedAt === null && now - s.confirmedAt >= StudyTimerClock.BREAK_MS;
+  /** How long this stretch has run since the start or the last resume (0 while paused). */
+  static stretchMs(s: TimerState, now: number): number {
+    return s.pausedAt === null ? Math.max(0, now - (s.runFrom ?? s.confirmedAt)) : 0;
+  }
+
+  /** Time left before the planned break, or null when breaks are off or the clock isn't running. */
+  static untilBreakMs(s: TimerState, now: number, everyMin: number): number | null {
+    if (!everyMin || s.pausedAt !== null) return null;
+    return Math.max(0, everyMin * MINUTE - StudyTimerClock.stretchMs(s, now));
+  }
+
+  /** The break starts exactly when the stretch reaches its length, however late the tick that notices it. */
+  static takeBreak(s: TimerState, everyMin: number, lenMin: number): TimerState {
+    const at = (s.runFrom ?? s.confirmedAt) + everyMin * MINUTE;
+    return { ...StudyTimerClock.pause(s, at), breakUntil: at + lenMin * MINUTE };
+  }
+
+  static onBreak(s: TimerState): boolean {
+    return s.pausedAt !== null && s.breakUntil != null;
+  }
+
+  static breakLeftMs(s: TimerState, now: number): number {
+    return s.breakUntil == null ? 0 : Math.max(0, s.breakUntil - now);
+  }
+
+  /** −/+ on a break setting: every steps to 0 (off) below its minimum and back. */
+  static stepBreak(value: number, step: number, range: { min: number; max: number; step: number }, offAllowed: boolean): number {
+    if (offAllowed && value === 0) return step > 0 ? range.min : 0;
+    const next = value + step;
+    if (offAllowed && next < range.min) return 0;
+    return Math.min(range.max, Math.max(range.min, next));
   }
 
   static needsCheckIn(s: TimerState, now: number): boolean {

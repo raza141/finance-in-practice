@@ -43,15 +43,31 @@ describe("StudyTimerClock", () => {
   });
 });
 
-describe("break due", () => {
-  it("after 50 minutes running since the start or the last resume, never while paused", () => {
-    const t0 = 1_000_000;
-    const s = C.start(t0, 60);
-    expect(C.breakDue(s, t0 + 49 * 60_000)).toBe(false);
-    expect(C.breakDue(s, t0 + 50 * 60_000)).toBe(true);
-    const paused = C.pause(s, t0 + 55 * 60_000);
-    expect(C.breakDue(paused, t0 + 60 * 60_000)).toBe(false);
-    const resumed = C.resume(paused, t0 + 60 * 60_000);
-    expect(C.breakDue(resumed, t0 + 61 * 60_000)).toBe(false);
+describe("planned breaks", () => {
+  const M = 60_000;
+  it("counts the stretch from the start or the last resume, and breaks exactly at its length", () => {
+    const s = C.start(0, 120);
+    expect(C.untilBreakMs(s, 59 * M, 60)).toBe(M);
+    expect(C.untilBreakMs(s, 30 * M, 0)).toBeNull();
+    // Noticed late (a sleeping tab): the break still starts at 60 minutes and lasts 15.
+    const b = C.takeBreak(s, 60, 15);
+    expect(C.onBreak(b)).toBe(true);
+    expect(C.elapsedMs(b, 70 * M)).toBe(60 * M);
+    expect(C.breakLeftMs(b, 70 * M)).toBe(5 * M);
+    expect(C.untilBreakMs(b, 70 * M, 60)).toBeNull();
+    const back = C.resume(b, 80 * M);
+    expect(C.onBreak(back)).toBe(false);
+    expect(C.elapsedMs(back, 90 * M)).toBe(70 * M);
+    expect(C.untilBreakMs(back, 90 * M, 60)).toBe(50 * M);
+  });
+  it("an ordinary pause is not a break", () => {
+    expect(C.onBreak(C.pause(C.start(0, 60), M))).toBe(false);
+  });
+  it("steps break settings within range, every down to off and back", () => {
+    expect(C.stepBreak(30, -15, C.BREAK_EVERY, true)).toBe(0);
+    expect(C.stepBreak(0, 15, C.BREAK_EVERY, true)).toBe(30);
+    expect(C.stepBreak(0, -15, C.BREAK_EVERY, true)).toBe(0);
+    expect(C.stepBreak(180, 15, C.BREAK_EVERY, true)).toBe(180);
+    expect(C.stepBreak(5, -5, C.BREAK_LEN, false)).toBe(5);
   });
 });

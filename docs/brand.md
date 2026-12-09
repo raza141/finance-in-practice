@@ -46,7 +46,7 @@ Screens that copy another product's look on purpose (the Google review card, the
 | `line` | #24304a | Borders, dividers | |
 | `ink` | #f8fafc | Body text, headings | |
 | `muted` | #aab6c8 | Secondary text (still 4.5:1 on canvas) | Long paragraphs |
-| `gold` | #d4af37 | **Money and commitment**: Book, Enrol, Pay, Accept; the active tab and page switch; exam day; overdue (dashed); counts that need action; a "Building" module in the study log | Decoration, links |
+| `gold` | #d4af37 | **Money and commitment**: Book, Enrol, Pay, Accept; the active tab and page switch; exam day; overdue (dashed); counts that need action; a "Building" module in the study log; the study timer's break (the clock's last minute before it, blinking only without reduced motion and always with "Break in", and the break countdown) | Decoration, links |
 | `quant` (white) | #f8fafc | **Go and do**: links (underlined), Join session, focus rings, sessions in the calendar. Same white as `ink`; the token keeps the job | Prices, warnings |
 | red-300 | | Cancel, sign out, errors; a weak module in the study log (with gold = building, emerald = strong) | Anything reversible |
 | `quant-bright` / `quant-soft` | #ffffff / #f8fafc | Top of the white button; text on light chips | |
