@@ -18,7 +18,8 @@ export interface ReviewQuestion {
   vignette: ReactNode | null;
   question: ReactNode;
   options: [ReactNode, ReactNode, ReactNode];
-  correct: OptionLetter;
+  /** null for a written part. */
+  correct: OptionLetter | null;
   explanation: ReactNode | null;
   /** Why each option tempts (null: none written). */
   why: [ReactNode | null, ReactNode | null, ReactNode | null];
@@ -28,7 +29,29 @@ export interface ReviewQuestion {
   selected: OptionLetter | null;
   flagged: boolean;
   notes: string;
+  /** "cr": a written part. Its explanation is the guideline answer. */
+  format: "mc" | "cr";
+  points: number;
+  template: ReactNode | null;
+  /** The typed answer ("" for multiple choice or blank). */
+  answer: string;
+  /** Points awarded, once the marks are released; null until then. */
+  awarded: number | null;
+  /** The marker's reasons, once released. */
+  feedback: ReactNode | null;
 }
+
+type Status = "correct" | "incorrect" | "blank" | "written";
+/** A written part is neither right nor wrong here: it's marked on points. */
+const statusOf = (q: Pick<ReviewQuestion, "format" | "answer" | "selected" | "correct">): Status =>
+  q.format === "cr" ? (q.answer.trim() ? "written" : "blank") : q.selected === q.correct ? "correct" : q.selected ? "incorrect" : "blank";
+const TILE: Record<Status, string> = {
+  correct: "border-emerald-400/70 bg-emerald-400/20 text-emerald-200",
+  incorrect: "border-red-400/70 bg-red-400/20 text-red-200",
+  blank: "border-line bg-surface text-muted",
+  written: "border-quant/70 bg-quant/15 text-ink",
+};
+const STATUS_WORD: Record<Status, string> = { correct: "correct", incorrect: "incorrect", blank: "not answered", written: "written answer" };
 
 /** The two ways to go again, offered under the score. */
 export interface RetakeOptions {
@@ -95,8 +118,8 @@ export function MockResults({
   const timed = questions.some((q) => q.seconds > 0);
   const keep: Record<Filter, (q: ReviewQuestion) => boolean> = {
     all: () => true,
-    incorrect: (q) => q.selected !== q.correct,
-    unanswered: (q) => q.selected === null,
+    incorrect: (q) => statusOf(q) === "incorrect",
+    unanswered: (q) => statusOf(q) === "blank",
     flagged: (q) => q.flagged,
     guessed: (q) => q.confidence === "guess",
     slow: (q) => paceSeconds !== null && q.seconds > SLOW * paceSeconds,
@@ -114,7 +137,7 @@ export function MockResults({
   };
   // Guessed and Slow only where there's something to show: older attempts have neither.
   const filters = FILTERS.filter(([f]) => (f !== "guessed" && f !== "slow") || (f === "slow" ? timed && paceSeconds !== null : questions.some((q) => q.confidence)));
-  const slowRight = paceSeconds === null ? 0 : questions.filter((q) => q.selected === q.correct && q.seconds > SLOW * paceSeconds).length;
+  const slowRight = paceSeconds === null ? 0 : questions.filter((q) => statusOf(q) === "correct" && q.seconds > SLOW * paceSeconds).length;
 
   /** On leaving the box, if it changed since the last save. */
   const saveNote = async (id: string) => {
@@ -136,7 +159,7 @@ export function MockResults({
   // A filter that hides the open question opens its first one instead.
   const at = Math.max(0, shown.findIndex((x) => x.id === currentId));
   const q = shown[at];
-  const right = q?.selected === q?.correct;
+  const qStatus = q ? statusOf(q) : "blank";
   const go = (id: string) => {
     setCurrentId(id);
     // Back to the top of the question when the last one's explanation left the page scrolled past it.
@@ -291,14 +314,14 @@ export function MockResults({
           {/* Capped and scrolling, so a full mock's 180 numbers don't push the question off a phone's screen. */}
           <ol className="mt-3 grid max-h-40 grid-cols-8 gap-1.5 overflow-y-auto p-1 sm:grid-cols-12 lg:max-h-[calc(100vh-16rem)] lg:grid-cols-5">
             {shown.map((x) => {
-              const tone = x.selected === x.correct ? "border-emerald-400/70 bg-emerald-400/20 text-emerald-200" : x.selected ? "border-red-400/70 bg-red-400/20 text-red-200" : "border-line bg-surface text-muted";
+              const tone = TILE[statusOf(x)];
               return (
                 <li key={x.id}>
                   <button
                     type="button"
                     onClick={() => go(x.id)}
                     aria-current={x.id === q?.id ? "true" : undefined}
-                    aria-label={`Question ${x.number}, ${x.selected === x.correct ? "correct" : x.selected ? "incorrect" : "not answered"}${x.flagged ? ", flagged" : ""}`}
+                    aria-label={`Question ${x.number}, ${STATUS_WORD[statusOf(x)]}${x.flagged ? ", flagged" : ""}`}
                     className={`relative h-9 w-full rounded-md border font-mono text-xs ${tone} ${x.id === q?.id ? "ring-2 ring-quant ring-offset-2 ring-offset-canvas" : ""}`}
                   >
                     {x.number}
@@ -318,6 +341,11 @@ export function MockResults({
             <li className="flex items-center gap-2">
               <span className="size-3 rounded-sm border border-line bg-surface" /> Not answered
             </li>
+            {questions.some((x) => x.format === "cr") && (
+              <li className="flex items-center gap-2">
+                <span className="size-3 rounded-sm border border-quant/70 bg-quant/15" /> Written answer
+              </li>
+            )}
             <li className="flex items-center gap-2">
               <span className="mx-0.5 size-2 rounded-full bg-gold" /> Flagged
             </li>
@@ -343,11 +371,45 @@ export function MockResults({
                     Flagged
                   </span>
                 )}
-                <span className={right ? "text-emerald-300" : "text-red-300"}>{right ? "Correct" : q.selected ? "Incorrect" : "Not answered"}</span>
+                {q.format === "cr" ? (
+                  <span className={q.awarded === null ? "font-normal text-muted" : "text-quant"}>
+                    {q.awarded === null ? `${q.points} points · not marked yet` : `${q.awarded} / ${q.points} points`}
+                  </span>
+                ) : (
+                  <span className={qStatus === "correct" ? "text-emerald-300" : "text-red-300"}>
+                    {qStatus === "correct" ? "Correct" : qStatus === "incorrect" ? "Incorrect" : "Not answered"}
+                  </span>
+                )}
               </span>
             </header>
             {q.vignette && <div className="mt-3 max-h-80 overflow-y-auto rounded-lg border border-line bg-canvas/40 p-4 text-sm text-ink/90">{q.vignette}</div>}
             <div className="mt-3 leading-relaxed">{q.question}</div>
+            {q.format === "cr" ? (
+              <>
+                {q.template && <div className="mt-4 overflow-x-auto rounded-lg border border-line p-3 text-sm">{q.template}</div>}
+                <section className="mt-4">
+                  <h3 className=" text-xs text-muted ">{readOnly ? "Their answer" : "Your answer"}</h3>
+                  {q.answer.trim() ? (
+                    <p className="mt-2 rounded-lg border border-line bg-canvas/40 p-3 text-sm whitespace-pre-wrap text-ink/90">{q.answer}</p>
+                  ) : (
+                    <p className="mt-2 text-sm text-muted">Not answered.</p>
+                  )}
+                </section>
+                {q.feedback && (
+                  <section className="mt-4 border-l-2 border-quant/60 pl-4">
+                    <h3 className=" text-xs text-muted ">Marking</h3>
+                    <div className="mt-2 text-sm text-ink/90">{q.feedback}</div>
+                  </section>
+                )}
+                {q.explanation && (
+                  <section className="mt-4 border-l-2 border-emerald-400/60 pl-4">
+                    <h3 className=" text-xs text-muted ">Guideline answer</h3>
+                    <div className="mt-2 text-ink/90">{q.explanation}</div>
+                  </section>
+                )}
+              </>
+            ) : (
+            <>
             <ul className="mt-4 grid gap-2">
               {LETTERS.map((letter, i) => {
                 const isCorrect = letter === q.correct;
@@ -371,6 +433,8 @@ export function MockResults({
                 <h3 className=" text-xs text-muted ">Explanation</h3>
                 <div className="mt-2 text-ink/90">{q.explanation}</div>
               </section>
+            )}
+            </>
             )}
             {readOnly ? (
               notes[q.id]?.trim() && (
@@ -421,8 +485,9 @@ export function MockResults({
   );
 }
 
-const segmentTone = (q: Pick<ReviewQuestion, "selected" | "correct">) => (q.selected === q.correct ? "bg-emerald-400" : q.selected ? "bg-red-400" : "bg-line");
-const segmentState = (q: Pick<ReviewQuestion, "selected" | "correct">) => (q.selected === q.correct ? "correct" : q.selected ? "incorrect" : "not answered");
+const SEGMENT: Record<Status, string> = { correct: "bg-emerald-400", incorrect: "bg-red-400", blank: "bg-line", written: "bg-quant" };
+const segmentTone = (q: ReviewQuestion) => SEGMENT[statusOf(q)];
+const segmentState = (q: ReviewQuestion) => STATUS_WORD[statusOf(q)];
 
 /**
  * The whole attempt in one line, in the order it was sat: a segment per question, a gold tick over the flagged ones.
@@ -460,9 +525,10 @@ function RetakePanel({ attemptId, retake, questions }: { attemptId: string; reta
       </div>
     );
   }
-  const wrong = questions.filter((q) => q.selected && q.selected !== q.correct).length;
-  const blank = questions.filter((q) => !q.selected).length;
-  const lucky = questions.filter((q) => q.flagged && q.selected === q.correct).length;
+  // Multiple choice only: a mistakes retake leaves written parts out (MockGrader.mistakes).
+  const wrong = questions.filter((q) => statusOf(q) === "incorrect").length;
+  const blank = questions.filter((q) => q.format !== "cr" && statusOf(q) === "blank").length;
+  const lucky = questions.filter((q) => q.flagged && statusOf(q) === "correct").length;
   const parts = [
     wrong && `${wrong} incorrect`,
     blank && `${blank} unanswered`,

@@ -24,15 +24,23 @@ export interface PlayerQuestion {
   options: [ReactNode, ReactNode, ReactNode];
   /** "fundamental": theory, so the calculator starts folded on it. */
   kind?: string;
+  /** "cr": a written part, answered in a text box instead of options. */
+  format?: "mc" | "cr";
+  points?: number;
+  /** A written part's answer box as printed under the prompt, rendered on the server. */
+  template?: ReactNode | null;
 }
 
 type Answer = Omit<MockResponse, "questionId">;
 const LETTERS: OptionLetter[] = ["A", "B", "C"];
-const BLANK: Answer = { selected: null, flagged: false, notes: "", seconds: 0, confidence: null };
+const BLANK: Answer = { selected: null, flagged: false, notes: "", seconds: 0, confidence: null, answer: "" };
+const MAX_ANSWER = 20_000;
+/** A question counts as answered once a letter is picked or a written answer typed. */
+const done = (a: Partial<Answer> | undefined) => !!a?.selected || !!a?.answer?.trim();
 const AUTOSAVE_MS = 20_000;
 
 /** What the student chose on a question (its time aside): to tell which changes on a screen never reached the server. */
-const choice = (a: Partial<Answer> | undefined) => JSON.stringify([a?.selected ?? null, a?.flagged ?? false, a?.notes ?? "", a?.confidence ?? null]);
+const choice = (a: Partial<Answer> | undefined) => JSON.stringify([a?.selected ?? null, a?.flagged ?? false, a?.notes ?? "", a?.confidence ?? null, a?.answer ?? ""]);
 
 /** A random v4 UUID; crypto.randomUUID is missing in some older in-app browsers. */
 function screenId(): string {
@@ -88,7 +96,7 @@ export function MockPlayer({
   /** Opened while paused (e.g. after a refresh): the clock waits for Resume. */
   paused?: boolean;
   /** The admin's try-out: nothing is sent to the server, and Submit marks the answers against this key. */
-  answerKey?: Record<string, OptionLetter>;
+  answerKey?: Record<string, OptionLetter | null>;
   /** Where the try-out's Exit goes. */
   exitHref?: string;
 }) {
@@ -400,7 +408,7 @@ export function MockPlayer({
 
   const caseRange = set.length > 1 ? `${set[0].number}–${set.at(-1)!.number}` : "";
   const mine = answers[q.id] ?? BLANK;
-  const answered = questions.filter((x) => answers[x.id]?.selected).length;
+  const answered = questions.filter((x) => done(answers[x.id])).length;
   const unanswered = questions.length - answered;
   const toggleStrike = (letter: OptionLetter) =>
     setStruck((s) => {
@@ -412,7 +420,7 @@ export function MockPlayer({
     const a = answers[questions[i].id];
     // Marked try-out: right in green, wrong in red.
     const mark = checked && a?.selected ? (a.selected === answerKey![questions[i].id] ? "border-emerald-400/70 bg-emerald-400/20 text-emerald-200" : "border-red-400/70 bg-red-400/20 text-red-200") : null;
-    const tone = mark ?? (a?.flagged ? "border-gold bg-surface-raised text-gold" : a?.selected ? "border-emerald-400/70 bg-emerald-400/20 text-emerald-200" : "border-line bg-surface text-muted");
+    const tone = mark ?? (a?.flagged ? "border-gold bg-surface-raised text-gold" : done(a) ? "border-emerald-400/70 bg-emerald-400/20 text-emerald-200" : "border-line bg-surface text-muted");
     return `${tone} ${i === current ? "ring-2 ring-quant ring-offset-2 ring-offset-canvas" : ""}`;
   };
 
@@ -569,7 +577,7 @@ export function MockPlayer({
                       if (!wide()) setPalette(false);
                     }}
                     aria-current={i === current ? "true" : undefined}
-                    aria-label={`Question ${x.number}${answers[x.id]?.selected ? ", answered" : ""}${answers[x.id]?.flagged ? ", flagged" : ""}`}
+                    aria-label={`Question ${x.number}${done(answers[x.id]) ? ", answered" : ""}${answers[x.id]?.flagged ? ", flagged" : ""}`}
                     className={`h-9 w-full rounded-btn border font-mono text-xs transition-colors disabled:opacity-40 ${tile(i)}`}
                   >
                     {x.number}
@@ -647,6 +655,26 @@ export function MockPlayer({
                 </button>
               </div>
               <div className="mt-4 text-[1.05rem] leading-relaxed">{q.question}</div>
+              {q.format === "cr" ? (
+                <div className="mt-5 grid gap-3">
+                  <p className="font-mono text-xs text-muted">{q.points === 1 ? "1 point" : `${q.points ?? 0} points`}</p>
+                  {q.template && <div className="overflow-x-auto rounded-lg border border-line p-3 text-sm">{q.template}</div>}
+                  <label htmlFor="mock-answer" className="sr-only">
+                    Your answer
+                  </label>
+                  <textarea
+                    id="mock-answer"
+                    value={mine.answer}
+                    maxLength={MAX_ANSWER}
+                    onChange={(e) => change(q.id, { answer: e.target.value })}
+                    readOnly={checked}
+                    rows={12}
+                    spellCheck
+                    placeholder="Type your answer"
+                    className="w-full rounded-md border border-line bg-canvas/80 px-3 py-2.5 text-base leading-relaxed text-ink outline-none placeholder:text-muted/50 focus:border-quant/70"
+                  />
+                </div>
+              ) : (
               <fieldset className="mt-5">
                 <legend className="sr-only">Choose one answer</legend>
                 <ul className="grid gap-2.5">
@@ -684,6 +712,7 @@ export function MockPlayer({
                   })}
                 </ul>
               </fieldset>
+              )}
               {mine.selected && !checked && (
                 <div role="group" aria-label="How sure are you of this answer?" className="mt-4 flex flex-wrap items-center gap-2 text-sm">
                   <span className="text-muted">How sure are you?</span>
@@ -734,7 +763,7 @@ export function MockPlayer({
           <div className="flex shrink-0 items-center gap-2">
             {checked ? (
               <span className="font-mono text-sm">
-                Score {questions.filter((x) => answers[x.id]?.selected === answerKey![x.id]).length}/{questions.length}
+                Score {questions.filter((x) => x.format !== "cr" && answers[x.id]?.selected === answerKey![x.id]).length}/{questions.filter((x) => x.format !== "cr").length}
                 <a href={exitHref} className={`ml-3 rounded-btn px-4 py-2 font-sans font-semibold ${RAISED_GOLD}`}>
                   Done
                 </a>

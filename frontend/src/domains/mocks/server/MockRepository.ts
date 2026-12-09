@@ -28,6 +28,7 @@ import type {
   MockType,
   OptionLetter,
   PoolQuestion,
+  QuestionFormat,
   QuestionKind,
   QuestionTags,
   QuestionUsage,
@@ -62,9 +63,12 @@ interface ActiveRow {
   option_b: string;
   option_c: string;
   kind?: QuestionKind | "";
+  format?: QuestionFormat;
+  points?: number;
+  template?: string;
 }
 
-type QuestionRow = ActiveRow & { correct: OptionLetter; explanation: string; why_a: string; why_b: string; why_c: string };
+type QuestionRow = ActiveRow & { correct: OptionLetter | null; explanation: string; why_a: string; why_b: string; why_c: string };
 
 type BankRow = QuestionRow & QuestionTags & { chapter: string; usage: QuestionUsage; level: CfaLevel; retired: boolean; locked: boolean; used_in: string[] };
 
@@ -392,7 +396,7 @@ export class MockRepository {
     const usages = mock ? MockContract.usages(mock.mockType) : [];
     const rows = (await this.sql`
       SELECT DISTINCT ON (q.content_key) q.id, COALESCE(q.number, 0) AS number, q.topic, q.chapter, q.usage, q.level, q.retired, q.vignette, q.question,
-        q.option_a, q.option_b, q.option_c, q.correct, q.explanation, q.why_a, q.why_b, q.why_c, q.source, q.session, q.difficulty, q.kind,
+        q.option_a, q.option_b, q.option_c, q.correct, q.explanation, q.why_a, q.why_b, q.why_c, q.source, q.session, q.difficulty, q.kind, q.format, q.points, q.template,
         EXISTS (
           SELECT 1 FROM mock_questions s JOIN mock_items i ON i.question_id = s.id JOIN mock_attempts a ON a.mock_id = i.mock_id WHERE s.content_key = q.content_key
         ) AS locked,
@@ -428,7 +432,7 @@ export class MockRepository {
   /** One bank question by the id of any of its copies: an assessment may hold a copy `pool` doesn't list. */
   async bankQuestion(id: string): Promise<PoolQuestion | null> {
     const [row] = (await this.sql`
-      SELECT q.id, COALESCE(q.number, 0) AS number, q.topic, q.chapter, q.usage, q.level, q.retired, q.vignette, q.question, q.option_a, q.option_b, q.option_c, q.correct, q.explanation, q.why_a, q.why_b, q.why_c, q.source, q.session, q.difficulty, q.kind,
+      SELECT q.id, COALESCE(q.number, 0) AS number, q.topic, q.chapter, q.usage, q.level, q.retired, q.vignette, q.question, q.option_a, q.option_b, q.option_c, q.correct, q.explanation, q.why_a, q.why_b, q.why_c, q.source, q.session, q.difficulty, q.kind, q.format, q.points, q.template,
         EXISTS (
           SELECT 1 FROM mock_questions s JOIN mock_items i ON i.question_id = s.id JOIN mock_attempts a ON a.mock_id = i.mock_id WHERE s.content_key = q.content_key
         ) AS locked,
@@ -462,6 +466,9 @@ export class MockRepository {
         session: q.session,
         difficulty: q.difficulty,
         kind: q.kind,
+        format: q.format,
+        points: q.points,
+        template: q.template,
       })),
     );
     const inserted = await this.sql`
@@ -469,12 +476,14 @@ export class MockRepository {
         SELECT r.*, row_number() OVER () AS at, mock_question_key(r.topic, r.vignette, r.question, r.option_a, r.option_b, r.option_c, r.correct) AS key
         FROM jsonb_to_recordset(${rows}::jsonb) AS r(number smallint, topic text, chapter text, usage text, level smallint, vignette text, question text, option_a text,
                                                      option_b text, option_c text, correct text, explanation text, why_a text, why_b text, why_c text,
-                                                     source text, session text, difficulty text, kind text)
+                                                     source text, session text, difficulty text, kind text, format text, points smallint, template text)
       ), fresh AS (
         SELECT DISTINCT ON (key) * FROM sheet WHERE key NOT IN (SELECT content_key FROM mock_questions) ORDER BY key, at
       )
-      INSERT INTO mock_questions (number, topic, chapter, usage, level, vignette, question, option_a, option_b, option_c, correct, explanation, why_a, why_b, why_c, source, session, difficulty, kind)
-      SELECT number, topic, chapter, usage, level, vignette, question, option_a, option_b, option_c, correct, explanation, why_a, why_b, why_c, source, session, difficulty, kind FROM fresh
+      INSERT INTO mock_questions (number, topic, chapter, usage, level, vignette, question, option_a, option_b, option_c, correct, explanation, why_a, why_b, why_c, source, session, difficulty, kind,
+        format, points, template)
+      SELECT number, topic, chapter, usage, level, vignette, question, option_a, option_b, option_c, correct, explanation, why_a, why_b, why_c, source, session, difficulty, kind,
+        format, points, template FROM fresh
       RETURNING id
     `;
     return { added: inserted.length, skipped: questions.length - inserted.length };
@@ -497,16 +506,17 @@ export class MockRepository {
     if (taken) return "duplicate";
     if (!questionId) {
       await this.sql`
-        INSERT INTO mock_questions (topic, chapter, usage, level, vignette, question, option_a, option_b, option_c, correct, explanation, why_a, why_b, why_c, source, session, difficulty, kind)
+        INSERT INTO mock_questions (topic, chapter, usage, level, vignette, question, option_a, option_b, option_c, correct, explanation, why_a, why_b, why_c, source, session, difficulty, kind,
+          format, points, template)
         VALUES (${q.topic}, ${q.chapter}, ${q.usage}, ${q.level}, ${q.vignette}, ${q.question}, ${o1}, ${o2}, ${o3}, ${q.correct}, ${q.explanation}, ${w1}, ${w2}, ${w3},
-          ${q.source}, ${q.session}, ${q.difficulty}, ${q.kind})
+          ${q.source}, ${q.session}, ${q.difficulty}, ${q.kind}, ${q.format}, ${q.points}, ${q.template})
       `;
       return "saved";
     }
     const rows = await this.sql`
       UPDATE mock_questions t SET topic = ${q.topic}, chapter = ${q.chapter}, usage = ${q.usage}, level = ${q.level}, vignette = ${q.vignette}, question = ${q.question},
         option_a = ${o1}, option_b = ${o2}, option_c = ${o3}, correct = ${q.correct}, explanation = ${q.explanation}, why_a = ${w1}, why_b = ${w2}, why_c = ${w3},
-        source = ${q.source}, session = ${q.session}, difficulty = ${q.difficulty}, kind = ${q.kind}
+        source = ${q.source}, session = ${q.session}, difficulty = ${q.difficulty}, kind = ${q.kind}, format = ${q.format}, points = ${q.points}, template = ${q.template}
       FROM mock_questions me
       WHERE me.id = ${questionId} AND t.content_key = me.content_key AND (
         mock_question_key(${q.topic}, ${q.vignette}, ${q.question}, ${o1}, ${o2}, ${o3}, ${q.correct}) = me.content_key
@@ -686,7 +696,7 @@ export class MockRepository {
       JOIN mock_items i ON i.mock_id = a.mock_id AND (a.question_ids IS NULL OR i.question_id = ANY(a.question_ids))
       JOIN mock_questions q ON q.id = i.question_id
       LEFT JOIN mock_responses r ON r.attempt_id = a.id AND r.question_id = q.id
-      WHERE a.client_id = ${clientId} AND a.status = 'completed'
+      WHERE a.client_id = ${clientId} AND a.status = 'completed' AND q.format = 'mc'
       ORDER BY a.submitted_at, i.number
     `) as (QuestionRow & { key: string; level: CfaLevel; selected: OptionLetter | null; flagged: boolean; at: Date })[];
     return rows.map((r) => ({
@@ -697,7 +707,7 @@ export class MockRepository {
       vignette: r.vignette,
       question: r.question,
       options: [r.option_a, r.option_b, r.option_c],
-      correct: r.correct,
+      correct: r.correct as OptionLetter, // the query keeps to multiple choice
       explanation: r.explanation,
       why: [r.why_a, r.why_b, r.why_c],
       selected: r.selected,
@@ -715,7 +725,7 @@ export class MockRepository {
       JOIN mock_items i ON i.mock_id = a.mock_id
       JOIN mock_questions q ON q.id = i.question_id
       LEFT JOIN mock_responses r ON r.attempt_id = a.id AND r.question_id = q.id
-      WHERE a.client_id = ${clientId} AND a.status = 'completed' AND a.question_ids IS NULL AND e.owner_client IS NULL
+      WHERE a.client_id = ${clientId} AND a.status = 'completed' AND a.question_ids IS NULL AND e.owner_client IS NULL AND q.format = 'mc'
       GROUP BY lower(trim(q.topic)), q.level
       HAVING count(*) >= 3
       ORDER BY count(*) FILTER (WHERE r.selected = q.correct)::float / count(*), count(*) DESC
@@ -725,7 +735,8 @@ export class MockRepository {
   /** With answers and explanations: for grading and results only, never an open attempt's page. */
   async questions(mockId: string): Promise<MockQuestion[]> {
     const rows = (await this.sql`
-      SELECT q.id, i.number, q.topic, q.vignette, q.question, q.option_a, q.option_b, q.option_c, q.correct, q.explanation, q.why_a, q.why_b, q.why_c, q.kind
+      SELECT q.id, i.number, q.topic, q.vignette, q.question, q.option_a, q.option_b, q.option_c, q.correct, q.explanation, q.why_a, q.why_b, q.why_c, q.kind,
+        q.format, q.points, q.template
       FROM mock_items i JOIN mock_questions q ON q.id = i.question_id WHERE i.mock_id = ${mockId} ORDER BY i.number
     `) as QuestionRow[];
     return rows.map((r) => ({ ...MockRepository.toActive(r), correct: r.correct, explanation: r.explanation, why: [r.why_a, r.why_b, r.why_c] }));
@@ -795,6 +806,7 @@ export class MockRepository {
       JOIN mock_questions q ON q.id = i.question_id
       LEFT JOIN mock_responses r ON r.attempt_id = a.id AND r.question_id = q.id
       WHERE a.client_id = ${clientId} AND a.status = 'completed' AND e.mock_type NOT IN ('chapter', 'topic') AND a.question_ids IS NULL AND e.owner_client IS NULL
+        AND q.format = 'mc'
       GROUP BY a.id, e.title, a.submitted_at, q.topic
       ORDER BY a.submitted_at, a.id, min(i.number)
     `) as { id: string; title: string; submitted_at: Date; topic: string; total: number; correct: number }[];
@@ -813,7 +825,7 @@ export class MockRepository {
       JOIN mock_items i ON i.mock_id = a.mock_id
       JOIN mock_questions q ON q.id = i.question_id
       LEFT JOIN mock_responses r ON r.attempt_id = a.id AND r.question_id = q.id
-      WHERE a.client_id = ${clientId} AND a.status = 'completed' AND e.mock_type IN ('chapter', 'topic') AND a.question_ids IS NULL
+      WHERE a.client_id = ${clientId} AND a.status = 'completed' AND e.mock_type IN ('chapter', 'topic') AND a.question_ids IS NULL AND q.format = 'mc'
       GROUP BY a.id, e.title, a.submitted_at, q.topic, trim(q.chapter)
       ORDER BY a.submitted_at, a.id
     `) as { id: string; title: string; submitted_at: Date; topic: string; chapter: string; total: number; correct: number }[];
@@ -869,7 +881,7 @@ export class MockRepository {
   /** The open attempt's questions. The SELECT itself leaves out the answer and the explanation. */
   async activeQuestions(mockId: string): Promise<ActiveQuestion[]> {
     const rows = (await this.sql`
-      SELECT q.id, i.number, q.topic, q.vignette, q.question, q.option_a, q.option_b, q.option_c, q.kind
+      SELECT q.id, i.number, q.topic, q.vignette, q.question, q.option_a, q.option_b, q.option_c, q.kind, q.format, q.points, q.template
       FROM mock_items i JOIN mock_questions q ON q.id = i.question_id WHERE i.mock_id = ${mockId} ORDER BY i.number
     `) as ActiveRow[];
     return rows.map(MockRepository.toActive);
@@ -877,9 +889,9 @@ export class MockRepository {
 
   async responses(attemptId: string): Promise<MockResponse[]> {
     const rows = (await this.sql`
-      SELECT question_id, selected, flagged, notes, seconds, confidence FROM mock_responses WHERE attempt_id = ${attemptId}
-    `) as { question_id: string; selected: OptionLetter | null; flagged: boolean; notes: string; seconds: number; confidence: Confidence | null }[];
-    return rows.map((r) => ({ questionId: r.question_id, selected: r.selected, flagged: r.flagged, notes: r.notes, seconds: r.seconds, confidence: r.confidence }));
+      SELECT question_id, selected, flagged, notes, seconds, confidence, answer FROM mock_responses WHERE attempt_id = ${attemptId}
+    `) as { question_id: string; selected: OptionLetter | null; flagged: boolean; notes: string; seconds: number; confidence: Confidence | null; answer: string }[];
+    return rows.map((r) => ({ questionId: r.question_id, selected: r.selected, flagged: r.flagged, notes: r.notes, seconds: r.seconds, confidence: r.confidence, answer: r.answer }));
   }
 
   /**
@@ -894,16 +906,17 @@ export class MockRepository {
           AND (break_until IS NULL OR break_until <= now()) AND paused_at IS NULL
           AND now() <= ends_at + make_interval(secs => ${MockGrader.GRACE_MS / 1000})
       ), saved AS (
-        INSERT INTO mock_responses (attempt_id, question_id, selected, flagged, notes, seconds, confidence)
-        SELECT live.id, r.question_id, r.selected, r.flagged, r.notes, r.seconds, r.confidence
+        INSERT INTO mock_responses (attempt_id, question_id, selected, flagged, notes, seconds, confidence, answer)
+        SELECT live.id, r.question_id, r.selected, r.flagged, r.notes, r.seconds, r.confidence, r.answer
         FROM live CROSS JOIN jsonb_to_recordset(${MockRepository.json(responses)}::jsonb)
-          AS r(question_id uuid, selected text, flagged boolean, notes text, seconds integer, confidence text)
+          AS r(question_id uuid, selected text, flagged boolean, notes text, seconds integer, confidence text, answer text)
         JOIN mock_items i ON i.question_id = r.question_id AND i.mock_id = live.mock_id
         ON CONFLICT (attempt_id, question_id) DO UPDATE
-          SET selected = EXCLUDED.selected, flagged = EXCLUDED.flagged, notes = EXCLUDED.notes, seconds = EXCLUDED.seconds, confidence = EXCLUDED.confidence
+          SET selected = EXCLUDED.selected, flagged = EXCLUDED.flagged, notes = EXCLUDED.notes, seconds = EXCLUDED.seconds, confidence = EXCLUDED.confidence,
+            answer = EXCLUDED.answer
           -- Rows that didn't change aren't rewritten: an autosave sends every question, most of them as they were.
-          WHERE (mock_responses.selected, mock_responses.flagged, mock_responses.notes, mock_responses.seconds, mock_responses.confidence)
-            IS DISTINCT FROM (EXCLUDED.selected, EXCLUDED.flagged, EXCLUDED.notes, EXCLUDED.seconds, EXCLUDED.confidence)
+          WHERE (mock_responses.selected, mock_responses.flagged, mock_responses.notes, mock_responses.seconds, mock_responses.confidence, mock_responses.answer)
+            IS DISTINCT FROM (EXCLUDED.selected, EXCLUDED.flagged, EXCLUDED.notes, EXCLUDED.seconds, EXCLUDED.confidence, EXCLUDED.answer)
         RETURNING 1
       )
       SELECT count(*)::int AS n FROM live
@@ -922,13 +935,14 @@ export class MockRepository {
         WHERE id = ${attemptId} AND client_id = ${clientId} AND status = 'in_progress'
         RETURNING id, mock_id
       ), saved AS (
-        INSERT INTO mock_responses (attempt_id, question_id, selected, flagged, notes, seconds, confidence)
-        SELECT done.id, r.question_id, r.selected, r.flagged, r.notes, r.seconds, r.confidence
+        INSERT INTO mock_responses (attempt_id, question_id, selected, flagged, notes, seconds, confidence, answer)
+        SELECT done.id, r.question_id, r.selected, r.flagged, r.notes, r.seconds, r.confidence, r.answer
         FROM done CROSS JOIN jsonb_to_recordset(${MockRepository.json(responses)}::jsonb)
-          AS r(question_id uuid, selected text, flagged boolean, notes text, seconds integer, confidence text)
+          AS r(question_id uuid, selected text, flagged boolean, notes text, seconds integer, confidence text, answer text)
         JOIN mock_items i ON i.question_id = r.question_id AND i.mock_id = done.mock_id
         ON CONFLICT (attempt_id, question_id) DO UPDATE
-          SET selected = EXCLUDED.selected, flagged = EXCLUDED.flagged, notes = EXCLUDED.notes, seconds = EXCLUDED.seconds, confidence = EXCLUDED.confidence
+          SET selected = EXCLUDED.selected, flagged = EXCLUDED.flagged, notes = EXCLUDED.notes, seconds = EXCLUDED.seconds, confidence = EXCLUDED.confidence,
+            answer = EXCLUDED.answer
         RETURNING 1
       )
       SELECT count(*)::int AS n FROM done
@@ -950,13 +964,14 @@ export class MockRepository {
         WHERE e.id = a.mock_id AND a.id = ${attemptId} AND a.client_id = ${clientId} AND a.status = 'in_progress' AND a.session = 1
         RETURNING a.id, a.mock_id
       ), saved AS (
-        INSERT INTO mock_responses (attempt_id, question_id, selected, flagged, notes, seconds, confidence)
-        SELECT moved.id, r.question_id, r.selected, r.flagged, r.notes, r.seconds, r.confidence
+        INSERT INTO mock_responses (attempt_id, question_id, selected, flagged, notes, seconds, confidence, answer)
+        SELECT moved.id, r.question_id, r.selected, r.flagged, r.notes, r.seconds, r.confidence, r.answer
         FROM moved CROSS JOIN jsonb_to_recordset(${MockRepository.json(responses)}::jsonb)
-          AS r(question_id uuid, selected text, flagged boolean, notes text, seconds integer, confidence text)
+          AS r(question_id uuid, selected text, flagged boolean, notes text, seconds integer, confidence text, answer text)
         JOIN mock_items i ON i.question_id = r.question_id AND i.mock_id = moved.mock_id
         ON CONFLICT (attempt_id, question_id) DO UPDATE
-          SET selected = EXCLUDED.selected, flagged = EXCLUDED.flagged, notes = EXCLUDED.notes, seconds = EXCLUDED.seconds, confidence = EXCLUDED.confidence
+          SET selected = EXCLUDED.selected, flagged = EXCLUDED.flagged, notes = EXCLUDED.notes, seconds = EXCLUDED.seconds, confidence = EXCLUDED.confidence,
+            answer = EXCLUDED.answer
         RETURNING 1
       )
       SELECT count(*)::int AS n FROM moved
@@ -1016,7 +1031,7 @@ export class MockRepository {
 
   private static json(responses: MockResponse[]): string {
     return JSON.stringify(
-      responses.map((r) => ({ question_id: r.questionId, selected: r.selected, flagged: r.flagged, notes: r.notes, seconds: r.seconds, confidence: r.confidence })),
+      responses.map((r) => ({ question_id: r.questionId, selected: r.selected, flagged: r.flagged, notes: r.notes, seconds: r.seconds, confidence: r.confidence, answer: r.answer })),
     );
   }
 
@@ -1042,7 +1057,18 @@ export class MockRepository {
   }
 
   private static toActive(r: ActiveRow): ActiveQuestion {
-    return { id: r.id, number: r.number, topic: r.topic, vignette: r.vignette, question: r.question, options: [r.option_a, r.option_b, r.option_c], kind: r.kind ?? "" };
+    return {
+      id: r.id,
+      number: r.number,
+      topic: r.topic,
+      vignette: r.vignette,
+      question: r.question,
+      options: [r.option_a, r.option_b, r.option_c],
+      kind: r.kind ?? "",
+      format: r.format ?? "mc",
+      points: r.points ?? 0,
+      template: r.template ?? "",
+    };
   }
 
   private static toAttempt(r: AttemptRow): MockAttempt {

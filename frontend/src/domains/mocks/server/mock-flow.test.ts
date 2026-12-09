@@ -38,9 +38,9 @@ async function submitMock(attemptId: string, responses: unknown, { auto = false,
 const qid = (n: number) => `00000000-0000-4000-8000-00000000000${n}`;
 
 const QUESTIONS: MockQuestion[] = [
-  { id: qid(1), number: 1, topic: "FSA", vignette: "Alder Corp: EBIT $40$m.", question: "FCFF?", options: ["$142.5m", "$158.0m", "$164.2m"], correct: "B", explanation: "SECRET-1: add back D&A.", why: ["", "", ""], kind: "" },
-  { id: qid(2), number: 2, topic: "FSA", vignette: "", question: "Quick ratio?", options: ["0.8", "1.1", "1.4"], correct: "A", explanation: "SECRET-2", why: ["", "", ""], kind: "" },
-  { id: qid(3), number: 3, topic: "Quant", vignette: "", question: "$\\sigma$ of the sample?", options: ["2", "4", "16"], correct: "A", explanation: "SECRET-3", why: ["", "", ""], kind: "" },
+  { id: qid(1), number: 1, topic: "FSA", vignette: "Alder Corp: EBIT $40$m.", question: "FCFF?", options: ["$142.5m", "$158.0m", "$164.2m"], correct: "B", explanation: "SECRET-1: add back D&A.", why: ["", "", ""], kind: "", format: "mc", points: 0, template: "" },
+  { id: qid(2), number: 2, topic: "FSA", vignette: "", question: "Quick ratio?", options: ["0.8", "1.1", "1.4"], correct: "A", explanation: "SECRET-2", why: ["", "", ""], kind: "", format: "mc", points: 0, template: "" },
+  { id: qid(3), number: 3, topic: "Quant", vignette: "", question: "$\\sigma$ of the sample?", options: ["2", "4", "16"], correct: "A", explanation: "SECRET-3", why: ["", "", ""], kind: "", format: "mc", points: 0, template: "" },
 ];
 
 /** The repository in memory: what the page and the actions read and write. */
@@ -236,9 +236,9 @@ describe("an open attempt's page (anti-cheat)", () => {
 
 describe("submitting (grading and notes)", () => {
   const sent = [
-    { questionId: qid(1), selected: "B", flagged: true, notes: "FCFF = EBIT(1-t) + D&A - capex - ΔWC", seconds: 140, confidence: "guess" },
-    { questionId: qid(2), selected: "C", flagged: false, notes: "", seconds: 0, confidence: null },
-    { questionId: qid(3), selected: null, flagged: true, notes: "revise std dev", seconds: 12, confidence: null },
+    { questionId: qid(1), selected: "B", flagged: true, notes: "FCFF = EBIT(1-t) + D&A - capex - ΔWC", seconds: 140, confidence: "guess", answer: "" },
+    { questionId: qid(2), selected: "C", flagged: false, notes: "", seconds: 0, confidence: null, answer: "" },
+    { questionId: qid(3), selected: null, flagged: true, notes: "revise std dev", seconds: 12, confidence: null, answer: "" },
   ];
 
   it("grades exactly, saves the notes, and the results page returns them with the answers", async () => {
@@ -269,22 +269,22 @@ describe("submitting (grading and notes)", () => {
   it("a second submit changes nothing", async () => {
     await submitMock(ATTEMPT, sent);
     const first = repo.completed;
-    await submitMock(ATTEMPT, [{ questionId: qid(2), selected: "A", flagged: false, notes: "", seconds: 0, confidence: null }]);
+    await submitMock(ATTEMPT, [{ questionId: qid(2), selected: "A", flagged: false, notes: "", seconds: 0, confidence: null, answer: "" }]);
     expect(repo.completed).toBe(first);
   });
 
   it("after the clock, a late answer doesn't count but its notes do", async () => {
     repo = new FakeRepo(new Date(Date.now() - 5 * 60_000));
-    repo.saved = [{ questionId: qid(2), selected: "C", flagged: false, notes: "", seconds: 0, confidence: null }];
+    repo.saved = [{ questionId: qid(2), selected: "C", flagged: false, notes: "", seconds: 0, confidence: null, answer: "" }];
     vi.spyOn(MockRepository, "fromEnv").mockReturnValue(repo as unknown as MockRepository);
     await submitMock(ATTEMPT, [{ questionId: qid(2), selected: "A", flagged: true, notes: "should have been A" }]);
     expect(repo.completed?.grade.score).toBe(0);
-    expect(repo.completed?.responses).toEqual([{ questionId: qid(2), selected: "C", flagged: true, notes: "should have been A", seconds: 0, confidence: null }]);
+    expect(repo.completed?.responses).toEqual([{ questionId: qid(2), selected: "C", flagged: true, notes: "should have been A", seconds: 0, confidence: null, answer: "" }]);
   });
 
   it("coming back to an attempt whose clock ran out closes it from the autosaved answers", async () => {
     repo = new FakeRepo(new Date(Date.now() - 5 * 60_000));
-    repo.saved = [{ questionId: qid(1), selected: "B", flagged: false, notes: "kept", seconds: 0, confidence: null }];
+    repo.saved = [{ questionId: qid(1), selected: "B", flagged: false, notes: "kept", seconds: 0, confidence: null, answer: "" }];
     vi.spyOn(MockRepository, "fromEnv").mockReturnValue(repo as unknown as MockRepository);
     const results = await resultsOf(await render());
     expect(results).not.toBeNull();
@@ -334,7 +334,7 @@ describe("a full mock in two sessions", () => {
   it("away past session 1's clock: it closes from the autosave and the break counts from when the clock ended", async () => {
     repo = new FakeRepo(new Date(Date.now() - 5 * 60_000));
     repo.mockType = "full";
-    repo.saved = [{ questionId: qid(1), selected: "B", flagged: false, notes: "", seconds: 0, confidence: null }];
+    repo.saved = [{ questionId: qid(1), selected: "B", flagged: false, notes: "", seconds: 0, confidence: null, answer: "" }];
     vi.spyOn(MockRepository, "fromEnv").mockReturnValue(repo as unknown as MockRepository);
     const brk = find(await render(), MockBreak);
     expect(brk).not.toBeNull();

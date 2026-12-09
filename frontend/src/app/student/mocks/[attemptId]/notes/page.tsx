@@ -48,14 +48,16 @@ export default async function MockNotesPage({ params }: PageProps<"/student/mock
               return (
                 <li key={q.id} className="break-inside-avoid rounded-2xl border border-line bg-surface/60 p-5 print:border-black/30 print:bg-white">
                   <p className="font-mono text-xs text-quant print:text-black">
-                    Question {q.number} · {q.topic} · {mine.selected === q.correct ? "right" : mine.selected ? `you chose ${mine.selected}` : "left blank"}
+                    Question {q.number} · {q.topic} · {q.format === "cr" ? "written answer" : mine.selected === q.correct ? "right" : mine.selected ? `you chose ${mine.selected}` : "left blank"}
                   </p>
                   <div className="mt-2">
                     <ExhibitText text={q.question} />
                   </div>
-                  <p className="mt-2 text-sm">
-                    <span className="font-semibold">Answer {q.correct}:</span> <Inline text={q.options[MockContract.LETTERS.indexOf(q.correct)]} />
-                  </p>
+                  {q.correct && (
+                    <p className="mt-2 text-sm">
+                      <span className="font-semibold">Answer {q.correct}:</span> <Inline text={q.options[MockContract.LETTERS.indexOf(q.correct)]} />
+                    </p>
+                  )}
                   <p className="mt-3 border-l-2 border-gold/70 pl-3 font-mono text-sm whitespace-pre-wrap print:border-black">{mine.notes}</p>
                 </li>
               );

@@ -2,8 +2,10 @@ export type MockType = "book" | "topic" | "chapter" | "random" | "full";
 /** Where a bank question may go: practice sets, mocks, or either. */
 export type QuestionUsage = "practice" | "mock" | "both";
 export type OptionLetter = "A" | "B" | "C";
-/** CFA level: Level II is item sets, a vignette with four questions. */
-export type CfaLevel = 1 | 2;
+/** CFA level: Level II is item sets, a vignette with four questions; Level III adds written-answer cases. */
+export type CfaLevel = 1 | 2 | 3;
+/** mc: three options and a key. cr: one part of a constructed-response (written-answer) case, marked by hand or by Claude. */
+export type QuestionFormat = "mc" | "cr";
 /** Who sees a mock: every portal student, those on certain courses, or only students with a grant (the setting for a paid mock). */
 export type MockAudience = "all" | "course" | "clients";
 
@@ -84,10 +86,16 @@ export interface MockQuestionInput extends QuestionTags {
   vignette: string;
   question: string;
   options: [string, string, string];
-  correct: OptionLetter;
+  /** null for a written part. */
+  correct: OptionLetter | null;
   explanation: string;
   /** Why each option tempts, shown on a wrong pick ("" for none; the correct option's is unused). */
   why: [string, string, string];
+  format: QuestionFormat;
+  /** A written part's worth; 0 for multiple choice. */
+  points: number;
+  /** The answer box printed under a written part's prompt, as markdown ("" none). */
+  template: string;
 }
 
 /** A question as a student sees it during an attempt: no answer, no explanation. */
@@ -100,10 +108,15 @@ export interface ActiveQuestion {
   options: [string, string, string];
   /** Theory ("fundamental") questions open with the calculator folded away. */
   kind: QuestionKind | "";
+  /** A written part ("cr") has no options: the student types an answer. */
+  format: QuestionFormat;
+  points: number;
+  template: string;
 }
 
 export interface MockQuestion extends ActiveQuestion {
-  correct: OptionLetter;
+  /** null for a written part. */
+  correct: OptionLetter | null;
   explanation: string;
   why: [string, string, string];
 }
@@ -132,6 +145,8 @@ export interface MockResponse {
   seconds: number;
   /** The student's own mark on their answer; null: not given. */
   confidence: Confidence | null;
+  /** A written part's typed answer ("" for multiple choice or blank). */
+  answer: string;
 }
 
 export type AttemptStatus = "in_progress" | "completed";

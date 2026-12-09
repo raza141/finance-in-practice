@@ -21,6 +21,9 @@ export const renderQuestion = (q: ActiveQuestion) => ({
   question: <ExhibitText text={q.question} />,
   options: q.options.map((o, i) => <Inline key={i} text={o} />) as [ReactNode, ReactNode, ReactNode],
   kind: q.kind,
+  format: q.format,
+  points: q.points,
+  template: q.template ? <ExhibitText text={q.template} /> : null,
 });
 
 const UAE_DAY = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Dubai" });
@@ -69,6 +72,10 @@ export async function AttemptResults({ repo, attempt, title, readOnly = false }:
         selected: mine.get(q.id)?.selected ?? null,
         flagged: mine.get(q.id)?.flagged ?? false,
         notes: mine.get(q.id)?.notes ?? "",
+        answer: mine.get(q.id)?.answer ?? "",
+        // Written parts' marks arrive with the marking step.
+        awarded: null,
+        feedback: null,
       }))}
     />
   );

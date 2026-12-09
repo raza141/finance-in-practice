@@ -58,11 +58,12 @@ export class MockGrader {
     return questions.filter((q) => keep.has(q.id));
   }
 
-  /** What a mistakes retake asks again: wrong, unanswered, flagged or marked a guess (a lucky guess is worth another look). In the mock's order. */
+  /** What a mistakes retake asks again: wrong, unanswered, flagged or marked a guess (a lucky guess is worth another look). In the mock's order. Written parts have no right letter, so they're left out. */
   static mistakes(questions: readonly MockQuestion[], responses: readonly MockResponse[]): string[] {
     const mine = new Map(responses.map((r) => [r.questionId, r]));
     return questions
       .filter((q) => {
+        if (q.format === "cr") return false;
         const r = mine.get(q.id);
         return r?.selected !== q.correct || r.flagged || r.confidence === "guess";
       })
@@ -71,15 +72,30 @@ export class MockGrader {
 
   /** Whitelisted, so the answer and explanation can never ride along to an open attempt's page. */
   static active(q: MockQuestion | ActiveQuestion): ActiveQuestion {
-    return { id: q.id, number: q.number, topic: q.topic, vignette: q.vignette, question: q.question, options: q.options, kind: q.kind };
+    return {
+      id: q.id,
+      number: q.number,
+      topic: q.topic,
+      vignette: q.vignette,
+      question: q.question,
+      options: q.options,
+      kind: q.kind,
+      format: q.format,
+      points: q.points,
+      template: q.template,
+    };
   }
 
-  /** One mark per correct answer; no answer scores nothing. Topics in the order they first appear. */
+  /**
+   * One mark per correct answer; no answer scores nothing. Topics in the order they first appear. Multiple choice
+   * only: a written part is marked later, by hand or by Claude, so it never enters score, total or topics.
+   */
   static grade(questions: readonly MockQuestion[], responses: readonly MockResponse[]): MockGrade {
     const picked = new Map(responses.map((r) => [r.questionId, r.selected]));
     const topics = new Map<string, TopicScore>();
     let score = 0;
-    for (const q of questions) {
+    const choice = questions.filter((q) => q.format !== "cr");
+    for (const q of choice) {
       const right = picked.get(q.id) === q.correct;
       if (right) score++;
       const t = topics.get(q.topic) ?? { topic: q.topic, correct: 0, total: 0 };
@@ -87,7 +103,7 @@ export class MockGrader {
       if (right) t.correct++;
       topics.set(q.topic, t);
     }
-    return { score, total: questions.length, topics: [...topics.values()] };
+    return { score, total: choice.length, topics: [...topics.values()] };
   }
 
   /**
@@ -98,7 +114,7 @@ export class MockGrader {
     const out = new Map(stored.map((r) => [r.questionId, r]));
     for (const r of sent) {
       const before = out.get(r.questionId);
-      out.set(r.questionId, open ? r : { ...r, selected: before?.selected ?? null });
+      out.set(r.questionId, open ? r : { ...r, selected: before?.selected ?? null, answer: before?.answer ?? "" });
     }
     return [...out.values()];
   }

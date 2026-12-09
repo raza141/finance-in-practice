@@ -17,7 +17,7 @@ import {
 } from "../actions/mocks";
 import { MockContract } from "../services/MockContract";
 import { MockExhibits } from "../services/MockExhibits";
-import type { BankFilter, CfaLevel, MockAudience, MockExam, MockQuestion, MockStudent, MockType, QuestionTags, QuestionUsage } from "../types";
+import type { BankFilter, CfaLevel, MockAudience, MockExam, MockQuestion, MockStudent, MockType, QuestionFormat, QuestionTags, QuestionUsage } from "../types";
 import { QuestionPreview } from "./QuestionPreview";
 
 const SAVE = "h-10 rounded-md px-5 text-sm font-semibold bg-quant/15 text-quant hover:bg-quant/25";
@@ -531,10 +531,13 @@ const TEXT_FIELDS = [
   ["whyA", "Why A tempts (optional: shown to a student who picks it wrongly)", 2],
   ["whyB", "Why B tempts (optional)", 2],
   ["whyC", "Why C tempts (optional)", 2],
+  ["template", "Answer template (optional)", 3],
 ] as const;
+/** What each format leaves out of the form: a written part has no options, key or why notes; multiple choice no template. */
+const HIDDEN: Record<QuestionFormat, readonly string[]> = { mc: ["template"], cr: ["a", "b", "c", "whyA", "whyB", "whyC"] };
 /** What can change once students have sat the question: none of it moves a score. */
 const ALWAYS_EDITABLE: readonly string[] = ["explanation", "whyA", "whyB", "whyC"];
-type QuestionFields = Record<"topic" | "chapter" | "correct" | (typeof TEXT_FIELDS)[number][0], string>;
+type QuestionFields = Record<"topic" | "chapter" | "correct" | "format" | "points" | (typeof TEXT_FIELDS)[number][0], string>;
 
 /** One bank question, added (no `question`) or edited; `copying` starts a new one from `question`. The preview beside it is as students will see it. */
 export function MockQuestionForm({
@@ -559,6 +562,9 @@ export function MockQuestionForm({
     topic: question?.topic ?? "",
     chapter: question?.chapter ?? "",
     correct: question?.correct ?? "A",
+    format: question?.format ?? "mc",
+    points: question?.points ? String(question.points) : "",
+    template: question?.template ?? "",
     vignette: question?.vignette ?? "",
     question: question?.question ?? "",
     a: question?.options[0] ?? "",
@@ -598,13 +604,19 @@ export function MockQuestionForm({
               ))}
             </datalist>
           </Field>
-          <Field label="Correct">
-            <select name="correct" value={f.correct} onChange={set("correct")} className={FIELD}>
-              {MockContract.LETTERS.filter((l) => !locked || l === f.correct).map((l) => (
-                <option key={l}>{l}</option>
-              ))}
-            </select>
-          </Field>
+          {f.format === "cr" ? (
+            <Field label="Points">
+              <input name="points" type="number" min={1} max={MockContract.MAX_PART_POINTS} required readOnly={locked} value={f.points} onChange={set("points")} className={FIELD} />
+            </Field>
+          ) : (
+            <Field label="Correct">
+              <select name="correct" value={f.correct} onChange={set("correct")} className={FIELD}>
+                {MockContract.LETTERS.filter((l) => !locked || l === f.correct).map((l) => (
+                  <option key={l}>{l}</option>
+                ))}
+              </select>
+            </Field>
+          )}
         </div>
         <div className="grid grid-cols-2 gap-3">
           <Field label="Use in">
@@ -618,6 +630,16 @@ export function MockQuestionForm({
           </Field>
           <Field label="Level">
             <LevelSelect value={question?.level ?? 1} />
+          </Field>
+          <Field label="Format">
+            <select name="format" value={f.format} onChange={set("format")} disabled={locked} className={FIELD}>
+              {Object.entries(MockContract.FORMATS).map(([value, label]) => (
+                <option key={value} value={value}>
+                  {label}
+                </option>
+              ))}
+            </select>
+            {locked && <input type="hidden" name="format" value={f.format} />}
           </Field>
           <Field label="Source">
             <input name="source" maxLength={120} defaultValue={question?.source} placeholder="FIP 2025 MOCK S1 - Mock 1" className={FIELD} />
@@ -646,12 +668,12 @@ export function MockQuestionForm({
             </select>
           </Field>
         </div>
-        {TEXT_FIELDS.map(([name, label, rows]) => (
-          <Field key={name} label={label}>
+        {TEXT_FIELDS.filter(([name]) => !HIDDEN[f.format as QuestionFormat].includes(name)).map(([name, label, rows]) => (
+          <Field key={name} label={name === "explanation" && f.format === "cr" ? "Guideline answer" : label}>
             <textarea
               name={name}
               rows={rows}
-              required={name === "question" || name.length === 1}
+              required={name === "question" || name.length === 1 || (name === "explanation" && f.format === "cr")}
               readOnly={locked && !ALWAYS_EDITABLE.includes(name)}
               value={f[name]}
               onChange={set(name)}
@@ -677,7 +699,7 @@ export function MockQuestionForm({
         )}
         <div className="mt-3 rounded-lg border border-line p-4 text-sm">
           {f.question || f.vignette ? (
-            <QuestionPreview q={{ ...f, options: [f.a, f.b, f.c] }} />
+            <QuestionPreview q={{ ...f, options: [f.a, f.b, f.c], format: f.format as QuestionFormat, points: Number(f.points) || 0 }} />
           ) : (
             <p className="text-muted">Type the question to see it here.</p>
           )}

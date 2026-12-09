@@ -26,6 +26,9 @@ Revenue rose 12%, ""adjusted"" EBIT 40.",Calculate FCFF.,$142.5m,$158.0m,$164.2m
           topic: "Financial Statement Analysis",
           chapter: "",
           usage: "mock",
+          format: "mc",
+          points: 0,
+          template: "",
           level: 1,
           vignette: 'Case: Alder Corp.\nRevenue rose 12%, "adjusted" EBIT 40.',
           question: "Calculate FCFF.",
@@ -43,6 +46,9 @@ Revenue rose 12%, ""adjusted"" EBIT 40.",Calculate FCFF.,$142.5m,$158.0m,$164.2m
           topic: "Fixed Income",
           chapter: "",
           usage: "mock",
+          format: "mc",
+          points: 0,
+          template: "",
           level: 1,
           vignette: "",
           question: "Duration 6.2, convexity 85: price change for +75bp?",
@@ -333,6 +339,9 @@ describe("MockContract.parseQuestion", () => {
         topic: "Fixed Income",
         chapter: "",
         usage: "mock",
+        format: "mc",
+        points: 0,
+        template: "",
         level: 1,
         vignette: good.vignette,
         question: "Q?",
@@ -417,8 +426,8 @@ describe("MockContract.parseResponses", () => {
         null,
       ]),
     ).toEqual([
-      { questionId: id, selected: "B", flagged: true, notes: "WACC first", seconds: 95, confidence: "guess" },
-      { questionId: "22222222-2222-4222-8222-222222222222", selected: null, flagged: false, notes: "", seconds: 0, confidence: null },
+      { questionId: id, selected: "B", flagged: true, notes: "WACC first", seconds: 95, confidence: "guess", answer: "" },
+      { questionId: "22222222-2222-4222-8222-222222222222", selected: null, flagged: false, notes: "", seconds: 0, confidence: null, answer: "" },
     ]);
   });
 });
@@ -434,6 +443,9 @@ const q = (id: string, topic: string, correct: "A" | "B" | "C"): MockQuestion =>
   explanation: `Because ${correct}`,
   why: ["", "", ""],
   kind: "",
+  format: "mc",
+  points: 0,
+  template: "",
 });
 const QUESTIONS = [q("1", "FSA", "A"), q("2", "FSA", "B"), q("3", "Quant", "C"), q("4", "FSA", "C"), q("5", "Quant", "A")];
 const r = (questionId: string, selected: MockResponse["selected"], flagged = false, notes = ""): MockResponse => ({
@@ -443,6 +455,7 @@ const r = (questionId: string, selected: MockResponse["selected"], flagged = fal
   notes,
   seconds: 0,
   confidence: null,
+  answer: "",
 });
 
 describe("MockGrader", () => {
@@ -462,7 +475,7 @@ describe("MockGrader", () => {
     const active = QUESTIONS.map(MockGrader.active);
     const json = JSON.stringify(active);
     expect(json).not.toMatch(/correct|explanation|Because/);
-    expect(Object.keys(active[0]).sort()).toEqual(["id", "kind", "number", "options", "question", "topic", "vignette"]);
+    expect(Object.keys(active[0]).sort()).toEqual(["format", "id", "kind", "number", "options", "points", "question", "template", "topic", "vignette"]);
   });
 
   it("after the clock, keeps the autosaved answer but takes the new flag and notes", () => {
@@ -570,9 +583,9 @@ describe("CFA levels", () => {
       [2, "Case A"],
       [1, ""],
     ]);
-    expect(MockContract.parseSheet("Topic,Level,Question,Option_A,Option_B,Option_C,Correct_Option\nEthics,3,Q,a,b,c,A")).toEqual({
+    expect(MockContract.parseSheet("Topic,Level,Question,Option_A,Option_B,Option_C,Correct_Option\nEthics,4,Q,a,b,c,A")).toEqual({
       ok: false,
-      errors: ['Row 2: Level must be 1 or 2 (got "3").'],
+      errors: ['Row 2: Level must be 1, 2 or 3 (got "4").'],
     });
   });
 
@@ -594,6 +607,9 @@ describe("Mistakes retake", () => {
     explanation: "",
     why: ["", "", ""],
     kind: "",
+    format: "mc",
+    points: 0,
+    template: "",
   });
   const r = (questionId: string, selected: "A" | "B" | "C" | null, flagged = false, confidence: MockResponse["confidence"] = null): MockResponse => ({
     questionId,
@@ -602,6 +618,7 @@ describe("Mistakes retake", () => {
     notes: "",
     seconds: 0,
     confidence,
+    answer: "",
   });
 
   it("asks again what was wrong, unanswered, flagged or a guess, never a sure right answer", () => {
@@ -704,5 +721,47 @@ describe("PracticeProgress.build", () => {
 
   it("is null with no sets", () => {
     expect(PracticeProgress.build([])).toBeNull();
+  });
+});
+
+describe("Written answers (Level III)", () => {
+  const header = "Topic,Level,Format,Points,Vignette,Question,Option_A,Option_B,Option_C,Correct_Option,Explanation,Template";
+  it("reads a written part: points and guideline answer, no options or key", () => {
+    const sheet = `${header}\nAsset Allocation,3,CR,4,Case: a made-up fund.,Determine the better plan. Justify your response.,,,,,Plan 2: lower shortfall risk.,| Plan | Justify |`;
+    const result = MockContract.parseSheet(sheet);
+    expect(result.ok).toBe(true);
+    const [q] = result.ok ? result.questions : [];
+    expect(q).toMatchObject({ level: 3, format: "cr", points: 4, correct: null, options: ["", "", ""], explanation: "Plan 2: lower shortfall risk.", template: "| Plan | Justify |" });
+  });
+
+  it("refuses a written part with options, a key, no points or no guideline answer", () => {
+    const sheet = `${header}\nAsset Allocation,3,CR,,Case.,Q?,a,,,B,,`;
+    expect(MockContract.parseSheet(sheet)).toEqual({
+      ok: false,
+      errors: ['Row 2: Points must be 1 to 60 for a written part (got ""); Option_A must be blank for a written part; Correct_Option must be blank for a written part; Explanation (the guideline answer) is empty.'],
+    });
+  });
+
+  const mc = (id: string, correct: "A" | "B" | "C"): MockQuestion => ({ ...q(id, "T", correct) });
+  const cr = (id: string): MockQuestion => ({ ...q(id, "T", "A"), correct: null, options: ["", "", ""], format: "cr", points: 6, template: "" });
+  const res = (questionId: string, selected: "A" | "B" | "C" | null, answer = ""): MockResponse => ({ ...r(questionId, selected), answer });
+
+  it("grades multiple choice only and leaves written parts out of the mistakes retake", () => {
+    const questions = [mc("1", "A"), cr("2"), mc("3", "B")];
+    const responses = [res("1", "A"), res("2", null), res("3", "C")];
+    expect(MockGrader.grade(questions, responses)).toMatchObject({ score: 1, total: 2 });
+    expect(MockGrader.mistakes(questions, responses)).toEqual(["3"]);
+  });
+
+  it("after the clock, keeps the autosaved written answer, not a late edit", () => {
+    const merged = MockGrader.merge([res("2", null, "first draft")], [res("2", null, "late rewrite")], false);
+    expect(merged[0].answer).toBe("first draft");
+    expect(MockGrader.merge([res("2", null, "first draft")], [res("2", null, "in time")], true)[0].answer).toBe("in time");
+  });
+
+  it("passes the typed answer through, capped", () => {
+    const id = "11111111-1111-4111-8111-111111111111";
+    const [x] = MockContract.parseResponses([{ questionId: id, selected: null, answer: "x".repeat(MockContract.MAX_ANSWER + 5) }]);
+    expect(x.answer).toHaveLength(MockContract.MAX_ANSWER);
   });
 });

@@ -34,7 +34,7 @@ export function MockLobby({ mocks, history, readOnly }: { mocks: MockExam[] | nu
             </span>
             <div className="min-w-0 flex-1">
               <p className=" text-xs text-quant ">
-                {m.level === 2 ? `${MockContract.LEVELS[2]} · ` : ""}
+                {m.level !== 1 ? `${MockContract.LEVELS[m.level]} · ` : ""}
                 {MockContract.TYPES[m.mockType]}
               </p>
               <h3 className="mt-0.5 font-semibold break-words">{m.title}</h3>

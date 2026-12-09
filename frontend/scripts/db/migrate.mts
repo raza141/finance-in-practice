@@ -1757,6 +1757,44 @@ const MIGRATIONS: Migration[] = [
       )`,
     ],
   },
+  {
+    // Level III written answers. A bank row is a multiple-choice question ('mc') or one part of a constructed-response
+    // case ('cr'): the vignette is the case, question the part's prompt, explanation the guideline answer, template the
+    // answer box printed under the prompt, points what the part is worth. A cr row has no options and no key.
+    // The student's typed answer lives on mock_responses; awarded/marking/marked_by hold the mark (marking: Claude's
+    // draft, kept beside the owner's final), and marks_released_at is when the attempt's marks were shown to the student.
+    // score/total on mock_attempts stay multiple-choice only.
+    id: "083_written_answers",
+    statements: [
+      `ALTER TABLE mock_questions
+        ADD COLUMN format text NOT NULL DEFAULT 'mc' CHECK (format IN ('mc', 'cr')),
+        ADD COLUMN points smallint NOT NULL DEFAULT 0,
+        ADD COLUMN template text NOT NULL DEFAULT '' CHECK (char_length(template) <= 10000),
+        ALTER COLUMN correct DROP NOT NULL,
+        DROP CONSTRAINT mock_questions_correct_check,
+        DROP CONSTRAINT mock_questions_option_a_check,
+        DROP CONSTRAINT mock_questions_option_b_check,
+        DROP CONSTRAINT mock_questions_option_c_check,
+        DROP CONSTRAINT mock_questions_explanation_check,
+        DROP CONSTRAINT IF EXISTS mock_questions_level_check`,
+      `ALTER TABLE mock_questions
+        ADD CONSTRAINT mock_questions_level_check CHECK (level IN (1, 2, 3)),
+        ADD CONSTRAINT mock_questions_explanation_check CHECK (char_length(explanation) <= 30000),
+        ADD CONSTRAINT mock_questions_format_shape CHECK (
+          (format = 'mc' AND correct IN ('A', 'B', 'C') AND points = 0
+            AND char_length(option_a) BETWEEN 1 AND 2000 AND char_length(option_b) BETWEEN 1 AND 2000 AND char_length(option_c) BETWEEN 1 AND 2000)
+          OR (format = 'cr' AND correct IS NULL AND points BETWEEN 1 AND 60 AND option_a = '' AND option_b = '' AND option_c = '')
+        )`,
+      `ALTER TABLE mock_exams DROP CONSTRAINT IF EXISTS mock_exams_level_check`,
+      `ALTER TABLE mock_exams ADD CONSTRAINT mock_exams_level_check CHECK (level IN (1, 2, 3))`,
+      `ALTER TABLE mock_responses
+        ADD COLUMN answer text NOT NULL DEFAULT '' CHECK (char_length(answer) <= 20000),
+        ADD COLUMN awarded numeric(4, 1) CHECK (awarded >= 0),
+        ADD COLUMN marking jsonb,
+        ADD COLUMN marked_by text CHECK (marked_by IN ('claude', 'owner'))`,
+      `ALTER TABLE mock_attempts ADD COLUMN marks_released_at timestamptz`,
+    ],
+  },
 ];
 
 // Explicit fields, not constructor parameter properties: Node runs this file

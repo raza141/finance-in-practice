@@ -1,7 +1,7 @@
 import { CsvText } from "@/domains/journal/services/ChartData";
 
 import { MockExhibits } from "./MockExhibits";
-import type { AccessGrantInput, AccessProduct, CfaLevel, MockAccess, MockAudience, MockExamInput, MockQuestionInput, MockResponse, MockType, OptionLetter, PoolQuestion, QuestionDifficulty, QuestionKind, QuestionTags, QuestionUsage, BankFilter } from "../types";
+import type { AccessGrantInput, AccessProduct, CfaLevel, MockAccess, MockAudience, MockExamInput, MockQuestionInput, MockResponse, MockType, OptionLetter, PoolQuestion, QuestionDifficulty, QuestionFormat, QuestionKind, QuestionTags, QuestionUsage, BankFilter } from "../types";
 
 /** How many random questions to draw per topic, plus questions ticked by hand; `chapter` limits the draw to that chapter ("": all); nothing `avoid`'s clients have already met goes in. */
 export type PoolPick = { quotas: { topic: string; count: number }[]; ids: string[]; avoid: string[] } & Partial<BankFilter>;
@@ -35,6 +35,9 @@ const COLUMNS = {
   difficulty: "difficulty",
   type: "kind",
   kind: "kind",
+  format: "format",
+  points: "points",
+  template: "template",
 } as const;
 type Column = (typeof COLUMNS)[keyof typeof COLUMNS];
 const REQUIRED: Column[] = ["topic", "question", "a", "b", "c", "correct"];
@@ -76,6 +79,12 @@ export class MockContract {
     "Derivatives",
     "Alternative Investments",
     "Portfolio Management",
+    // Level III, as StudyGoalContract.LEVEL_III_MODULES names them (Ethics is shared).
+    "Asset Allocation",
+    "Portfolio Construction",
+    "Performance Measurement",
+    "Derivatives and Risk Management",
+    "Portfolio Management Pathway",
   ] as const;
   private static readonly TOPIC_NAMES: Record<string, string> = {
     "ethical and professional standards": "Ethics",
@@ -97,7 +106,12 @@ export class MockContract {
     practice: "Practice only",
     both: "Mocks and practice",
   };
-  static readonly LEVELS: Record<CfaLevel, string> = { 1: "CFA Level I", 2: "CFA Level II" };
+  static readonly LEVELS: Record<CfaLevel, string> = { 1: "CFA Level I", 2: "CFA Level II", 3: "CFA Level III" };
+  /** A Level III multiple-choice question is worth 3 points, so its sets weigh the same as a 12-point written case. */
+  static readonly MC_POINTS_L3 = 3;
+  static readonly FORMATS: Record<QuestionFormat, string> = { mc: "Multiple choice", cr: "Written answer" };
+  static readonly MAX_ANSWER = 20000;
+  static readonly MAX_PART_POINTS = 60;
   static readonly LETTERS: readonly OptionLetter[] = ["A", "B", "C"];
   static readonly MAX_QUESTIONS = 500;
   /** The optional break between a full mock's sessions (the CFA exam's is about 30 minutes). */
@@ -118,8 +132,8 @@ export class MockContract {
   static readonly DRILL_SIZE = 10;
   /** The most questions a student's own set may ask for. */
   static readonly BUILD_MAX = 90;
-  /** The CFA exam's pace: Level I is 135 minutes for 90 questions, Level II 132 minutes for 44 (11 item sets). */
-  static readonly MINUTES_PER_QUESTION: Record<CfaLevel, number> = { 1: 1.5, 2: 3 };
+  /** The CFA exam's pace: Level I is 135 minutes for 90 questions, Level II 132 minutes for 44 (11 item sets). Level III mixes sets and written cases; 3 is a starting point the admin adjusts. */
+  static readonly MINUTES_PER_QUESTION: Record<CfaLevel, number> = { 1: 1.5, 2: 3, 3: 3 };
 
   /** The suggested duration for `count` questions; a full mock's is per session, so half the questions. */
   static minutes(count: number, mockType: MockType, level: CfaLevel = 1): number {
@@ -138,13 +152,19 @@ export class MockContract {
   }
 
   static isLevel(value: unknown): value is CfaLevel {
-    return value === 1 || value === 2;
+    return value === 1 || value === 2 || value === 3;
   }
 
   /** "2", "L2", "Level II", "II": blank or unknown is null. */
   static level(raw: string): CfaLevel | null {
     const v = raw.trim().toLowerCase().replace(/^(cfa\s*)?(level|l)\s*/, "");
-    return v === "1" || v === "i" ? 1 : v === "2" || v === "ii" ? 2 : null;
+    return v === "1" || v === "i" ? 1 : v === "2" || v === "ii" ? 2 : v === "3" || v === "iii" ? 3 : null;
+  }
+
+  /** "MC", "multiple choice", "CR", "written", "essay": blank or unknown is null. */
+  static format(raw: string): QuestionFormat | null {
+    const v = raw.trim().toLowerCase();
+    return v === "mc" || v === "multiple choice" ? "mc" : v === "cr" || v === "written" || v === "written answer" || v === "essay" ? "cr" : null;
   }
 
   /** The bank's search: every word typed appears somewhere in the question, in any order and case. */
@@ -288,27 +308,35 @@ export class MockContract {
     const number = Number(at("number"));
     if (at("number") && (!Number.isInteger(number) || number < 1 || number > MockContract.MAX_QUESTIONS)) problems.push(`Number "${at("number")}" is not 1 to 500`);
     if (at("usage") && !MockContract.isUsage(at("usage").toLowerCase())) problems.push(`Usage must be mock, practice or both (got "${at("usage")}")`);
-    if (at("level") && !MockContract.level(at("level"))) problems.push(`Level must be 1 or 2 (got "${at("level")}")`);
+    if (at("level") && !MockContract.level(at("level"))) problems.push(`Level must be 1, 2 or 3 (got "${at("level")}")`);
     if (at("topic") && !MockContract.topic(at("topic"))) problems.push(`Topic must be one of ${MockContract.TOPICS.join(", ")} (got "${at("topic")}")`);
     if (at("session") && !MockContract.SESSION.test(at("session").toUpperCase())) problems.push(`Session must look like 2025 S1 (got "${at("session")}")`);
     if (at("difficulty") && !(at("difficulty").toLowerCase() in MockContract.DIFFICULTIES)) problems.push(`Difficulty must be easy, medium or hard (got "${at("difficulty")}")`);
     if (at("kind") && !(at("kind").toLowerCase() in MockContract.KINDS)) problems.push(`Type must be fundamental or formula (got "${at("kind")}")`);
     if (at("source").length > 120) problems.push("Book is over 120 characters");
-    if (!MockContract.isLetter(at("correct").toUpperCase())) problems.push(`Correct_Option must be A, B or C (got "${at("correct")}")`);
+    const written = MockContract.format(at("format")) === "cr";
+    if (at("format") && !MockContract.format(at("format"))) problems.push(`Format must be MC or CR (got "${at("format")}")`);
+    if (written) {
+      const points = Number(at("points"));
+      if (!Number.isInteger(points) || points < 1 || points > MockContract.MAX_PART_POINTS) problems.push(`Points must be 1 to ${MockContract.MAX_PART_POINTS} for a written part (got "${at("points")}")`);
+      for (const [c, label] of [["a", "Option_A"], ["b", "Option_B"], ["c", "Option_C"], ["correct", "Correct_Option"]] as const) {
+        if (at(c)) problems.push(`${label} must be blank for a written part`);
+      }
+      if (!at("explanation")) problems.push("Explanation (the guideline answer) is empty");
+    } else if (!MockContract.isLetter(at("correct").toUpperCase())) problems.push(`Correct_Option must be A, B or C (got "${at("correct")}")`);
+    if (at("template").length > 10000) problems.push("Template is over 10000 characters");
     const limits: [Column, string, number][] = [
       ["topic", "Topic", 80],
       ["chapter", "Chapter", 80],
       ["question", "Question", 5000],
-      ["a", "Option_A", 2000],
-      ["b", "Option_B", 2000],
-      ["c", "Option_C", 2000],
+      ...(written ? [] : ([["a", "Option_A", 2000], ["b", "Option_B", 2000], ["c", "Option_C", 2000]] as [Column, string, number][])),
     ];
     for (const [c, label, max] of limits) {
       if (!at(c) && c !== "chapter") problems.push(`${label} is empty`);
       else if (at(c).length > max) problems.push(`${label} is over ${max} characters`);
     }
     if (at("vignette").length > 20000) problems.push("Vignette is over 20000 characters");
-    if (at("explanation").length > 10000) problems.push("Explanation is over 10000 characters");
+    if (at("explanation").length > 30000) problems.push("Explanation is over 30000 characters");
     for (const c of ["whyA", "whyB", "whyC"] as const) if (at(c).length > 2000) problems.push(`Why_${c.at(-1)} is over 2000 characters`);
     for (const [c, label] of [["vignette", "Vignette"], ["question", "Question"], ["explanation", "Explanation"]] as const) problems.push(...MockExhibits.problems(at(c), label));
     return problems;
@@ -333,7 +361,10 @@ export class MockContract {
       vignette: at("vignette").trim(),
       question: at("question"),
       options: [at("a"), at("b"), at("c")],
-      correct: at("correct").toUpperCase() as OptionLetter,
+      correct: MockContract.format(at("format")) === "cr" ? null : (at("correct").toUpperCase() as OptionLetter),
+      format: MockContract.format(at("format")) ?? "mc",
+      points: MockContract.format(at("format")) === "cr" ? Number(at("points")) : 0,
+      template: at("template"),
       explanation: at("explanation"),
       why: [at("whyA"), at("whyB"), at("whyC")],
       source: at("source"),
@@ -390,7 +421,7 @@ export class MockContract {
     const seen = new Set<string>();
     return input.slice(0, MockContract.MAX_QUESTIONS).flatMap((r): MockResponse[] => {
       if (typeof r !== "object" || r === null) return [];
-      const { questionId, selected, flagged, notes, seconds, confidence } = r as Record<string, unknown>;
+      const { questionId, selected, flagged, notes, seconds, confidence, answer } = r as Record<string, unknown>;
       if (!MockContract.isUuid(questionId) || seen.has(questionId)) return [];
       seen.add(questionId);
       return [
@@ -401,6 +432,7 @@ export class MockContract {
           notes: typeof notes === "string" ? notes.slice(0, MockContract.MAX_NOTES) : "",
           seconds: typeof seconds === "number" && Number.isFinite(seconds) ? Math.min(86_400, Math.max(0, Math.round(seconds))) : 0,
           confidence: confidence === "sure" || confidence === "guess" ? confidence : null,
+          answer: typeof answer === "string" ? answer.slice(0, MockContract.MAX_ANSWER) : "",
         },
       ];
     });

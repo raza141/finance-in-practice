@@ -337,7 +337,7 @@ export default async function QuestionBankPage({ searchParams }: PageProps<"/adm
                       </span>
                     </div>
                     <p className="pl-7 font-mono text-xs text-muted">
-                      {q.level === 2 && "Level II · "}
+                      {q.level !== 1 && `${MockContract.LEVELS[q.level].replace("CFA ", "")} · `}{q.format === "cr" && `Written · ${q.points} pts · `}
                       {q.chapter && `${q.chapter} · `}
                       {[q.source, q.session, q.difficulty && MockContract.DIFFICULTIES[q.difficulty], q.kind && MockContract.KINDS[q.kind]]
                         .filter(Boolean)
