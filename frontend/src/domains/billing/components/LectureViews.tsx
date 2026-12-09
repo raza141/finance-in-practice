@@ -184,6 +184,13 @@ export function AddLectureForm({
           </div>
         </details>
         <label className={label}>
+          Kind
+          <select name="kind" defaultValue="one_on_one" className={FIELD}>
+            <option value="one_on_one">One-on-one session</option>
+            <option value="group">Group session</option>
+          </select>
+        </label>
+        <label className={label}>
           Course
           <select name="course" defaultValue="" className={FIELD}>
             <option value="">No course</option>
@@ -207,7 +214,7 @@ export function AddLectureForm({
           <input name="hours" inputMode="decimal" defaultValue="1" required className={FIELD} />
         </label>
         <label className={label}>
-          Rate per hour
+          Rate per hour (required for a group)
           <input name="rate" inputMode="decimal" className={FIELD} />
         </label>
         <label className={label}>

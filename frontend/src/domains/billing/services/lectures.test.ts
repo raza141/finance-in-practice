@@ -95,6 +95,7 @@ describe("LectureContract", () => {
     expect(LectureContract.parse({ ...ok, date: "2026-12-10" }, "2026-12-09", now).ok).toBe(false);
     expect(LectureContract.parse({ ...ok, date: "2026-12-01" }, "2026-12-09", now).ok).toBe(true);
     expect(LectureContract.parse({ ...ok, hours: "0.1" }, "2026-12-09", now).ok).toBe(false);
+    expect(LectureContract.parse({ ...ok, kind: "group" }, "2026-12-09", now).ok).toBe(false);
     expect(LectureContract.parse({ ...ok, kind: "group", rate: "90" }, "2026-12-09", now).ok).toBe(true);
     expect(LectureContract.parse({ ...ok, clientId: "", newName: "" }, "2026-12-09", now).ok).toBe(false);
   });

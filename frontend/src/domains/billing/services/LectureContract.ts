@@ -50,6 +50,7 @@ export class LectureContract {
     const rate = rateRaw === "" ? null : Number(rateRaw);
     if (rate !== null && (!/^\d+(\.\d{1,2})?$/.test(rateRaw) || rate <= 0 || rate > 100_000))
       return { ok: false, error: "Enter the rate per hour as a number." };
+    if (kind === "group" && rate === null) return { ok: false, error: "A group lecture needs its own rate per hour for this student." };
     const course = text("course");
     const note = text("note");
     if (course.length > 120 || note.length > 200) return { ok: false, error: "Keep the course under 120 and the note under 200 characters." };
