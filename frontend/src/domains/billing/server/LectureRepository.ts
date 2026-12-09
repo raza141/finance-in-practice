@@ -15,6 +15,7 @@ interface Row {
   kind: Lecture["kind"];
   course: string;
   service_id: string | null;
+  group_size: number | null;
   service_code: string | null;
   service_name: string | null;
   starts_at: Date;
@@ -39,7 +40,7 @@ interface Row {
 }
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-const COLUMNS = `l.id, l.client_id, c.name AS client_name, l.source, l.booking_uid, l.session_log_id, l.kind, l.course, l.service_id, s.code AS service_code, s.name AS service_name, l.starts_at, l.delivery,
+const COLUMNS = `l.id, l.client_id, c.name AS client_name, l.source, l.booking_uid, l.session_log_id, l.kind, l.course, l.service_id, l.group_size, s.code AS service_code, s.name AS service_name, l.starts_at, l.delivery,
   l.calendar_minutes, l.minutes_override, coalesce(l.minutes_override, l.calendar_minutes, 0) AS minutes, l.billing, l.bill_cancelled, l.rate_minor,
   l.rate_unit, l.currency, l.rate_frozen, l.amount_minor, l.amount_custom, l.state, l.document_id, l.billed_minutes, l.billed_delivery, l.needs_review, l.note`;
 
@@ -189,9 +190,10 @@ export class LectureRepository {
       state,
       d.note,
       d.serviceId,
+      d.groupSize,
     ];
-    const columns = `client_id, source, session_log_id, kind, course, starts_at, delivery, minutes_override, billing, rate_minor, rate_unit, currency, rate_frozen, amount_minor, state, note, service_id`;
-    const values = `$1, 'manual', %LOG%, $2, $3, $4, 'delivered', $5, $6, $7, $8, $9, $10, $11, $12, $13, $14`;
+    const columns = `client_id, source, session_log_id, kind, course, starts_at, delivery, minutes_override, billing, rate_minor, rate_unit, currency, rate_frozen, amount_minor, state, note, service_id, group_size`;
+    const values = `$1, 'manual', %LOG%, $2, $3, $4, 'delivered', $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15`;
     const [row] = (await (d.kind === "one_on_one"
       ? this.sql.query(
           `WITH log AS (INSERT INTO session_log (client_id, on_date, minutes, note) VALUES ($1, ($4::timestamptz AT TIME ZONE 'Asia/Dubai')::date, ${minutes}, $13) RETURNING id)
@@ -314,6 +316,7 @@ export class LectureRepository {
       kind: r.kind,
       course: r.course,
       serviceId: r.service_id,
+      groupSize: r.group_size,
       serviceCode: r.service_code,
       serviceName: r.service_name,
       startsAt: new Date(r.starts_at),

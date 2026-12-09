@@ -103,7 +103,8 @@ describe("LectureContract", () => {
     expect(LectureContract.parse({ ...ok, date: "2026-12-01" }, "2026-12-09", now).ok).toBe(true);
     expect(LectureContract.parse({ ...ok, hours: "0.1" }, "2026-12-09", now).ok).toBe(false);
     expect(LectureContract.parse({ ...ok, kind: "group" }, "2026-12-09", now).ok).toBe(false);
-    expect(LectureContract.parse({ ...ok, kind: "group", rate: "90" }, "2026-12-09", now).ok).toBe(true);
+    expect(LectureContract.parse({ ...ok, kind: "group", rate: "90" }, "2026-12-09", now).ok).toBe(false);
+    expect(LectureContract.parse({ ...ok, kind: "group", rate: "90", groupSize: "2" }, "2026-12-09", now).ok).toBe(true);
     expect(LectureContract.parse({ ...ok, clientId: "", newName: "" }, "2026-12-09", now).ok).toBe(false);
   });
 });
@@ -246,11 +247,11 @@ describe("ProformaBuilder", () => {
   it("keeps a group line apart and bills a chosen cancellation as its own fee line", () => {
     const r = ProformaBuilder.items([
       lec(),
-      lec({ kind: "group", rateMinor: 9000, amountMinor: 9000 }),
+      lec({ kind: "group", groupSize: 2, rateMinor: 9000, amountMinor: 9000 }),
       lec({ delivery: "cancelled", billCancelled: true, amountMinor: 5000 }),
     ]);
     if (typeof r === "string") throw new Error(r);
-    expect(r.items.map((i) => i.description)).toEqual(["CFA L1", "CFA L1 (group session)", "Cancelled lecture"]);
+    expect(r.items.map((i) => i.description)).toEqual(["CFA L1", "CFA L1 (group, 2 students)", "Cancelled lecture"]);
     expect(r.items[2].unit).toBe("fee");
   });
   it("refuses a lecture that is billed, has no rate, is a free cancellation, or mixes currencies", () => {

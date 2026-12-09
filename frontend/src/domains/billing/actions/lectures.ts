@@ -95,6 +95,7 @@ export async function addLecture(formData: FormData): Promise<void> {
     bookingUid: null,
     sessionLogId: null,
     kind: input.kind,
+    groupSize: input.groupSize,
     course: service?.name ?? "",
     serviceId: service?.id ?? null,
     startsAt: input.startsAt,

@@ -111,8 +111,14 @@ export function AddLectureForm({
             <option value="group">Group session</option>
           </select>
         </label>
-        <label className={`${LABEL} sm:col-span-2`}>
-          {group ? "Group price per hour" : "Rate per hour"}
+        {group && (
+          <label className={LABEL}>
+            Students in the group
+            <input name="groupSize" inputMode="numeric" defaultValue="2" required className={FIELD} />
+          </label>
+        )}
+        <label className={`${LABEL} ${group ? "" : "sm:col-span-2"}`}>
+          {group ? "Group rate per hour (all students)" : "Rate per hour"}
           <input
             name="rate"
             inputMode="decimal"

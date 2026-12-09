@@ -1873,6 +1873,11 @@ const MIGRATIONS: Migration[] = [
     id: "086_lecture_service",
     statements: [`ALTER TABLE lectures ADD COLUMN service_id uuid REFERENCES services (id) ON DELETE SET NULL`],
   },
+  {
+    // A group lecture: how many students share the group rate (the proforma says "group, N students" like the invoice form does).
+    id: "087_lecture_group_size",
+    statements: [`ALTER TABLE lectures ADD COLUMN group_size smallint CHECK (group_size IS NULL OR group_size BETWEEN 2 AND 50)`],
+  },
 ];
 
 // Explicit fields, not constructor parameter properties: Node runs this file

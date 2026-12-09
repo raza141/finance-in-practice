@@ -9,6 +9,8 @@ export interface ManualLectureInput {
   startsAt: Date;
   minutes: number;
   kind: "one_on_one" | "group";
+  /** Students sharing a group lecture (2 or more), else null. */
+  groupSize: number | null;
   course: string;
   /** Per hour in major units as typed (a group line's price); null = use the student's own rate. */
   rate: number | null;
@@ -55,9 +57,12 @@ export class LectureContract {
     if (kind === "group" && rate === null) return { ok: false, error: "A group lecture needs its own rate per hour for this student." };
     const serviceId = text("serviceId");
     if (serviceId && !LectureContract.UUID.test(serviceId)) return { ok: false, error: "Pick the service again." };
+    const groupSize = kind === "group" ? Number(text("groupSize")) : null;
+    if (groupSize !== null && (!Number.isInteger(groupSize) || groupSize < 2 || groupSize > 50))
+      return { ok: false, error: "Enter how many students are in the group (2 to 50)." };
     const course = text("course");
     const note = text("note");
     if (course.length > 120 || note.length > 200) return { ok: false, error: "Keep the course under 120 and the note under 200 characters." };
-    return { ok: true, value: { clientId, newName, newEmail, newPhone, serviceId, startsAt, minutes, kind, course, rate, note } };
+    return { ok: true, value: { clientId, newName, newEmail, newPhone, serviceId, startsAt, minutes, kind, groupSize, course, rate, note } };
   }
 }

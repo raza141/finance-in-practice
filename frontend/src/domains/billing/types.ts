@@ -16,6 +16,7 @@ export interface Lecture {
   kind: "one_on_one" | "group";
   course: string;
   serviceId: string | null;
+  groupSize: number | null;
   serviceCode: string | null;
   serviceName: string | null;
   startsAt: Date;
@@ -49,6 +50,7 @@ export interface LectureDraft {
   kind: "one_on_one" | "group";
   course: string;
   serviceId: string | null;
+  groupSize: number | null;
   startsAt: Date;
   delivery: Delivery;
   calendarMinutes: number | null;

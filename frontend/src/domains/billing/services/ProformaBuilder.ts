@@ -41,7 +41,7 @@ export class ProformaBuilder {
         });
         continue;
       }
-      const key = `${l.serviceId ?? l.course}|${l.kind}|${l.rateUnit}|${l.rateMinor}`;
+      const key = `${l.serviceId ?? l.course}|${l.kind}|${l.groupSize}|${l.rateUnit}|${l.rateMinor}`;
       groups.set(key, [...(groups.get(key) ?? []), l]);
     }
     const lines: InvoiceItem[] = [];
@@ -53,7 +53,7 @@ export class ProformaBuilder {
       lines.push({
         description: ProformaBuilder.describe(first),
         ...(first.serviceId && first.serviceCode ? { serviceId: first.serviceId, code: first.serviceCode, pricingSource: "manual" as const } : {}),
-        detail: dates.length <= 12 ? dates.join(", ") : `${dates.length} lectures`,
+        detail: [ProformaBuilder.groupNote(first), dates.length <= 12 ? dates.join(", ") : `${dates.length} lectures`].filter(Boolean).join(". "),
         period: `${LectureRules.dayOf(list[0].startsAt)}/${LectureRules.dayOf(list[list.length - 1].startsAt)}`.replace(/^(.{10})\/\1$/, "$1"),
         unit: hourly ? "hour" : "session",
         quantity,
@@ -68,8 +68,14 @@ export class ProformaBuilder {
   /** The service's own name (with "group" when it is a group session); without one, the course or plain "Tutoring". */
   private static describe(l: Lecture): string {
     const name = l.serviceName ?? (l.course || null);
-    if (l.kind === "group") return name ? `${name} (group session)` : "Group session";
+    if (l.kind === "group") return `${name ?? "Tutoring"} (group${l.groupSize ? `, ${l.groupSize} students` : ""})`;
     return name ?? "Tutoring";
+  }
+
+  /** As on the invoice form: the group rate and each student's share. */
+  private static groupNote(l: Lecture): string {
+    if (l.kind !== "group" || !l.groupSize || l.rateMinor === null || !l.currency) return "";
+    return `Group rate ${InvoiceMath.money(l.rateMinor, l.currency)}/hour for ${l.groupSize} students (${InvoiceMath.money(Math.round(l.rateMinor / l.groupSize), l.currency)} per student)`;
   }
 
   static total(items: readonly InvoiceItem[]): number {
