@@ -8,6 +8,7 @@ import { Inline } from "@/domains/journal/components/RichText";
 import type { MockRepository } from "../server/MockRepository";
 import { ScoreShare } from "../server/ScoreShare";
 import { MockContract } from "../services/MockContract";
+import { MarkingPrompt } from "../services/MarkingPrompt";
 import { MockGrader } from "../services/MockGrader";
 import type { ActiveQuestion, MockAttempt, WrittenMark } from "../types";
 import { ExhibitText } from "./ExhibitText";
@@ -48,6 +49,18 @@ export async function AttemptResults({ repo, attempt, title, readOnly = false }:
   const mine = new Map(responses.map((r) => [r.questionId, r]));
   const seconds = ((attempt.submittedAt ?? attempt.endsAt).getTime() - attempt.startedAt.getTime()) / 1000;
   const grade = MockGrader.grade(questions, responses);
+  const arranged = MockGrader.arrange(questions, seed);
+  // "Copy case for marking" sits on the first written part of each case and copies the whole case.
+  const markPrompts = new Map<string, string>();
+  const casesDone = new Set<string>();
+  for (const q of arranged) {
+    if (q.format !== "cr" || casesDone.has(q.vignette ?? "")) continue;
+    casesDone.add(q.vignette ?? "");
+    const parts = arranged
+      .filter((x) => x.format === "cr" && x.vignette === q.vignette)
+      .map((x) => ({ id: x.id, prompt: x.question, points: x.points, guideline: x.explanation ?? "", template: x.template, answer: mine.get(x.id)?.answer ?? "" }));
+    markPrompts.set(q.id, MarkingPrompt.forChat(q.vignette ?? "", parts));
+  }
   // The student's own full mock only: a mistakes retake isn't a mock score, and the owner never shares for them.
   const share = readOnly || attempt.questionIds ? null : ScoreShare.fromEnv();
   const shareUrl = share
@@ -64,7 +77,7 @@ export async function AttemptResults({ repo, attempt, title, readOnly = false }:
       classAverage={MockGrader.classAverage(others)}
       paceSeconds={mock ? Math.round(MockContract.pace(mock) * 60) : null}
       retake={readOnly ? null : await retakeOptions(repo, attempt, MockGrader.mistakes(questions, responses).length)}
-      questions={MockGrader.arrange(questions, seed).map((q) => ({
+      questions={arranged.map((q) => ({
         ...renderQuestion(q),
         topic: q.topic,
         correct: q.correct,
@@ -78,6 +91,7 @@ export async function AttemptResults({ repo, attempt, title, readOnly = false }:
         answer: mine.get(q.id)?.answer ?? "",
         awarded: marked.get(q.id)?.awarded ?? null,
         feedback: feedbackOf(marked.get(q.id)),
+        markPrompt: markPrompts.get(q.id) ?? null,
       }))}
     />
   );

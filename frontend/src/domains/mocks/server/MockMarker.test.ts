@@ -15,3 +15,18 @@ describe("MockMarker", () => {
     expect(drafts.get("p1")).toMatchObject({ model: "none", awarded: 0, elements: [] });
   });
 });
+
+describe("MarkingPrompt.forChat", () => {
+  it("copies the rules, the case once and every part with its points, guideline and answer", async () => {
+    const { MarkingPrompt } = await import("../services/MarkingPrompt");
+    const text = MarkingPrompt.forChat("Made-up case.", [
+      { id: "1", prompt: "Determine the policy.", points: 3, guideline: "Made-up guideline.", template: "", answer: "My answer" },
+      { id: "2", prompt: "Justify it.", points: 2, guideline: "Another.", template: "", answer: "" },
+    ]);
+    expect(text.startsWith(MarkingPrompt.RULES)).toBe(true);
+    expect(text.match(/Made-up case\./g)).toHaveLength(1);
+    expect(text).toContain('<part id="A">');
+    expect(text).toContain("<points>2</points>");
+    expect(text).toContain("(no answer)");
+  });
+});

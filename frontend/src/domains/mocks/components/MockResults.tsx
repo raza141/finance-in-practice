@@ -1,6 +1,6 @@
 "use client";
 
-import { Flag, Share2, X } from "lucide-react";
+import { Check, Copy, Flag, Share2, X } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 
@@ -13,6 +13,8 @@ import type { Confidence, MockGrade, OptionLetter } from "../types";
 /** A graded question, rendered on the server (KaTeX included). */
 export interface ReviewQuestion {
   id: string;
+  /** On a case's first written part: the case, guideline answers, answers and rules to paste into a chat assistant. */
+  markPrompt?: string | null;
   number: number;
   topic: string;
   vignette: ReactNode | null;
@@ -395,6 +397,7 @@ export function MockResults({
                     <p className="mt-2 text-sm text-muted">Not answered.</p>
                   )}
                 </section>
+                {q.markPrompt && <CopyForMarking text={q.markPrompt} />}
                 {q.feedback && (
                   <section className="mt-4 border-l-2 border-quant/60 pl-4">
                     <h3 className=" text-xs text-muted ">Marking</h3>
@@ -562,5 +565,23 @@ function RetakePanel({ attemptId, retake, questions }: { attemptId: string; reta
         </button>
       </form>
     </div>
+  );
+}
+
+/** Copies the whole case for marking in Claude, Gemini or any chat assistant. */
+function CopyForMarking({ text }: { text: string }) {
+  const [copied, setCopied] = useState(false);
+  const copy = async () => {
+    try {
+      await navigator.clipboard.writeText(text);
+      setCopied(true);
+      window.setTimeout(() => setCopied(false), 2000);
+    } catch {}
+  };
+  return (
+    <button type="button" onClick={copy} className="mt-4 inline-flex h-9 items-center gap-2 rounded-btn border border-line px-4 text-sm hover:border-quant/50">
+      {copied ? <Check className="size-4" aria-hidden /> : <Copy className="size-4" aria-hidden />}
+      {copied ? "Copied" : "Copy case for marking"}
+    </button>
   );
 }
