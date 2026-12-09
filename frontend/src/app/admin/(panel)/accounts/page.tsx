@@ -69,9 +69,9 @@ export default async function AccountsPage() {
 
       {unbilled.length > 0 && (
         <p className="mt-4 text-sm">
-          Taught, not yet billed: {unbilled.map((u) => `${money(u.amountMinor, u.currency)} (${u.lectures} lectures)`).join(" · ")}{" "}
+          Taught, already in revenue, not yet on an invoice: {unbilled.map((u) => `${money(u.amountMinor, u.currency)} (${u.lectures} lectures)`).join(" · ")}{" "}
           <Link href="/admin/lectures" className="text-quant hover:underline">
-            Bill now
+            Lectures
           </Link>
         </p>
       )}

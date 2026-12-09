@@ -9,6 +9,7 @@ const asPosted = (s: Source, kind: Posted["kind"] = "post"): Posted => ({
   source: s.kind,
   sourceId: s.id,
   kind,
+  revision: 1,
   clientId: s.clientId,
   currency: s.currency,
   memo: s.memo,
@@ -28,13 +29,8 @@ describe("JournalRules", () => {
     const first = JournalRules.plan([inv, pay], [], "2026-12-10");
     expect(first).toHaveLength(2);
     expect(JournalRules.balanced(first)).toBe(true);
-    expect(
-      JournalRules.plan(
-        [inv, pay],
-        first.map((e) => asPosted({ ...inv, kind: e.source, id: e.sourceId }, e.kind)),
-        "2026-12-11",
-      ),
-    ).toEqual([]);
+    const posted: Posted[] = first.map((e) => ({ ...e, kind: e.kind, revision: e.revision }));
+    expect(JournalRules.plan([inv, pay], posted, "2026-12-11")).toEqual([]);
   });
   it("reverses a posting once when its source is gone, dated the day it is noticed, never editing the old one", () => {
     const gone = JournalRules.plan([], [asPosted(inv)], "2026-12-10");
@@ -45,6 +41,34 @@ describe("JournalRules", () => {
       { account: "41000", debitMinor: 30000, creditMinor: 0 },
     ]);
     expect(JournalRules.plan([], [asPosted(inv), asPosted(inv, "reversal")], "2026-12-11")).toEqual([]);
+  });
+  it("books a lecture when taught, a billed cancellation to its own account", () => {
+    const lec: Source = { kind: "lecture", id: "l1", clientId: "c1", currency: "AED", date: "2026-12-05", amountMinor: 15000, memo: "Lecture" };
+    const [e, f] = JournalRules.plan([lec, { ...lec, id: "l2", revenueAccount: "41900" }], [], "2026-12-10");
+    expect(e.lines).toEqual([
+      { account: "12000", debitMinor: 15000, creditMinor: 0 },
+      { account: "41000", debitMinor: 0, creditMinor: 15000 },
+    ]);
+    expect(f.lines[1].account).toBe("41900");
+    expect(e.date).toBe("2026-12-05");
+  });
+  it("an amount that changed is reversed and posted again as the next revision, once", () => {
+    const lec: Source = { kind: "lecture", id: "l1", clientId: "c1", currency: "AED", date: "2026-12-05", amountMinor: 15000, memo: "Lecture" };
+    const first = asPosted(lec);
+    const fixed = { ...lec, amountMinor: 12500 };
+    const next = JournalRules.plan([fixed], [first], "2026-12-10");
+    expect(next.map((e) => [e.kind, e.revision, e.lines[0].debitMinor + e.lines[0].creditMinor])).toEqual([
+      ["reversal", 1, 15000],
+      ["post", 2, 12500],
+    ]);
+    const done = [first, asPosted(lec, "reversal"), { ...asPosted(fixed), revision: 2 }];
+    expect(JournalRules.plan([fixed], done, "2026-12-11")).toEqual([]);
+    // and later the lecture goes away: only revision 2 is reversed
+    expect(JournalRules.plan([], done, "2026-12-12").map((e) => [e.kind, e.revision])).toEqual([["reversal", 2]]);
+  });
+  it("an invoice whose lines were all lectures posts nothing, and an old full posting of it is reversed", () => {
+    expect(JournalRules.plan([{ ...inv, amountMinor: 0 }], [], "2026-12-10")).toEqual([]);
+    expect(JournalRules.plan([{ ...inv, amountMinor: 0 }], [asPosted(inv)], "2026-12-10").map((e) => e.kind)).toEqual(["reversal"]);
   });
   it("skips zero-value sources", () => {
     expect(JournalRules.plan([{ ...inv, amountMinor: 0 }], [], "2026-12-10")).toEqual([]);

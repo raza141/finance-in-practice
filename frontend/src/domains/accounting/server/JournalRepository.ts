@@ -4,7 +4,7 @@ import { Database, type Sql } from "@/core/db/Database";
 import type { Currency } from "@/domains/invoices/types";
 
 import { JournalRules } from "../services/JournalRules";
-import type { Account, Entry, Line, MonthRow, Posted, Receivable, Source } from "../types";
+import { ACCOUNT, type Account, type Entry, Line, MonthRow, Posted, Receivable, Source } from "../types";
 
 interface SourceRow {
   id: string;
@@ -27,7 +27,9 @@ export class JournalRepository {
   /** What belongs in the books today. The same rules the client ledger uses: issued invoices and quick receipts, sent credit notes, every payment. */
   private async sources(): Promise<Source[]> {
     const docs = (await this.sql`
-      SELECT id, client_id, currency, issue_date::text AS on_date, total_minor AS amount, number, doc_type
+      SELECT id, client_id, currency, issue_date::text AS on_date, number, doc_type,
+        -- the lecture lines of an invoice were booked the day they were taught; only the rest is booked here
+        GREATEST(total_minor - COALESCE((SELECT SUM(l.amount_minor) FROM lectures l WHERE l.document_id = invoices.id AND l.state = 'invoiced'), 0), 0) AS amount
       FROM invoices
       WHERE (status IN ('sent', 'paid') AND (doc_type = 'invoice' OR (doc_type = 'receipt' AND related_id IS NULL)))
          OR (doc_type = 'credit_note' AND status = 'sent')
@@ -36,7 +38,26 @@ export class JournalRepository {
       SELECT p.id, i.client_id, i.currency, p.paid_on::text AS on_date, p.amount_minor AS amount, i.number
       FROM invoice_payments p JOIN invoices i ON i.id = p.invoice_id
     `) as SourceRow[];
+    const settings = (await this.sql`SELECT go_live::text AS go_live FROM billing_settings LIMIT 1`) as { go_live: string }[];
+    const lectures = (await this.sql`
+      SELECT l.id, l.client_id, l.currency, (l.starts_at AT TIME ZONE 'Asia/Dubai')::date::text AS on_date, l.amount_minor AS amount,
+        COALESCE(s.name, NULLIF(l.course, ''), 'Tutoring') AS label, l.delivery
+      FROM lectures l LEFT JOIN services s ON s.id = l.service_id
+      WHERE l.billing = 'per_lecture' AND l.state IN ('unbilled', 'on_proforma', 'invoiced') AND l.amount_minor > 0 AND l.currency IS NOT NULL
+        AND (l.delivery = 'delivered' OR (l.delivery IN ('cancelled', 'no_show') AND l.bill_cancelled))
+        AND (l.source = 'manual' OR l.starts_at >= (${settings[0]?.go_live ?? "1970-01-01"}::text || ' 00:00+04')::timestamptz)
+    `) as (SourceRow & { label: string; delivery: string })[];
     return [
+      ...lectures.map((l): Source => ({
+        kind: "lecture",
+        id: l.id,
+        clientId: l.client_id,
+        currency: l.currency,
+        date: l.on_date,
+        amountMinor: Number(l.amount),
+        memo: `${l.delivery === "delivered" ? "Lecture" : "Cancelled lecture"} ${l.on_date} · ${l.label}`.slice(0, 200),
+        ...(l.delivery === "delivered" ? {} : { revenueAccount: ACCOUNT.CANCELLATION_FEES }),
+      })),
       ...docs.map((d): Source => ({
         kind: d.doc_type === "credit_note" ? "credit_note" : "invoice",
         id: d.id,
@@ -60,7 +81,7 @@ export class JournalRepository {
 
   private async posted(): Promise<Posted[]> {
     const rows = (await this.sql`
-      SELECT e.source, e.source_id, e.kind, e.client_id, e.currency, e.memo,
+      SELECT e.source, e.source_id, e.kind, e.revision, e.client_id, e.currency, e.memo,
              json_agg(json_build_object('account', l.account, 'debit', l.debit_minor, 'credit', l.credit_minor)) AS lines
       FROM journal_entries e JOIN journal_lines l ON l.entry_id = e.id
       GROUP BY e.id
@@ -68,6 +89,7 @@ export class JournalRepository {
       source: Posted["source"];
       source_id: string;
       kind: Posted["kind"];
+      revision: number;
       client_id: string | null;
       currency: Currency;
       memo: string;
@@ -77,6 +99,7 @@ export class JournalRepository {
       source: r.source,
       sourceId: r.source_id,
       kind: r.kind,
+      revision: Number(r.revision),
       clientId: r.client_id,
       currency: r.currency,
       memo: r.memo,
@@ -92,6 +115,7 @@ export class JournalRepository {
       source: e.source,
       source_id: e.sourceId,
       kind: e.kind,
+      revision: e.revision,
       client_id: e.clientId,
       currency: e.currency,
       entry_date: e.date,
@@ -100,16 +124,16 @@ export class JournalRepository {
     }));
     await this.sql.query(
       `WITH data AS (
-         SELECT * FROM jsonb_to_recordset($1::jsonb) AS x(source text, source_id uuid, kind text, client_id uuid, currency text, entry_date date, memo text, lines jsonb)
+         SELECT * FROM jsonb_to_recordset($1::jsonb) AS x(source text, source_id uuid, kind text, revision int, client_id uuid, currency text, entry_date date, memo text, lines jsonb)
        ), e AS (
-         INSERT INTO journal_entries (source, source_id, kind, client_id, currency, entry_date, memo)
-         SELECT source, source_id, kind, client_id, currency, entry_date, memo FROM data
-         ON CONFLICT (source, source_id, kind) DO NOTHING
-         RETURNING id, source, source_id, kind
+         INSERT INTO journal_entries (source, source_id, kind, revision, client_id, currency, entry_date, memo)
+         SELECT source, source_id, kind, revision, client_id, currency, entry_date, memo FROM data
+         ON CONFLICT (source, source_id, kind, revision) DO NOTHING
+         RETURNING id, source, source_id, kind, revision
        )
        INSERT INTO journal_lines (entry_id, account, debit_minor, credit_minor)
        SELECT e.id, l.account, l.debit, l.credit
-       FROM e JOIN data d ON d.source = e.source AND d.source_id = e.source_id AND d.kind = e.kind
+       FROM e JOIN data d ON d.source = e.source AND d.source_id = e.source_id AND d.kind = e.kind AND d.revision = e.revision
        CROSS JOIN LATERAL jsonb_to_recordset(d.lines) AS l(account text, debit int, credit int)`,
       [JSON.stringify(data)],
     );
@@ -120,8 +144,8 @@ export class JournalRepository {
   async months(): Promise<MonthRow[]> {
     const rows = (await this.sql`
       SELECT e.currency, to_char(e.entry_date, 'YYYY-MM') AS month,
-        COALESCE(SUM(CASE WHEN l.account = '41000' THEN l.credit_minor - l.debit_minor END), 0) AS revenue,
-        COALESCE(SUM(CASE WHEN l.account = '12000' AND e.source = 'invoice' THEN l.debit_minor - l.credit_minor END), 0) AS invoiced,
+        COALESCE(SUM(CASE WHEN l.account LIKE '4%' THEN l.credit_minor - l.debit_minor END), 0) AS revenue,
+        COALESCE(SUM(CASE WHEN l.account = '12000' AND e.source IN ('invoice', 'lecture') THEN l.debit_minor - l.credit_minor END), 0) AS invoiced,
         COALESCE(SUM(CASE WHEN l.account = '11001' THEN l.debit_minor - l.credit_minor END), 0) AS collected,
         COALESCE(SUM(CASE WHEN l.account = '12000' THEN l.debit_minor - l.credit_minor END), 0) AS owed_change
       FROM journal_entries e JOIN journal_lines l ON l.entry_id = e.id

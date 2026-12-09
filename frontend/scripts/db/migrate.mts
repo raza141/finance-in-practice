@@ -1980,6 +1980,22 @@ const MIGRATIONS: Migration[] = [
     id: "090_lecture_party_size",
     statements: [`ALTER TABLE lectures ADD COLUMN party_size smallint NOT NULL DEFAULT 1 CHECK (party_size BETWEEN 1 AND 50)`],
   },
+  {
+    // Revenue when the lecture is taught: a lecture is a journal source. A source whose amount changed is reversed and posted again, so an entry has a revision.
+    // Cancellation fees get their own revenue account, and the owner's own costs (petrol, meals) their own expense accounts.
+    id: "091_journal_lectures",
+    statements: [
+      `ALTER TABLE journal_entries ADD COLUMN revision smallint NOT NULL DEFAULT 1 CHECK (revision >= 1)`,
+      `ALTER TABLE journal_entries DROP CONSTRAINT journal_entries_source_source_id_kind_key`,
+      `ALTER TABLE journal_entries ADD CONSTRAINT journal_entries_source_revision_key UNIQUE (source, source_id, kind, revision)`,
+      `ALTER TABLE journal_entries DROP CONSTRAINT journal_entries_source_check`,
+      `ALTER TABLE journal_entries ADD CONSTRAINT journal_entries_source_check CHECK (source IN ('invoice', 'credit_note', 'payment', 'lecture'))`,
+      `INSERT INTO journal_accounts (code, name, kind, dr_normal, is_summary, parent) VALUES
+        ('41900', 'Cancellation fees and expired hours', 'revenue', false, false, '40000'),
+        ('56000', 'Travel and fuel', 'expense', true, false, '50000'),
+        ('57000', 'Meals and entertainment', 'expense', true, false, '50000')`,
+    ],
+  },
 ];
 
 // Explicit fields, not constructor parameter properties: Node runs this file
