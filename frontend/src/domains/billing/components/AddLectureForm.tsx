@@ -4,6 +4,7 @@ import { useEffect, useId, useRef, useState } from "react";
 
 import { CatalogueContract } from "@/domains/catalogue/services/CatalogueContract";
 import type { ServicePrice } from "@/domains/catalogue/types";
+import { RAISED_GOLD } from "@/core/components/ui/buttonStyles";
 import { PRIMARY_ACTION } from "@/domains/admin/components/PageHeader";
 import { FIELD } from "@/domains/admin/components/FormField";
 import { PendingButton } from "@/domains/admin/components/PendingButton";
@@ -103,7 +104,7 @@ export function AddLectureForm({
                     setKind(value);
                     setTyped(null);
                   }}
-                  className={`min-h-9 rounded px-4 text-sm transition-colors ${kind === value ? "bg-surface-raised text-ink" : "text-muted hover:text-ink"}`}
+                  className={`min-h-11 rounded px-5 text-sm transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-gold ${kind === value ? "bg-surface-raised text-ink" : "text-muted hover:text-ink"}`}
                 >
                   {text}
                 </button>
@@ -162,6 +163,7 @@ export function AddLectureForm({
                   <button
                     type="button"
                     onClick={() => setOthers((list) => list.filter((_, j) => j !== i))}
+                    aria-label={`Remove student ${i + 2}`}
                     className="min-h-11 px-2 text-sm text-muted hover:text-ink"
                   >
                     Remove
@@ -228,17 +230,16 @@ export function AddLectureForm({
             Note
             <input name="note" maxLength={200} className={FIELD} />
           </label>
-          <label className="flex items-center gap-2 text-sm text-muted sm:col-span-2">
-            <input type="checkbox" name="anyway" /> Save anyway if it overlaps another lecture
-          </label>
-          <div className="flex items-center justify-between gap-3 sm:col-span-2">
+          {message && (
+            <label className="flex min-h-11 items-center gap-2 text-sm text-muted sm:col-span-2">
+              <input type="checkbox" name="anyway" /> Save anyway if it overlaps another lecture
+            </label>
+          )}
+          <div className="sticky bottom-0 -mx-5 -mb-5 flex items-center justify-between gap-3 border-t border-line bg-canvas px-5 py-3 sm:col-span-2 sm:-mx-6 sm:-mb-6 sm:px-6">
             <button type="button" onClick={() => dialog.current?.close()} className="min-h-11 px-2 text-sm text-muted hover:text-ink">
               Cancel
             </button>
-            <PendingButton
-              pendingLabel="Saving…"
-              className="inline-flex h-9 items-center rounded-md bg-quant/15 px-3.5 text-sm font-medium text-quant transition-colors hover:bg-quant/25"
-            >
+            <PendingButton pendingLabel="Saving…" className={`${RAISED_GOLD} h-11 rounded-md px-5 text-sm font-medium`}>
               Add lecture
             </PendingButton>
           </div>
