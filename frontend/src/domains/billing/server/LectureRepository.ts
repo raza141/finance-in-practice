@@ -16,6 +16,7 @@ interface Row {
   course: string;
   service_id: string | null;
   group_size: number | null;
+  party_size: number;
   service_code: string | null;
   service_name: string | null;
   starts_at: Date;
@@ -40,7 +41,7 @@ interface Row {
 }
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-const COLUMNS = `l.id, l.client_id, c.name AS client_name, l.source, l.booking_uid, l.session_log_id, l.kind, l.course, l.service_id, l.group_size, s.code AS service_code, s.name AS service_name, l.starts_at, l.delivery,
+const COLUMNS = `l.id, l.client_id, c.name AS client_name, l.source, l.booking_uid, l.session_log_id, l.kind, l.course, l.service_id, l.group_size, l.party_size, s.code AS service_code, s.name AS service_name, l.starts_at, l.delivery,
   l.calendar_minutes, l.minutes_override, coalesce(l.minutes_override, l.calendar_minutes, 0) AS minutes, l.billing, l.bill_cancelled, l.rate_minor,
   l.rate_unit, l.currency, l.rate_frozen, l.amount_minor, l.amount_custom, l.state, l.document_id, l.billed_minutes, l.billed_delivery, l.needs_review, l.note`;
 
@@ -213,9 +214,10 @@ export class LectureRepository {
       d.note,
       d.serviceId,
       d.groupSize,
+      d.partySize,
     ];
-    const columns = `client_id, source, session_log_id, kind, course, starts_at, delivery, minutes_override, billing, rate_minor, rate_unit, currency, rate_frozen, amount_minor, state, note, service_id, group_size`;
-    const values = `$1, 'manual', %LOG%, $2, $3, $4, 'delivered', $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15`;
+    const columns = `client_id, source, session_log_id, kind, course, starts_at, delivery, minutes_override, billing, rate_minor, rate_unit, currency, rate_frozen, amount_minor, state, note, service_id, group_size, party_size`;
+    const values = `$1, 'manual', %LOG%, $2, $3, $4, 'delivered', $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16`;
     const [row] = (await (d.kind === "one_on_one"
       ? this.sql.query(
           `WITH log AS (INSERT INTO session_log (client_id, on_date, minutes, note) VALUES ($1, ($4::timestamptz AT TIME ZONE 'Asia/Dubai')::date, ${minutes}, $13) RETURNING id)
@@ -240,7 +242,7 @@ export class LectureRepository {
           rate_minor = ${rateFrozen ? existing.rateMinor : d.rateMinor}, rate_unit = ${rateFrozen ? existing.rateUnit : d.rateUnit},
           currency = ${rateFrozen ? existing.currency : d.currency},
           rate_frozen = ${rateFrozen || (d.delivery === "delivered" && d.rateMinor !== null)},
-          amount_minor = ${existing.amountCustom ? existing.amountMinor : LectureRepository.amountOf({ ...d, minutesOverride: existing.source === "calendar" ? d.minutesOverride : existing.minutesOverride, rateMinor: rateFrozen ? existing.rateMinor : d.rateMinor, rateUnit: rateFrozen ? existing.rateUnit : d.rateUnit })},
+          amount_minor = ${existing.amountCustom ? existing.amountMinor : LectureRepository.amountOf({ ...d, partySize: existing.partySize, minutesOverride: existing.source === "calendar" ? d.minutesOverride : existing.minutesOverride, rateMinor: rateFrozen ? existing.rateMinor : d.rateMinor, rateUnit: rateFrozen ? existing.rateUnit : d.rateUnit })},
           updated_at = now()
         WHERE id = ${existing.id}
           AND (starts_at, delivery, calendar_minutes, minutes_override, billing, rate_minor) IS DISTINCT FROM
@@ -283,7 +285,7 @@ export class LectureRepository {
   async setRate(id: string, rateMinor: number, unit: "hour" | "session", currency: Currency): Promise<boolean> {
     const rows = (await this.sql`
       UPDATE lectures SET rate_minor = ${rateMinor}, rate_unit = ${unit}, currency = ${currency}, rate_frozen = true, amount_custom = false,
-        amount_minor = CASE WHEN ${unit} = 'hour' THEN round(${rateMinor}::numeric * coalesce(minutes_override, calendar_minutes, 0) / 60)::int ELSE ${rateMinor}::int END,
+        amount_minor = CASE WHEN ${unit} = 'hour' THEN round(${rateMinor}::numeric * coalesce(minutes_override, calendar_minutes, 0) * party_size / 60)::int ELSE ${rateMinor}::int END,
         updated_at = now()
       WHERE id = ${id} AND state = 'unbilled' RETURNING id
     `) as unknown[];
@@ -321,10 +323,10 @@ export class LectureRepository {
     await this.sql`INSERT INTO lecture_events (lecture_id, actor, kind, detail) VALUES (${lectureId}, ${actor}, ${kind}, ${JSON.stringify(detail)}::jsonb)`;
   }
 
-  private static amountOf(d: Pick<LectureDraft, "rateMinor" | "rateUnit" | "calendarMinutes" | "minutesOverride">): number | null {
+  private static amountOf(d: Pick<LectureDraft, "rateMinor" | "rateUnit" | "calendarMinutes" | "minutesOverride" | "partySize">): number | null {
     if (d.rateMinor === null || !d.rateUnit) return null;
     const minutes = d.minutesOverride ?? d.calendarMinutes ?? 0;
-    return d.rateUnit === "hour" ? Math.round((d.rateMinor * minutes) / 60) : d.rateMinor;
+    return d.rateUnit === "hour" ? Math.round((d.rateMinor * minutes * d.partySize) / 60) : d.rateMinor;
   }
 
   private static toLecture(r: Row): Lecture {
@@ -339,6 +341,7 @@ export class LectureRepository {
       course: r.course,
       serviceId: r.service_id,
       groupSize: r.group_size,
+      partySize: r.party_size,
       serviceCode: r.service_code,
       serviceName: r.service_name,
       startsAt: new Date(r.starts_at),

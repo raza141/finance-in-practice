@@ -102,12 +102,13 @@ describe("LectureContract", () => {
     expect(LectureContract.parse({ ...ok, date: "2026-12-10" }, "2026-12-09", now).ok).toBe(false);
     expect(LectureContract.parse({ ...ok, date: "2026-12-01" }, "2026-12-09", now).ok).toBe(true);
     expect(LectureContract.parse({ ...ok, hours: "0.1" }, "2026-12-09", now).ok).toBe(false);
-    const pair = "11111111-1111-4111-8111-111111111111,22222222-2222-4222-8222-222222222222";
-    expect(LectureContract.parse({ ...ok, kind: "group", clientIds: pair }, "2026-12-09", now).ok).toBe(false); // no rate
-    expect(LectureContract.parse({ ...ok, kind: "group", rate: "100" }, "2026-12-09", now).ok).toBe(false); // no students
-    expect(LectureContract.parse({ ...ok, kind: "group", rate: "100", clientIds: "11111111-1111-4111-8111-111111111111" }, "2026-12-09", now).ok).toBe(false); // one is not a group
-    const group = LectureContract.parse({ ...ok, kind: "group", rate: "100", clientIds: pair }, "2026-12-09", now);
-    expect(group.ok && group.value.clientIds).toEqual(["11111111-1111-4111-8111-111111111111", "22222222-2222-4222-8222-222222222222"]);
+    const other = "22222222-2222-4222-8222-222222222222";
+    expect(LectureContract.parse({ ...ok, kind: "group", others: other }, "2026-12-09", now).ok).toBe(false); // no rate
+    expect(LectureContract.parse({ ...ok, kind: "group", rate: "100" }, "2026-12-09", now).ok).toBe(false); // alone is not a group
+    const withOther = LectureContract.parse({ ...ok, kind: "group", rate: "100", others: other }, "2026-12-09", now);
+    expect(withOther.ok && withOther.value.others).toEqual([other]);
+    const withGuests = LectureContract.parse({ ...ok, kind: "group", rate: "100", guests: "1" }, "2026-12-09", now);
+    expect(withGuests.ok && withGuests.value.guests).toBe(1); // a sister who is not in the list
     expect(LectureContract.parse({ ...ok, clientId: "", newName: "" }, "2026-12-09", now).ok).toBe(false);
   });
 });
@@ -220,6 +221,7 @@ describe("ProformaBuilder", () => {
   const lec = (over: Record<string, unknown> = {}) =>
     ({
       id: "x",
+      partySize: 1,
       state: "unbilled",
       billing: "per_lecture",
       rateMinor: 15000,
@@ -250,11 +252,13 @@ describe("ProformaBuilder", () => {
   it("keeps a group line apart and bills a chosen cancellation as its own fee line", () => {
     const r = ProformaBuilder.items([
       lec(),
-      lec({ kind: "group", groupSize: 2, rateMinor: 9000, amountMinor: 9000 }),
+      lec({ kind: "group", groupSize: 2, partySize: 2, rateMinor: 9000, amountMinor: 18000 }),
       lec({ delivery: "cancelled", billCancelled: true, amountMinor: 5000 }),
     ]);
     if (typeof r === "string") throw new Error(r);
     expect(r.items.map((i) => i.description)).toEqual(["CFA L1", "CFA L1 (group, 2 students)", "Cancelled lecture"]);
+    // a student who pays for two at 90 an hour for one hour: 2 student-hours x 90 = 180
+    expect(r.items[1]).toMatchObject({ quantity: 2, unitMinor: 9000, amountMinor: 18000 });
     expect(r.items[2].unit).toBe("fee");
   });
   it("refuses a lecture that is billed, has no rate, is a free cancellation, or mixes currencies", () => {

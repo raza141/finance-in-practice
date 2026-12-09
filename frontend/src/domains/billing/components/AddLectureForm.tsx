@@ -50,9 +50,13 @@ export function AddLectureForm({
   // The catalogue's hourly price fills the rate for a one-on-one; typing in the box overrides it. A group has no catalogue price: it asks for its own.
   const [typed, setTyped] = useState<string | null>(null);
   const rate = typed ?? (group ? groupRate : price ? InvoiceMath.majorInput(price.rateMinor) : "");
-  const [students, setStudents] = useState<string[]>([]);
+  const [booked, setBooked] = useState("");
+  const [others, setOthers] = useState<string[]>([]);
+  const [guests, setGuests] = useState("0");
+  const picked = others.filter(Boolean);
+  const heads = 1 + picked.length + (Number.isInteger(Number(guests)) ? Math.max(0, Number(guests)) : 0);
   const hours = Number(hoursText.replace(",", "."));
-  const total = Number(rate.replace(",", ".")) * students.length * (Number.isFinite(hours) ? hours : 0);
+  const total = Number(rate.replace(",", ".")) * heads * (Number.isFinite(hours) ? hours : 0);
   const dialog = useRef<HTMLDialogElement>(null);
   const heading = useId();
   // A refused save sends the page back with the form wanted open: show it again, with the message on the page behind.
@@ -107,54 +111,77 @@ export function AddLectureForm({
             </div>
           </fieldset>
 
-          {group ? (
-            <fieldset className="sm:col-span-2">
-              <legend className={LABEL}>Students ({students.length} picked)</legend>
-              <input type="hidden" name="clientIds" value={students.join(",")} />
-              <div className="mt-1 grid max-h-44 gap-1 overflow-y-auto rounded-md border border-line p-2 sm:grid-cols-2">
-                {clients.map((c) => (
-                  <label key={c.id} className="flex min-h-9 items-center gap-2 text-sm">
-                    <input
-                      type="checkbox"
-                      checked={students.includes(c.id)}
-                      onChange={(e) => setStudents((list) => (e.target.checked ? [...list, c.id] : list.filter((id) => id !== c.id)))}
-                    />
-                    {c.name}
-                  </label>
-                ))}
+          <label className={`${LABEL} sm:col-span-2`}>
+            {group ? "Student who booked" : "Student"}
+            <select name="clientId" value={booked} onChange={(e) => setBooked(e.target.value)} className={FIELD}>
+              <option value="">Not on the list: add below</option>
+              {clients.map((c) => (
+                <option key={c.id} value={c.id}>
+                  {c.name}
+                </option>
+              ))}
+            </select>
+          </label>
+          {!booked && (
+            <details className="sm:col-span-2">
+              <summary className="cursor-pointer text-sm text-muted">New student</summary>
+              <div className="mt-3 grid gap-4 sm:grid-cols-3">
+                <label className={LABEL}>
+                  Name
+                  <input name="newName" maxLength={120} className={FIELD} />
+                </label>
+                <label className={LABEL}>
+                  Email
+                  <input name="newEmail" type="email" maxLength={160} className={FIELD} />
+                </label>
+                <label className={LABEL}>
+                  Phone
+                  <input name="newPhone" type="tel" maxLength={40} className={FIELD} />
+                </label>
               </div>
-            </fieldset>
-          ) : (
-            <>
-              <label className={`${LABEL} sm:col-span-2`}>
-                Student
-                <select name="clientId" defaultValue="" className={FIELD}>
-                  <option value="">Not on the list: add below</option>
-                  {clients.map((c) => (
-                    <option key={c.id} value={c.id}>
-                      {c.name}
-                    </option>
-                  ))}
-                </select>
-              </label>
-              <details className="sm:col-span-2">
-                <summary className="cursor-pointer text-sm text-muted">New student</summary>
-                <div className="mt-3 grid gap-4 sm:grid-cols-3">
-                  <label className={LABEL}>
-                    Name
-                    <input name="newName" maxLength={120} className={FIELD} />
+            </details>
+          )}
+          {group && (
+            <div className="grid gap-3 sm:col-span-2">
+              <input type="hidden" name="others" value={picked.join(",")} />
+              {others.map((id, i) => (
+                <div key={i} className="flex items-end gap-2">
+                  <label className={`${LABEL} flex-1`}>
+                    Another student from my list
+                    <select value={id} onChange={(e) => setOthers((list) => list.map((v, j) => (j === i ? e.target.value : v)))} className={FIELD}>
+                      <option value="">Pick a student</option>
+                      {clients
+                        .filter((c) => c.id !== booked && (c.id === id || !others.includes(c.id)))
+                        .map((c) => (
+                          <option key={c.id} value={c.id}>
+                            {c.name}
+                          </option>
+                        ))}
+                    </select>
                   </label>
-                  <label className={LABEL}>
-                    Email
-                    <input name="newEmail" type="email" maxLength={160} className={FIELD} />
-                  </label>
-                  <label className={LABEL}>
-                    Phone
-                    <input name="newPhone" type="tel" maxLength={40} className={FIELD} />
-                  </label>
+                  <button
+                    type="button"
+                    onClick={() => setOthers((list) => list.filter((_, j) => j !== i))}
+                    className="min-h-11 px-2 text-sm text-muted hover:text-ink"
+                  >
+                    Remove
+                  </button>
                 </div>
-              </details>
-            </>
+              ))}
+              <div className="flex flex-wrap items-end gap-4">
+                <button
+                  type="button"
+                  onClick={() => setOthers((list) => [...list, ""])}
+                  className="min-h-11 rounded-md border border-line px-3.5 text-sm text-muted hover:border-quant/50 hover:text-ink"
+                >
+                  Add a student from my list
+                </button>
+                <label className={LABEL}>
+                  Other students, not in my list
+                  <input name="guests" inputMode="numeric" value={guests} onChange={(e) => setGuests(e.target.value)} className={`${FIELD} w-28`} />
+                </label>
+              </div>
+            </div>
           )}
 
           <label className={`${LABEL} sm:col-span-2`}>
@@ -192,9 +219,9 @@ export function AddLectureForm({
             {group ? "Rate per student per hour" : "Rate per hour"}
             <input name="rate" inputMode="decimal" required={group} value={rate} onChange={(e) => setTyped(e.target.value)} className={FIELD} />
           </label>
-          {group && students.length > 0 && total > 0 && (
+          {group && heads > 1 && total > 0 && (
             <p className="text-sm text-ink sm:col-span-2">
-              {students.length} students × {rate} × {hoursText} h = {InvoiceMath.money(Math.round(total * 100), "AED")}
+              {heads} students × {rate} × {hoursText} h = {InvoiceMath.money(Math.round(total * 100), "AED")}
             </p>
           )}
           <label className={`${LABEL} sm:col-span-2`}>

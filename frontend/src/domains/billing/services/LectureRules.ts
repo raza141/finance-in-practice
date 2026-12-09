@@ -54,8 +54,8 @@ export class LectureRules {
   }
 
   /** Money for a lecture: an hourly rate over its length, or a flat price per session. */
-  static amount(rate: Rate, minutes: number): number {
-    return rate.unit === "hour" ? Math.round((rate.minor * minutes) / 60) : rate.minor;
+  static amount(rate: Rate, minutes: number, party = 1): number {
+    return rate.unit === "hour" ? Math.round((rate.minor * minutes * party) / 60) : rate.minor;
   }
 
   /** Cancelled and no-show lectures are free unless the owner chose to bill them; a lecture of 0 minutes didn't happen. */

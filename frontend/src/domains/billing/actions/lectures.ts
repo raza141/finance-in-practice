@@ -61,24 +61,22 @@ export async function addLecture(formData: FormData): Promise<void> {
   if (!parsed.ok) back("add-refused", parsed.error, "#add");
   const input = parsed.value;
 
-  // Who the lecture is for: the students picked for a group, else the one student (made now if new).
-  const students: Client[] = [];
-  if (input.kind === "group") {
-    for (const id of input.clientIds) {
-      const found = await clients.byId(id);
-      if (!found) back("add-refused", "A student of the group can't be found.", "#add");
-      students.push(found);
-    }
-  } else {
-    let client = input.clientId ? await clients.byId(input.clientId) : null;
-    if (!client && !input.clientId) {
-      client =
-        (input.newEmail ? await clients.byEmail(input.newEmail) : null) ??
-        (await clients.byId(await clients.create({ name: input.newName, email: input.newEmail, phone: input.newPhone, address: "" })));
-    }
-    if (!client) back("add-refused", "That student can't be found.", "#add");
-    students.push(client);
+  // Who the lecture is for: the student who booked (made now if new), and for a group the others picked from the list.
+  let booked = input.clientId ? await clients.byId(input.clientId) : null;
+  if (!booked && !input.clientId) {
+    booked =
+      (input.newEmail ? await clients.byEmail(input.newEmail) : null) ??
+      (await clients.byId(await clients.create({ name: input.newName, email: input.newEmail, phone: input.newPhone, address: "" })));
   }
+  if (!booked) back("add-refused", "That student can't be found.", "#add");
+  const students: Client[] = [booked];
+  for (const id of input.others) {
+    const found = await clients.byId(id);
+    if (!found) back("add-refused", "A student of the group can't be found.", "#add");
+    students.push(found);
+  }
+  // Everyone in the room: those picked plus the booking student's guests. The booking student pays for themselves and their guests.
+  const groupSize = students.length + input.guests;
 
   // Nothing is written until every student's day is clear (or the owner said save anyway).
   if (formData.get("anyway") !== "on") {
@@ -98,7 +96,8 @@ export async function addLecture(formData: FormData): Promise<void> {
   const service = input.serviceId ? await ServiceRepository.fromEnv()?.byId(input.serviceId) : null;
   if (input.serviceId && !service) back("add-refused", "That service can't be found.", "#add");
   const day = LectureRules.dayOf(input.startsAt);
-  for (const client of students) {
+  for (const [index, client] of students.entries()) {
+    const party = index === 0 ? 1 + input.guests : 1;
     const price = service ? CatalogueContract.priceOn(service.prices, "hour", client.planCurrency, day) : null;
     const priced = LectureRules.pricing(
       client,
@@ -115,7 +114,8 @@ export async function addLecture(formData: FormData): Promise<void> {
       bookingUid: null,
       sessionLogId: null,
       kind: input.kind,
-      groupSize: input.kind === "group" ? students.length : null,
+      groupSize: input.kind === "group" ? groupSize : null,
+      partySize: input.kind === "group" ? party : 1,
       course: service?.name ?? "",
       serviceId: service?.id ?? null,
       startsAt: input.startsAt,

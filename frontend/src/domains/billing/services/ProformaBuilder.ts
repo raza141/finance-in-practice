@@ -41,7 +41,7 @@ export class ProformaBuilder {
         });
         continue;
       }
-      const key = `${l.serviceId ?? l.course}|${l.kind}|${l.groupSize}|${l.rateUnit}|${l.rateMinor}`;
+      const key = `${l.serviceId ?? l.course}|${l.kind}|${l.groupSize}|${l.partySize}|${l.rateUnit}|${l.rateMinor}`;
       groups.set(key, [...(groups.get(key) ?? []), l]);
     }
     const lines: InvoiceItem[] = [];
@@ -49,7 +49,8 @@ export class ProformaBuilder {
       const first = list[0];
       const hourly = first.rateUnit === "hour";
       const dates = list.map((l) => DAY.format(l.startsAt));
-      const quantity = hourly ? Math.round((list.reduce((sum, l) => sum + l.minutes, 0) / 60) * 100) / 100 : list.length;
+      // Hours billed: a student who pays for a party of 2 for 1 hour is 2 student-hours at the per-student rate.
+      const quantity = hourly ? Math.round((list.reduce((sum, l) => sum + l.minutes * l.partySize, 0) / 60) * 100) / 100 : list.length;
       lines.push({
         description: ProformaBuilder.describe(first),
         ...(first.serviceId && first.serviceCode ? { serviceId: first.serviceId, code: first.serviceCode, pricingSource: "manual" as const } : {}),
@@ -75,7 +76,8 @@ export class ProformaBuilder {
   /** A group line says how many students shared the lecture and the price each pays. */
   private static groupNote(l: Lecture): string {
     if (l.kind !== "group" || !l.groupSize || l.rateMinor === null || !l.currency) return "";
-    return `Group of ${l.groupSize} students, ${InvoiceMath.money(l.rateMinor, l.currency)} per student per hour`;
+    const each = `${InvoiceMath.money(l.rateMinor, l.currency)} per student per hour`;
+    return l.partySize > 1 ? `${l.partySize} of ${l.groupSize} students on this invoice, ${each}` : `Group of ${l.groupSize} students, ${each}`;
   }
 
   static total(items: readonly InvoiceItem[]): number {

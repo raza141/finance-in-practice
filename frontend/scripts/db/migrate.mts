@@ -1975,6 +1975,11 @@ const MIGRATIONS: Migration[] = [
         ADD COLUMN group_rate_minor integer NOT NULL DEFAULT 10000 CHECK (group_rate_minor > 0)`,
     ],
   },
+  {
+    // A group lecture billed to one student who brought others: how many people that student pays for (the rate is per student).
+    id: "090_lecture_party_size",
+    statements: [`ALTER TABLE lectures ADD COLUMN party_size smallint NOT NULL DEFAULT 1 CHECK (party_size BETWEEN 1 AND 50)`],
+  },
 ];
 
 // Explicit fields, not constructor parameter properties: Node runs this file

@@ -17,6 +17,8 @@ export interface Lecture {
   course: string;
   serviceId: string | null;
   groupSize: number | null;
+  /** People this student pays for (themselves and any guests they brought); the rate is per person. */
+  partySize: number;
   serviceCode: string | null;
   serviceName: string | null;
   startsAt: Date;
@@ -51,6 +53,8 @@ export interface LectureDraft {
   course: string;
   serviceId: string | null;
   groupSize: number | null;
+  /** People this student pays for (themselves and any guests they brought); the rate is per person. */
+  partySize: number;
   startsAt: Date;
   delivery: Delivery;
   calendarMinutes: number | null;
