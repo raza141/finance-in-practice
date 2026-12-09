@@ -182,7 +182,7 @@ export function StudyTimer({ storageKey, loggedToday, defaultTarget, today, star
           Finish
         </button>
       )}
-      {state && !pop.target && (
+      {!pop.target && (
         <button type="button" onClick={() => void pop.open()} className={`${BUTTON} h-11 px-4 text-sm`}>
           <PictureInPicture2 aria-hidden className="size-4" />
           Float
@@ -341,8 +341,9 @@ export function StudyTimer({ storageKey, loggedToday, defaultTarget, today, star
                   Finish
                 </button>
               ) : (
-                <button type="button" onClick={pop.close} className={`${BUTTON} h-10 px-4 text-sm`}>
-                  Close
+                <button type="button" onClick={() => save(C.start(Date.now(), target, pick))} className={`${JOIN_BUTTON} h-10 px-4 text-sm`}>
+                  <Play aria-hidden className="size-4" />
+                  Start studying
                 </button>
               )}
             </div>
