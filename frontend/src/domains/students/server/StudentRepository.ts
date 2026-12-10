@@ -38,6 +38,25 @@ export class StudentRepository {
     return row ?? null;
   }
 
+  /** The enrolled row with this email that has a password (a duplicate row without one must not hide it). */
+  async passwordByEmail(email: string): Promise<{ id: string; hash: string } | null> {
+    const [row] = (await this.sql`
+      SELECT id, password_hash AS hash FROM clients
+      WHERE lower(email) = ${email.trim().toLowerCase()} AND cardinality(courses) > 0 AND password_hash IS NOT NULL
+      ORDER BY updated_at DESC
+      LIMIT 1
+    `) as { id: string; hash: string }[];
+    return row ?? null;
+  }
+
+  /** Saves the password and signs out every other device (`keepTokenHash` = this one). */
+  async setPassword(clientId: string, hash: string, keepTokenHash: string): Promise<void> {
+    await this.sql.transaction([
+      this.sql`UPDATE clients SET password_hash = ${hash} WHERE id = ${clientId}`,
+      this.sql`DELETE FROM student_sessions WHERE client_id = ${clientId} AND token_hash <> ${keepTokenHash}`,
+    ]);
+  }
+
   /** What a student may book: their own courses first, then every published course (title order). */
   async bookableCourses(student: Student): Promise<string[]> {
     const rows = (await this.sql`SELECT title FROM courses WHERE is_active ORDER BY title`) as { title: string }[];

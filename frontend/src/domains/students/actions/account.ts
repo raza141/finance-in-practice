@@ -4,6 +4,7 @@ import { refresh } from "next/cache";
 import { redirect } from "next/navigation";
 
 import { AdminAuth } from "@/domains/admin/server/AdminAuth";
+import { PasswordHasher } from "@/domains/admin/server/PasswordHasher";
 import { ZonedCalendar } from "@/domains/booking/services/ZonedCalendar";
 import { AgreementRepository } from "@/domains/invoices/server/AgreementRepository";
 import { InvoiceContract } from "@/domains/invoices/services/InvoiceContract";
@@ -57,6 +58,16 @@ export async function requestHours(_: AccountActionState, formData: FormData): P
   );
   refresh();
   return { ok: true };
+}
+
+export async function setPassword(_: AccountActionState, formData: FormData): Promise<AccountActionState> {
+  const student = await StudentAuth.current();
+  if (!student) return { error: "Please sign in again." };
+  const password = String(formData.get("password") ?? "");
+  const weakness = PasswordHasher.weakness(password);
+  if (weakness) return { error: weakness };
+  if (password !== formData.get("confirm")) return { error: "The passwords don't match." };
+  return (await StudentAuth.setPassword(student.id, password)) ? { ok: true } : { error: "Not available right now. Please try again later." };
 }
 
 /** The student accepts their agreement, with the terms and conditions (no signature needed). */

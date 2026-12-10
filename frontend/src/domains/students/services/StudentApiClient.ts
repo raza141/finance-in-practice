@@ -19,6 +19,10 @@ export class StudentApiClient extends BaseApiClient {
     return this.post<{ ok: true }>("/api/student/join", body);
   }
 
+  passwordSignIn(body: Record<string, string>) {
+    return this.post<{ ok: true }>("/api/student/password-signin", body);
+  }
+
   /** Registration or sign-in without Google: the server emails a link (same answer either way). */
   emailLink(body: Record<string, string>) {
     return this.post<{ ok: true }>("/api/student/email-link", body);

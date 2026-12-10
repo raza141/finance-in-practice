@@ -58,7 +58,7 @@ export default function PrivacyPage() {
           <li>
             <strong>Using the student portal:</strong> your name, email, phone number, course and exam day, your study goal and study log (time, type of study,
             module, questions attempted and correct, how confident you felt, and your notes), your mock and practice answers, scores and timings, notes and
-            flagged questions, the sessions you request, your hours and payments, and the agreements and terms you accept. We use these to run your course and
+            flagged questions, the sessions you request, your hours and payments, and the agreements and terms you accept, and a password if you set one (kept only in scrambled form). We use these to run your course and
             track your progress. Each morning your instructor gets an email listing students who have fallen behind their study plan, so we can step in early.
           </li>
           <li>

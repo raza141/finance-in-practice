@@ -23,6 +23,8 @@ export class PortalRetention {
     if (gone.length === 0) return 0;
     const ids = gone.map((g) => g.id);
     const results = await this.sql.transaction([
+      // Not counted: RETURNING nothing.
+      this.sql`UPDATE clients SET password_hash = NULL WHERE id = ANY(${ids}::uuid[])`,
       this.sql`DELETE FROM mock_attempts WHERE client_id = ANY(${ids}::uuid[]) RETURNING 1`,
       this.sql`DELETE FROM mock_exams WHERE owner_client = ANY(${ids}::uuid[]) RETURNING 1`,
       this.sql`DELETE FROM study_log WHERE client_id = ANY(${ids}::uuid[]) RETURNING 1`,

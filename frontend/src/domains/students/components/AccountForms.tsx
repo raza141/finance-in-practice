@@ -2,7 +2,7 @@
 
 import { useActionState } from "react";
 
-import { acceptAgreement, requestHours, type AccountActionState } from "../actions/account";
+import { acceptAgreement, requestHours, setPassword, type AccountActionState } from "../actions/account";
 import { BOOK_BUTTON, BUTTON } from "./buttons";
 
 const FIELD =
@@ -60,6 +60,30 @@ export function AcceptAgreementForm({ agreementId, readOnly }: { agreementId: st
         {pending ? "Accepting…" : "Accept agreement"}
       </button>
       <Message state={state} ok="" />
+    </form>
+  );
+}
+
+/** Set or change the portal password (then email + password signs in). */
+export function PasswordForm() {
+  const [state, action, pending] = useActionState(setPassword, {});
+  return (
+    <form action={action} className="grid gap-4">
+      <fieldset disabled={pending} className="grid gap-4">
+        {[
+          ["password", "New password"],
+          ["confirm", "Repeat password"],
+        ].map(([name, label]) => (
+          <label key={name} className="grid gap-1.5 text-xs text-muted">
+            {label}
+            <input name={name} type="password" required minLength={10} maxLength={200} autoComplete="new-password" className={FIELD} />
+          </label>
+        ))}
+        <button type="submit" className={`${BOOK_BUTTON} justify-self-start disabled:opacity-50`}>
+          {pending ? "Saving…" : "Save password"}
+        </button>
+      </fieldset>
+      <Message state={state} ok="Saved" />
     </form>
   );
 }

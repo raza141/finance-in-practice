@@ -293,29 +293,49 @@ export function JoinForm({
   );
 }
 
-/** Sign-in for students without a Google account: we email a link if the address is a student's. */
+/** Sign-in without Google: email and password, or a link to the email (also the way in with no password, or a forgotten one). */
 export function EmailSignIn() {
+  const router = useRouter();
   const [state, setState] = useState<FormState>({ kind: "editing" });
+  const emailInput = useRef<HTMLInputElement>(null);
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const fields = fieldsOf(event.currentTarget);
     setState({ kind: "sending" });
     try {
-      await client.emailLink({ ...fields, intent: "signin" });
-      setState({ kind: "sent", to: fields.email });
+      await client.passwordSignIn(fields);
+      router.replace("/student");
+      router.refresh();
+    } catch (error) {
+      setState({ kind: "editing", error: messageOf(error) });
+    }
+  }
+
+  async function emailLink() {
+    const input = emailInput.current;
+    if (!input?.reportValidity()) return;
+    setState({ kind: "sending" });
+    try {
+      await client.emailLink({ email: input.value, website: input.form?.website.value ?? "", intent: "signin" });
+      setState({ kind: "sent", to: input.value });
     } catch (error) {
       setState({ kind: "editing", error: messageOf(error) });
     }
   }
 
   if (state.kind === "sent") return <CheckInbox to={state.to} lead="If you're registered, a sign-in link is on its way to" />;
+  const sending = state.kind === "sending";
 
   return (
     <form onSubmit={submit} className="grid gap-4">
       <label className="grid gap-1.5">
         <span className={LABEL}>Email</span>
-        <input name="email" type="email" required autoComplete="email" maxLength={LIMITS.email} disabled={state.kind === "sending"} className={FIELD} />
+        <input ref={emailInput} name="email" type="email" required autoComplete="email" maxLength={LIMITS.email} disabled={sending} className={FIELD} />
+      </label>
+      <label className="grid gap-1.5">
+        <span className={LABEL}>Password</span>
+        <input name="password" type="password" required autoComplete="current-password" maxLength={200} disabled={sending} className={FIELD} />
       </label>
       <input name="website" tabIndex={-1} autoComplete="off" aria-hidden className="hidden" />
       {state.kind === "editing" && state.error && (
@@ -323,8 +343,11 @@ export function EmailSignIn() {
           {state.error}
         </p>
       )}
-      <button type="submit" disabled={state.kind === "sending"} className={`${SUBMIT} ${RAISED_QUANT}`}>
-        {state.kind === "sending" ? "Sending…" : "Email me a sign-in link"}
+      <button type="submit" disabled={sending} className={`${SUBMIT} ${RAISED_QUANT}`}>
+        {sending ? "Please wait…" : "Sign in"}
+      </button>
+      <button type="button" onClick={emailLink} disabled={sending} className="h-10 text-sm text-muted transition-colors duration-200 hover:text-ink">
+        Email me a sign-in link
       </button>
     </form>
   );

@@ -2081,6 +2081,11 @@ const MIGRATIONS: Migration[] = [
       `ALTER TABLE client_agreements ADD COLUMN rolled_from uuid REFERENCES client_agreements (id)`,
     ],
   },
+  {
+    id: "097_student_passwords",
+    // A student may set a password in the portal (scrypt, PasswordHasher); null = Google or the emailed link only.
+    statements: [`ALTER TABLE clients ADD COLUMN password_hash text`],
+  },
 ];
 
 // Explicit fields, not constructor parameter properties: Node runs this file

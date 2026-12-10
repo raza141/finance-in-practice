@@ -2,6 +2,7 @@ import "server-only";
 
 import { cookies } from "next/headers";
 
+import { PasswordHasher } from "@/domains/admin/server/PasswordHasher";
 import { SessionToken } from "@/domains/admin/server/SessionToken";
 
 import type { Student } from "../types";
@@ -34,6 +35,18 @@ export class StudentAuth {
       path: "/",
       expires,
     });
+  }
+
+  /**
+   * The signed-in student sets or changes their password.
+   * ponytail: the session alone is enough (no current password): an emailed link already gives a full session, so it doubles as "forgot password".
+   */
+  static async setPassword(clientId: string, password: string): Promise<boolean> {
+    const token = (await cookies()).get(StudentAuth.COOKIE)?.value;
+    const repo = StudentRepository.fromEnv();
+    if (!repo || !SessionToken.isWellFormed(token)) return false;
+    await repo.setPassword(clientId, await PasswordHasher.hash(password), SessionToken.hash(token));
+    return true;
   }
 
   static async logout(): Promise<void> {

@@ -6,7 +6,7 @@ import {
   ChevronLeft,
   ChevronRight,
   ClipboardCheck,
-  GraduationCap,
+  GraduationCap, KeyRound,
   House,
   LogOut,
   type LucideIcon,
@@ -309,6 +309,12 @@ export function PortalBar({
               <a href="/student/whatsapp" className={MENU_ITEM}>
                 <MessageCircle aria-hidden className="size-4 text-muted" />
                 WhatsApp messages
+              </a>
+            )}
+            {!readOnly && (
+              <a href="/student/password" className={MENU_ITEM}>
+                <KeyRound aria-hidden className="size-4 text-muted" />
+                Password
               </a>
             )}
             <PaletteToggle className={MENU_ITEM} />
