@@ -37,6 +37,9 @@ export interface Source {
   description?: string;
   hours?: number;
   rateMinor?: number;
+  /** A group lecture: how many students, and what each is charged per hour. */
+  party?: number;
+  perPersonMinor?: number;
 }
 
 export interface Line {

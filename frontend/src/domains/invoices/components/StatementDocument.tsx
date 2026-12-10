@@ -3,7 +3,7 @@ import type { BillingSettings } from "@/domains/settings/types";
 import { InvoiceEmails } from "../services/InvoiceEmails";
 import type { StatementSection } from "../services/Ledger";
 import { InvoiceMath } from "../services/InvoiceMath";
-import type { Client } from "../types";
+import type { BankDetails, Client, Currency } from "../types";
 import { DocumentFrame, FromBlock, LABEL, ROW_LABEL } from "./DocumentParts";
 
 const KIND: Record<StatementSection["rows"][number]["kind"], string> = {
@@ -26,13 +26,18 @@ export function StatementDocument({
   to,
   sections,
   settings,
+  bank,
 }: {
   client: Client;
   from: string | null;
   to: string | null;
   sections: StatementSection[];
   settings: BillingSettings;
+  bank: BankDetails | null;
 }) {
+  const groupRates = [
+    ...new Set(sections.flatMap((s) => s.rows.filter((r) => r.perPersonMinor !== undefined).map((r) => `${s.currency} ${r.perPersonMinor}`))),
+  ].map((k) => InvoiceMath.money(Number(k.slice(4)), k.slice(0, 3) as Currency));
   const period = from && to ? `${day(from)} to ${day(to)}` : from ? `From ${day(from)}` : to ? `Up to ${day(to)}` : "All activity";
   return (
     <DocumentFrame title="Statement" number={period} settings={settings}>
@@ -60,7 +65,7 @@ export function StatementDocument({
                   <th className={TH}>Date</th>
                   <th className={TH}>Description</th>
                   <th className={`${TH} text-right`}>Hours</th>
-                  <th className={`${TH} text-right`}>Rate</th>
+                  <th className={`${TH} text-right`}>Rate / h</th>
                   <th className={`${TH} text-right`}>Charges</th>
                   <th className={`${TH} text-right`}>Payments</th>
                   <th className={`${TH} text-right`}>Balance</th>
@@ -100,7 +105,27 @@ export function StatementDocument({
           </section>
         );
       })}
-      <p className="mt-10 text-xs text-slate-500">Questions about this statement are handled by WhatsApp at {settings.business.phone}.</p>
+      {groupRates.length > 0 && (
+        <p className="mt-6 text-xs text-slate-500">
+          Group lectures: each student is charged {groupRates.join(" and ")} per hour. The rate shown is for the whole group.
+        </p>
+      )}
+      {bank && (
+        <section className="mt-8 break-inside-avoid">
+          <h2 className={LABEL}>How to pay</h2>
+          <dl className="mt-2 grid grid-cols-[auto_1fr] items-baseline gap-x-6 gap-y-0.5 text-sm sm:grid-cols-[auto_1fr_auto_1fr] print:grid-cols-[auto_1fr_auto_1fr]">
+            {InvoiceEmails.bankRows(bank).map(([label, value]) => (
+              <div key={label} className="contents">
+                <dt className={ROW_LABEL}>{label === "Bank name" ? "Bank" : label === "Account number" ? "Account no." : label}</dt>
+                <dd className="font-semibold break-words text-slate-900">{value}</dd>
+              </div>
+            ))}
+            <dt className={ROW_LABEL}>Reference</dt>
+            <dd className="font-semibold text-slate-900">{client.name}</dd>
+          </dl>
+        </section>
+      )}
+      <p className="mt-8 text-xs text-slate-500">Questions about this statement are handled by WhatsApp at {settings.business.phone}.</p>
     </DocumentFrame>
   );
 }

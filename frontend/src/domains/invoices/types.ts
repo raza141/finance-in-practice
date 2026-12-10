@@ -320,6 +320,8 @@ export interface LedgerEntry {
   /** A lecture's hours and its rate per hour (per person times people for a group). */
   hours?: number;
   rateMinor?: number;
+  party?: number;
+  perPersonMinor?: number;
 }
 
 /** An issued document as its client sees it in the student portal: no notes, events or proofs. */

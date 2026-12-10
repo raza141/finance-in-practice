@@ -27,6 +27,7 @@ export class StatementRepository {
           ...(s.description ? { description: s.description } : {}),
           ...(s.hours !== undefined ? { hours: s.hours } : {}),
           ...(s.rateMinor !== undefined ? { rateMinor: s.rateMinor } : {}),
+          ...(s.party !== undefined ? { party: s.party, perPersonMinor: s.perPersonMinor } : {}),
         };
       })
       .sort((a, b) => a.date.localeCompare(b.date) || RANK[a.kind] - RANK[b.kind] || a.documentId.localeCompare(b.documentId));

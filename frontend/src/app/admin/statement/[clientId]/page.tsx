@@ -1,3 +1,4 @@
+import { BankAccountRepository } from "@/domains/invoices/server/BankAccountRepository";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 
@@ -34,10 +35,11 @@ export async function generateMetadata({ params, searchParams }: PageProps<"/adm
 export default async function StatementPage({ params, searchParams }: PageProps<"/admin/statement/[clientId]">) {
   await AdminAuth.requireOwner();
   const { clientId } = await params;
-  const [client, entries, settings] = await Promise.all([
+  const [client, entries, settings, banks] = await Promise.all([
     ClientRepository.fromEnv()?.byId(clientId),
     StatementRepository.entries(clientId),
     SettingsRepository.load(),
+    BankAccountRepository.fromEnv()?.all() ?? [],
   ]);
   if (!client) notFound();
   const { from, to } = await periodOf(searchParams);
@@ -50,7 +52,14 @@ export default async function StatementPage({ params, searchParams }: PageProps<
         Choose “Save as PDF” in the print dialog.
         <PrintButton className="rounded-md bg-slate-900 px-4 py-2 text-white hover:bg-slate-700" />
       </p>
-      <StatementDocument client={client} from={from} to={to} sections={Ledger.range(entries, from, to)} settings={settings} />
+      <StatementDocument
+        client={client}
+        from={from}
+        to={to}
+        sections={Ledger.range(entries, from, to)}
+        settings={settings}
+        bank={banks.find((b) => b.isDefault) ?? banks[0] ?? null}
+      />
     </div>
   );
 }

@@ -136,7 +136,7 @@ export class JournalRepository {
         const delivered = l.delivery === "delivered";
         const party = Number(l.party_size);
         const hourly = l.rate_unit === "hour" && l.rate_minor !== null;
-        const group = l.kind === "group" ? (party > 1 ? ` (group: ${party} students)` : " (group)") : "";
+        const group = l.kind === "group" ? (party > 1 ? ` (group of ${party})` : " (group)") : "";
         return {
           kind: "lecture",
           id: l.id,
@@ -146,7 +146,7 @@ export class JournalRepository {
           amountMinor: Number(l.amount),
           memo: `${delivered ? "Lecture" : "Cancelled lecture"} ${l.on_date} · ${l.label}`.slice(0, 200),
           description: `${delivered ? "" : l.delivery === "no_show" ? "Missed lecture: " : "Cancelled lecture: "}${l.label}${group}`,
-          ...(hourly ? { hours: Math.round((Number(l.minutes) / 60) * 100) / 100, rateMinor: Number(l.rate_minor) * party } : {}),
+          ...(hourly ? { hours: Math.round((Number(l.minutes) / 60) * 100) / 100, rateMinor: Number(l.rate_minor) * party, ...(party > 1 ? { party, perPersonMinor: Number(l.rate_minor) } : {}) } : {}),
           ...(delivered ? {} : { revenueAccount: ACCOUNT.CANCELLATION_FEES }),
         };
       }),

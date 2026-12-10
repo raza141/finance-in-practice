@@ -169,9 +169,9 @@ export default async function LecturesPage({ searchParams }: { searchParams: Pro
       )}
 
       <section className={SECTION}>
-        <h2 className={H2}>Unbilled</h2>
+        <h2 className={H2}>Not on a proforma yet</h2>
         {byClient.size === 0 ? (
-          <p className="mt-2 text-sm text-muted">Nothing unbilled.</p>
+          <p className="mt-2 text-sm text-muted">Nothing waiting.</p>
         ) : (
           <div className="mt-2 divide-y divide-line/60">
             {[...byClient.entries()].map(([clientId, list]) => {
@@ -199,8 +199,11 @@ export default async function LecturesPage({ searchParams }: { searchParams: Pro
                   </ul>
                   <form id={`bill-${clientId}`} action={createProforma} className="mt-3 pl-4">
                     <input type="hidden" name="clientId" value={clientId} />
-                    <PendingButton pendingLabel="Billing…" className={`${RAISED_GOLD} h-9 rounded-md px-4 text-sm font-medium`}>
-                      Bill now
+                    <PendingButton
+                      pendingLabel="Creating…"
+                      className="inline-flex h-9 items-center rounded-md border border-line px-3.5 text-sm text-muted transition-colors hover:border-quant/50 hover:text-ink"
+                    >
+                      Create proforma
                     </PendingButton>
                   </form>
                 </details>
