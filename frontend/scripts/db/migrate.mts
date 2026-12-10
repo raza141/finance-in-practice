@@ -2050,6 +2050,11 @@ const MIGRATIONS: Migration[] = [
       `ALTER TABLE journal_entries ADD CONSTRAINT journal_entries_source_check CHECK (source IN ('invoice', 'credit_note', 'payment', 'lecture', 'expense', 'package', 'release', 'expiry'))`,
     ],
   },
+  {
+    // Rent for the room used for teaching is a business cost. (Family support sent home is the owner's drawing, not an expense.)
+    id: "095_rent_account",
+    statements: [`INSERT INTO journal_accounts (code, name, kind, dr_normal, is_summary, parent) VALUES ('58000', 'Rent (room used for teaching)', 'expense', true, false, '50000')`],
+  },
 ];
 
 // Explicit fields, not constructor parameter properties: Node runs this file

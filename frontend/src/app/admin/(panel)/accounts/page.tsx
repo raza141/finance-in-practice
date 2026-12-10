@@ -363,7 +363,7 @@ export default async function AccountsPage({ searchParams }: { searchParams: Pro
               What
               <select name="kind" className={`${FIELD} mt-1`}>
                 <option value="expense">Expense</option>
-                <option value="drawing">Owner drawing</option>
+                <option value="drawing">Owner drawing (personal: family support, own use)</option>
               </select>
             </label>
             <label className="text-xs text-muted">
