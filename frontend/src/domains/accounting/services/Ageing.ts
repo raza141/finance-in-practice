@@ -22,14 +22,19 @@ export class Ageing {
   static of(sources: readonly Source[], today: string): Aged[] {
     const groups = new Map<string, Source[]>();
     for (const s of sources) {
-      if (!s.clientId || s.amountMinor <= 0 || s.kind === "expense" || s.kind === "release" || s.kind === "expiry") continue;
+      if (!s.clientId || s.amountMinor <= 0 || s.kind === "expense" || s.kind === "release" || (s.kind === "expiry" && !s.toCredit)) continue;
       const key = `${s.clientId}|${s.currency}`;
       groups.set(key, [...(groups.get(key) ?? []), s]);
     }
     const out: Aged[] = [];
     for (const [key, list] of groups) {
       const [clientId, currency] = key.split("|") as [string, Currency];
-      let paid = list.filter((s) => s.kind === "payment" || s.kind === "credit_note").reduce((n, s) => n + s.amountMinor, 0);
+      // payments, credit notes, write-offs and hours credited settle charges; a refund hands money back, so it settles nothing
+      let paid = list
+        .filter((s) => s.kind === "payment" || s.kind === "credit_note" || s.kind === "write_off" || s.kind === "expiry")
+        .reduce((n, s) => n + s.amountMinor, 0);
+      paid -= list.filter((s) => s.kind === "refund").reduce((n, s) => n + s.amountMinor, 0);
+      paid = Math.max(paid, 0);
       const buckets: Aged["buckets"] = [0, 0, 0, 0];
       let oldest: string | null = null;
       let owed = 0;

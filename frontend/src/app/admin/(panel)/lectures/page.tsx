@@ -5,7 +5,7 @@ import { PageHeader } from "@/domains/admin/components/PageHeader";
 import { PendingButton } from "@/domains/admin/components/PendingButton";
 import { AdminAuth } from "@/domains/admin/server/AdminAuth";
 import { syncLectures } from "@/domains/billing/actions/lectures";
-import { createProforma } from "@/domains/billing/actions/proforma";
+import { createInvoiceFromLectures, createProforma } from "@/domains/billing/actions/proforma";
 import { AddLectureForm } from "@/domains/billing/components/AddLectureForm";
 import { LectureRow, LinkPair, hours } from "@/domains/billing/components/LectureViews";
 import { LectureRepository } from "@/domains/billing/server/LectureRepository";
@@ -203,6 +203,13 @@ export default async function LecturesPage({ searchParams }: { searchParams: Pro
                       className="inline-flex h-9 items-center rounded-md border border-line px-3.5 text-sm text-muted transition-colors hover:border-quant/50 hover:text-ink"
                     >
                       Create proforma
+                    </PendingButton>{" "}
+                    <PendingButton
+                      formAction={createInvoiceFromLectures}
+                      pendingLabel="Creating…"
+                      className="inline-flex h-9 items-center rounded-md border border-line px-3.5 text-sm text-muted transition-colors hover:border-quant/50 hover:text-ink"
+                    >
+                      Create invoice
                     </PendingButton>
                   </form>
                 </details>

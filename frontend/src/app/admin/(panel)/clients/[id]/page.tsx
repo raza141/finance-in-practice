@@ -1,3 +1,4 @@
+import { addAdjustment, removeAdjustment } from "@/domains/accounting/actions/adjustments";
 import { StatementRepository } from "@/domains/accounting/server/StatementRepository";
 import { JournalRepository } from "@/domains/accounting/server/JournalRepository";
 import { ReceivePaymentForm } from "@/domains/billing/components/ReceivePaymentForm";
@@ -70,6 +71,10 @@ const NOTICES: Record<string, { text: string; tone: "ok" | "warn" }> = {
   "course-declined": { text: "Course request declined.", tone: "ok" },
   "course-refused": { text: "That request was already handled.", tone: "warn" },
   "package-refused": { text: "Package not changed.", tone: "warn" },
+  "adjustment-refused": { text: "Not saved.", tone: "warn" },
+  "adjustment-removed": { text: "Removed. The books are corrected.", tone: "ok" },
+  "refund-saved": { text: "Refund recorded: their credit went down and the money out is in the books.", tone: "ok" },
+  "writeoff-saved": { text: "Balance written off and booked as a bad debt.", tone: "ok" },
   "own-sent": { text: "WhatsApp message queued: it goes out within a minute.", tone: "ok" },
   nobody: { text: "WhatsApp message not sent: write a message first, or reload the page and try again.", tone: "warn" },
   unedited: { text: "WhatsApp message not sent: the ready-made text needs your own words first.", tone: "warn" },
@@ -110,6 +115,9 @@ const LEDGER_KIND = {
   receipt: "Receipt",
   credit_note: "Credit note",
   payment: "Payment for",
+  refund: "Refund of credit",
+  write_off: "Balance written off",
+  hours_credit: "Unused hours credited",
 } as const;
 
 /** Edit a saved client; see their account (running balance), statements and every document. */
@@ -167,6 +175,7 @@ export default async function ClientPage({ params, searchParams }: PageProps<"/a
   const notice = NOTICES[String(query.notice)];
   const reason = typeof query.reason === "string" ? query.reason : null;
   const ledger = Ledger.running(entries);
+  const adjustments = await (JournalRepository.fromEnv()?.adjustments(client.id) ?? Promise.resolve([])).catch(() => []);
   const balance = await (JournalRepository.fromEnv()?.balanceOf(client.id, "AED") ?? Promise.resolve({ owedMinor: 0, creditMinor: 0 })).catch(() => ({
     owedMinor: 0,
     creditMinor: 0,
@@ -288,6 +297,17 @@ export default async function ClientPage({ params, searchParams }: PageProps<"/a
                     title="Expires on (the hours lapse after this day)"
                     className="h-9 rounded-md border border-line bg-canvas px-2 text-sm text-ink"
                   />
+                <select
+                  name="leftover"
+                  defaultValue=""
+                  aria-label="If hours are left on their current package"
+                  className="h-9 rounded-md border border-line bg-canvas px-2 text-sm text-ink"
+                >
+                  <option value="">If hours are left: choose</option>
+                  <option value="forfeit">Forfeit them</option>
+                  <option value="credit">Credit their account</option>
+                  <option value="rollover">Roll over to the new package</option>
+                </select>
                   <input
                     name="price"
                     inputMode="decimal"
@@ -349,6 +369,17 @@ export default async function ClientPage({ params, searchParams }: PageProps<"/a
                   title="Expires on (the hours lapse after this day)"
                   className="h-9 rounded-md border border-line bg-canvas px-2 text-sm text-ink"
                 />
+                <select
+                  name="leftover"
+                  defaultValue=""
+                  aria-label="If hours are left on their current package"
+                  className="h-9 rounded-md border border-line bg-canvas px-2 text-sm text-ink"
+                >
+                  <option value="">If hours are left: choose</option>
+                  <option value="forfeit">Forfeit them</option>
+                  <option value="credit">Credit their account</option>
+                  <option value="rollover">Roll over to the new package</option>
+                </select>
                 <input
                   name="price"
                   inputMode="decimal"
@@ -700,6 +731,64 @@ export default async function ClientPage({ params, searchParams }: PageProps<"/a
             </table>
           </div>
         )}
+        <details className="mt-4 rounded-lg border border-line p-4 text-sm" open={String(query.notice) === "adjustment-refused"}>
+          <summary className="cursor-pointer text-muted hover:text-ink">Refund credit or write off a balance</summary>
+          <p className="mt-3 text-xs text-muted">
+            Holds {InvoiceMath.money(balance.creditMinor, "AED")} in credit · owes {InvoiceMath.money(balance.owedMinor, "AED")}
+          </p>
+          <form action={addAdjustment} className="mt-3 flex flex-wrap items-end gap-3">
+            <input type="hidden" name="clientId" value={client.id} />
+            <input type="hidden" name="currency" value="AED" />
+            <label className="text-xs text-muted">
+              What
+              <select name="kind" className={`${FIELD} mt-1`}>
+                <option value="refund">Refund credit</option>
+                <option value="write_off">Write off a balance</option>
+              </select>
+            </label>
+            <label className="text-xs text-muted">
+              Amount (AED)
+              <input name="amount" inputMode="decimal" required placeholder="0.00" className={`${FIELD} mt-1`} />
+            </label>
+            <label className="text-xs text-muted">
+              Date
+              <input name="onDate" type="date" defaultValue={today} max={today} className={`${FIELD} mt-1`} />
+            </label>
+            <label className="text-xs text-muted">
+              Paid back by
+              <select name="method" className={`${FIELD} mt-1`}>
+                <option value="bank">Bank</option>
+                <option value="cash">Cash</option>
+              </select>
+            </label>
+            <label className="text-xs text-muted">
+              Note
+              <input name="note" maxLength={120} className={`${FIELD} mt-1`} />
+            </label>
+            <PendingButton pendingLabel="Saving…" className="h-9 rounded-btn border border-line px-3 text-sm text-muted hover:text-ink">
+              Save
+            </PendingButton>
+          </form>
+          {adjustments.length > 0 && (
+            <ul className="mt-4 divide-y divide-line border-t border-line">
+              {adjustments.map((a) => (
+                <li key={a.id} className="flex flex-wrap items-center gap-x-4 gap-y-1 py-2">
+                  <span className="text-muted">{InvoiceEmails.day(a.onDate)}</span>
+                  <span>{a.kind === "refund" ? "Refund" : "Written off"}</span>
+                  <span className="font-mono tabular-nums">{InvoiceMath.money(a.amountMinor, a.currency)}</span>
+                  <span className="flex-1 text-muted">{a.note}</span>
+                  <form action={removeAdjustment}>
+                    <input type="hidden" name="id" value={a.id} />
+                    <input type="hidden" name="clientId" value={client.id} />
+                    <button type="submit" className="text-muted underline decoration-ink/30 underline-offset-4 hover:text-ink">
+                      Remove
+                    </button>
+                  </form>
+                </li>
+              ))}
+            </ul>
+          )}
+        </details>
       </section>
 
       <section id="documents" className="scroll-mt-16">

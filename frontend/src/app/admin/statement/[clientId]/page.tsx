@@ -2,9 +2,9 @@ import { BankAccountRepository } from "@/domains/invoices/server/BankAccountRepo
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 
+import { JournalRepository } from "@/domains/accounting/server/JournalRepository";
 import { StatementRepository } from "@/domains/accounting/server/StatementRepository";
 import { AdminAuth } from "@/domains/admin/server/AdminAuth";
-import { AutoPrint } from "@/domains/courses/components/AutoPrint";
 import { OnePagePrint } from "@/domains/invoices/components/OnePagePrint";
 import { PrintButton } from "@/domains/invoices/components/PrintButton";
 import { StatementDocument } from "@/domains/invoices/components/StatementDocument";
@@ -31,15 +31,16 @@ export async function generateMetadata({ params, searchParams }: PageProps<"/adm
   return { title: { absolute: `Statement-${[from, to].filter(Boolean).join("-to-") || "all"}-${name}` }, robots: { index: false, follow: false } };
 }
 
-/** A client's monthly statement, opened straight into the print dialog. Admins only. */
+/** A client's statement for a period: a preview with a Print / Save as PDF button. Admins only. */
 export default async function StatementPage({ params, searchParams }: PageProps<"/admin/statement/[clientId]">) {
   await AdminAuth.requireOwner();
   const { clientId } = await params;
-  const [client, entries, settings, banks] = await Promise.all([
+  const [client, entries, settings, banks, usage] = await Promise.all([
     ClientRepository.fromEnv()?.byId(clientId),
     StatementRepository.entries(clientId),
     SettingsRepository.load(),
     BankAccountRepository.fromEnv()?.all() ?? [],
+    JournalRepository.fromEnv()?.usage(clientId) ?? [],
   ]);
   if (!client) notFound();
   const { from, to } = await periodOf(searchParams);
@@ -47,9 +48,7 @@ export default async function StatementPage({ params, searchParams }: PageProps<
   return (
     <div className="-mt-20 min-h-screen bg-slate-200 px-4 py-10 print:m-0 print:bg-white print:p-0">
       <OnePagePrint />
-      <AutoPrint />
-      <p className="mx-auto mb-4 flex max-w-3xl flex-wrap items-center justify-between gap-3 text-sm text-slate-700 print:hidden">
-        Choose “Save as PDF” in the print dialog.
+      <p className="mx-auto mb-4 flex max-w-3xl flex-wrap items-center justify-end gap-3 text-sm text-slate-700 print:hidden">
         <PrintButton className="rounded-md bg-slate-900 px-4 py-2 text-white hover:bg-slate-700" />
       </p>
       <StatementDocument
@@ -59,6 +58,7 @@ export default async function StatementPage({ params, searchParams }: PageProps<
         sections={Ledger.range(entries, from, to)}
         settings={settings}
         bank={banks.find((b) => b.isDefault) ?? banks[0] ?? null}
+        usage={usage}
       />
     </div>
   );

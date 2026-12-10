@@ -24,7 +24,8 @@ const sameLines = (a: readonly Line[], b: readonly Line[]) => {
 export class JournalRules {
   /** One source on its own, with no student balance in play. */
   static lines(source: Source["kind"], amountMinor: number, revenue: string = ACCOUNT.REVENUE, method: Source["method"] = "bank"): Line[] {
-    if (source === "expense" || source === "release" || source === "expiry") throw new Error("an expense is posted from its own account and funding");
+    if (source === "expense" || source === "release" || source === "expiry" || source === "refund" || source === "write_off")
+      throw new Error("an expense is posted from its own account and funding");
     const money = method === "cash" ? ACCOUNT.CASH : ACCOUNT.BANK;
     const [debit, credit] =
       source === "invoice" || source === "lecture" || source === "package"
@@ -40,24 +41,51 @@ export class JournalRules {
 
   /** What each source's entry should be, given what its student owed and held in credit when it happened. */
   static desired(sources: readonly Source[]): Map<string, Line[]> {
+    return JournalRules.walk(sources).out;
+  }
+
+  /** What each student (per currency) owes and holds in credit once everything is counted, for refusing a refund or write-off larger than either. */
+  static position(sources: readonly Source[], clientId: string, currency: string): { owedMinor: number; creditMinor: number } {
+    return (
+      JournalRules.walk(sources).positions.get(`${clientId}|${currency}`) ?? {
+        owedMinor: 0,
+        creditMinor: 0,
+      }
+    );
+  }
+
+  private static walk(sources: readonly Source[]) {
     const out = new Map<string, Line[]>();
-    const rank = (s: Source) => (s.kind === "payment" ? 2 : s.kind === "credit_note" ? 1 : 0);
+    const positions = new Map<string, { owedMinor: number; creditMinor: number }>();
+    const rank = (s: Source) => (s.kind === "payment" || s.kind === "refund" ? 2 : s.kind === "credit_note" || s.kind === "write_off" || s.toCredit ? 1 : 0);
     const groups = new Map<string, Source[]>();
     for (const s of sources) {
       if (s.amountMinor <= 0) continue;
       if (s.kind === "expense") {
         const from = s.funding === "cash" ? ACCOUNT.CASH : s.funding === "owner" ? ACCOUNT.CAPITAL : ACCOUNT.BANK;
         out.set(`${s.kind}:${s.id}`, [
-          { account: s.account ?? "55000", debitMinor: s.amountMinor, creditMinor: 0 },
+          {
+            account: s.account ?? "55000",
+            debitMinor: s.amountMinor,
+            creditMinor: 0,
+          },
           { account: from, debitMinor: 0, creditMinor: s.amountMinor },
         ]);
         continue;
       }
-      if (s.kind === "release" || s.kind === "expiry") {
+      if (s.kind === "release" || (s.kind === "expiry" && !s.toCredit)) {
         // earning what was taken in advance: it never touches the student's balance
         out.set(`${s.kind}:${s.id}`, [
-          { account: ACCOUNT.DEFERRED, debitMinor: s.amountMinor, creditMinor: 0 },
-          { account: s.revenueAccount ?? ACCOUNT.REVENUE, debitMinor: 0, creditMinor: s.amountMinor },
+          {
+            account: ACCOUNT.DEFERRED,
+            debitMinor: s.amountMinor,
+            creditMinor: 0,
+          },
+          {
+            account: s.revenueAccount ?? ACCOUNT.REVENUE,
+            debitMinor: 0,
+            creditMinor: s.amountMinor,
+          },
         ]);
         continue;
       }
@@ -87,6 +115,28 @@ export class JournalRules {
           add(s.revenueAccount ?? ACCOUNT.REVENUE, s.amountMinor, 0);
           add(ACCOUNT.AR, 0, s.amountMinor);
           owed -= s.amountMinor;
+        } else if (s.kind === "expiry") {
+          // hours left on a replaced package, given back: they settle what the student owes, and the rest is theirs in credit (nothing is earned)
+          const toOwed = Math.min(s.amountMinor, Math.max(owed, 0));
+          add(ACCOUNT.DEFERRED, s.amountMinor, 0);
+          add(ACCOUNT.AR, 0, toOwed);
+          add(ACCOUNT.CREDIT, 0, s.amountMinor - toOwed);
+          owed -= toOwed;
+          credit += s.amountMinor - toOwed;
+        } else if (s.kind === "refund") {
+          // money handed back out of the student's credit; anything beyond it is paid out against nothing held, so it is owed back
+          const fromCredit = Math.min(credit, s.amountMinor);
+          add(ACCOUNT.CREDIT, fromCredit, 0);
+          add(ACCOUNT.AR, s.amountMinor - fromCredit, 0);
+          add(s.method === "cash" ? ACCOUNT.CASH : ACCOUNT.BANK, 0, s.amountMinor);
+          credit -= fromCredit;
+          owed += s.amountMinor - fromCredit;
+        } else if (s.kind === "write_off") {
+          // a balance given up on, only up to what is owed
+          const part = Math.min(s.amountMinor, Math.max(owed, 0));
+          add(ACCOUNT.BAD_DEBTS, part, 0);
+          add(ACCOUNT.AR, 0, part);
+          owed -= part;
         } else {
           const used = Math.min(credit, s.amountMinor);
           add(ACCOUNT.AR, s.amountMinor, 0);
@@ -98,8 +148,13 @@ export class JournalRules {
         }
         out.set(`${s.kind}:${s.id}`, lines);
       }
+      const [clientId, currency] = list[0] ? [list[0].clientId, list[0].currency] : ["", ""];
+      positions.set(`${clientId}|${currency}`, {
+        owedMinor: owed,
+        creditMinor: credit,
+      });
     }
-    return out;
+    return { out, positions };
   }
 
   /** The entries still to write so the journal matches the sources. */
@@ -131,7 +186,11 @@ export class JournalRules {
           // Undoing an entry to replace it keeps the original day, so the month nets out; undoing one for good (voided, removed) is dated the day it is noticed.
           date: open(source && target.length > 0 ? active.date : today),
           memo: `Reversal: ${active.memo}`.slice(0, 200),
-          lines: active.lines.map((l) => ({ account: l.account, debitMinor: l.creditMinor, creditMinor: l.debitMinor })),
+          lines: active.lines.map((l) => ({
+            account: l.account,
+            debitMinor: l.creditMinor,
+            creditMinor: l.debitMinor,
+          })),
         });
       }
       if (source && target.length > 0 && !same) {

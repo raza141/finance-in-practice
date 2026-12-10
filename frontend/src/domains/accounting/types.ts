@@ -11,12 +11,13 @@ export const ACCOUNT = {
   DRAWINGS: "32000",
   REVENUE: "41000",
   CANCELLATION_FEES: "41900",
+  BAD_DEBTS: "55100",
 } as const;
 export type Account = string;
 
 /** A document or payment that belongs in the books, as the invoices tables hold it. */
 export interface Source {
-  kind: "invoice" | "credit_note" | "payment" | "lecture" | "expense" | "package" | "release" | "expiry";
+  kind: "invoice" | "credit_note" | "payment" | "lecture" | "expense" | "package" | "release" | "expiry" | "refund" | "write_off";
   id: string;
   clientId: string | null;
   currency: Currency;
@@ -37,6 +38,8 @@ export interface Source {
   description?: string;
   hours?: number;
   rateMinor?: number;
+  /** An expiry whose value goes back to the student (against what they owe, the rest as credit) instead of to the business. */
+  toCredit?: boolean;
   /** A group lecture: how many students, and what each is charged per hour. */
   party?: number;
   perPersonMinor?: number;

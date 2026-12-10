@@ -2055,6 +2055,32 @@ const MIGRATIONS: Migration[] = [
     id: "095_rent_account",
     statements: [`INSERT INTO journal_accounts (code, name, kind, dr_normal, is_summary, parent) VALUES ('58000', 'Rent (room used for teaching)', 'expense', true, false, '50000')`],
   },
+  {
+    // Money handed back to a student (their credit) and a balance given up on (bad debt) are the owner's own entries, so they have a table of their own.
+    // A package replaced early records what became of the hours left: forfeited, credited to the student, or carried onto the new package.
+    id: "096_refunds_writeoffs_rollover",
+    statements: [
+      `CREATE TABLE account_adjustments (
+        id           uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+        client_id    uuid NOT NULL REFERENCES clients (id),
+        kind         text NOT NULL CHECK (kind IN ('refund', 'write_off')),
+        on_date      date NOT NULL,
+        amount_minor integer NOT NULL CHECK (amount_minor > 0),
+        currency     text NOT NULL CHECK (currency IN ('AED', 'USD', 'PKR', 'GBP', 'EUR')),
+        method       text CHECK (method IN ('bank', 'cash')),
+        note         text NOT NULL DEFAULT '' CHECK (char_length(note) <= 120),
+        created_at   timestamptz NOT NULL DEFAULT now(),
+        CHECK ((kind = 'refund' AND method IS NOT NULL) OR (kind = 'write_off' AND method IS NULL))
+      )`,
+      `CREATE INDEX account_adjustments_client_idx ON account_adjustments (client_id, on_date)`,
+      `INSERT INTO journal_accounts (code, name, kind, dr_normal, is_summary, parent) VALUES ('55100', 'Bad debts written off', 'expense', true, false, '50000')`,
+      `ALTER TABLE journal_entries DROP CONSTRAINT journal_entries_source_check`,
+      `ALTER TABLE journal_entries ADD CONSTRAINT journal_entries_source_check CHECK (source IN ('invoice', 'credit_note', 'payment', 'lecture', 'expense', 'package', 'release', 'expiry', 'refund', 'write_off'))`,
+      `ALTER TABLE client_agreements ADD COLUMN lapse text CHECK (lapse IN ('forfeit', 'credit', 'rollover'))`,
+      `ALTER TABLE client_agreements ADD COLUMN carried_minor integer NOT NULL DEFAULT 0 CHECK (carried_minor >= 0)`,
+      `ALTER TABLE client_agreements ADD COLUMN carried_minutes integer NOT NULL DEFAULT 0 CHECK (carried_minutes >= 0)`,
+    ],
+  },
 ];
 
 // Explicit fields, not constructor parameter properties: Node runs this file

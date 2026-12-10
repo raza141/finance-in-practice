@@ -35,6 +35,18 @@ async function ctx() {
 
 /** Bill now: the ticked lectures of one student become one issued proforma, and are locked to it. */
 export async function createProforma(formData: FormData): Promise<void> {
+  await billLectures(formData, "proforma");
+}
+
+/**
+ * The ticked lectures of one student become one issued invoice straight away (no proforma first). Their revenue and receivable were booked the day each was
+ * taught, so the invoice posts nothing: it is only the formal request for the money. The lectures are locked to it, so they can't be invoiced twice.
+ */
+export async function createInvoiceFromLectures(formData: FormData): Promise<void> {
+  await billLectures(formData, "invoice");
+}
+
+async function billLectures(formData: FormData, docType: "proforma" | "invoice"): Promise<void> {
   const { invoices, lectures, clients, actor } = await ctx();
   const clientId = String(formData.get("clientId"));
   const ids = [...new Set(formData.getAll("lecture").map(String))];
@@ -51,7 +63,7 @@ export async function createProforma(formData: FormData): Promise<void> {
   const today = new ZonedCalendar(InvoiceContract.DEFAULT_TIME_ZONE).today();
   const input: InvoiceInput = {
     agreement: null,
-    docType: "proforma",
+    docType,
     relatedId: null,
     bookingUid: null,
     clientId,
@@ -65,7 +77,7 @@ export async function createProforma(formData: FormData): Promise<void> {
     taxRateBp: 0,
     trn: "",
     dueDate: ZonedCalendar.addDays(today, 7),
-    notes: settings.documents.proforma.notes,
+    notes: settings.documents[docType].notes,
     paymentInstructions: "",
     bankAccountId: bank?.id ?? null,
     paymentTerms: "net7",
@@ -76,14 +88,14 @@ export async function createProforma(formData: FormData): Promise<void> {
     recurring: false,
   };
   const id = await invoices.createDraft(input, bank ? BankAccountRepository.details(bank) : null, actor);
-  const claimed = await lectures.claim(clientId, ids, id, actor);
-  if (claimed.length !== ids.length || !(await invoices.issue(id, settings.prefixes.proforma, actor, 7))) {
+  const claimed = await lectures.claim(clientId, ids, id, actor, docType === "invoice" ? "invoiced" : "on_proforma");
+  if (claimed.length !== ids.length || !(await invoices.issue(id, settings.prefixes[docType], actor, 7))) {
     // Someone else billed one of them meanwhile: let everything go and start again.
-    await lectures.release(id, actor);
+    await lectures.release(id, actor, docType === "invoice" ? "invoiced" : "on_proforma");
     await invoices.deleteDraft(id);
     redirect(withReason(PAGE, "rate-refused", "Those lectures changed while you were billing them. Nothing was billed: try again."));
   }
-  redirect(`/admin/invoices/${id}?notice=proforma`);
+  redirect(`/admin/invoices/${id}?notice=${docType === "invoice" ? "issued" : "proforma"}`);
 }
 
 /**

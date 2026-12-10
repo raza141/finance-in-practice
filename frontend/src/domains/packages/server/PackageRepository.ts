@@ -103,7 +103,18 @@ export class PackageRepository {
     clientId: string,
     packageId: string,
     startsOn: string,
-    { firstOnly = false, priceMinor = null, endsOn = null }: { firstOnly?: boolean; priceMinor?: number | null; endsOn?: string | null } = {},
+    {
+      firstOnly = false,
+      priceMinor = null,
+      endsOn = null,
+      leftover = null,
+    }: {
+      firstOnly?: boolean;
+      priceMinor?: number | null;
+      endsOn?: string | null;
+      /** What became of the hours left on the package being replaced, and what they are worth. */
+      leftover?: { choice: "forfeit" | "credit" | "rollover"; minutes: number; valueMinor: number } | null;
+    } = {},
   ): Promise<Package | null> {
     if (!UUID.test(clientId) || !UUID.test(packageId)) return null;
     const changed = await this.sql`
@@ -114,14 +125,14 @@ export class PackageRepository {
     if (changed.length === 0) return null;
     await this.sql.transaction([
       this.sql`
-        UPDATE client_agreements SET archived_at = now()
+        UPDATE client_agreements SET archived_at = now(), lapse = ${leftover?.choice ?? "forfeit"}
         WHERE client_id = ${clientId} AND archived_at IS NULL AND service_id = (SELECT id FROM services WHERE code = 'PKG')
       `,
       this.sql`
-        INSERT INTO client_agreements (client_id, service_id, unit, currency, rate_minor, starts_on, ends_on, scope, hours_per_month, defer_revenue)
+        INSERT INTO client_agreements (client_id, service_id, unit, currency, rate_minor, starts_on, ends_on, scope, hours_per_month, defer_revenue, carried_minor, carried_minutes)
         SELECT ${clientId}, s.id, p.billing, p.currency, COALESCE(${priceMinor}::integer, p.price_minor), ${startsOn}, ${endsOn}::date,
                p.name || CASE p.billing WHEN 'hour' THEN ': by the hour' WHEN 'month' THEN ': ' || p.hours || ' live hours a month' ELSE ': ' || p.hours || ' live hours' END,
-               p.hours, p.billing <> 'hour'
+               p.hours, p.billing <> 'hour', ${leftover?.choice === "rollover" ? leftover.valueMinor : 0}::integer, ${leftover?.choice === "rollover" ? leftover.minutes : 0}::integer
         FROM packages p, services s
         WHERE p.id = ${packageId} AND p.price_minor IS NOT NULL AND s.code = 'PKG'
       `,

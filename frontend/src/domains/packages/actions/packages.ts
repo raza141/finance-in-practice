@@ -3,6 +3,7 @@
 import { refresh, revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 
+import { JournalRepository } from "@/domains/accounting/server/JournalRepository";
 import { AdminAuth } from "@/domains/admin/server/AdminAuth";
 import { ZonedCalendar } from "@/domains/booking/services/ZonedCalendar";
 import { InvoiceContract } from "@/domains/invoices/services/InvoiceContract";
@@ -80,6 +81,23 @@ export async function applyPackage(formData: FormData): Promise<void> {
   const rawEnd = String(formData.get("endsOn") ?? "");
   const endsOn = /^\d{4}-\d{2}-\d{2}$/.test(rawEnd) && rawEnd >= startsOn ? rawEnd : null;
   if (!endsOn && (await repo.byId(packageId))?.billing === "package") redirect(`/admin/clients/${clientId}?notice=package-refused`);
-  const applied = await repo.assign(clientId, packageId, startsOn, { priceMinor: priceMinor || null, endsOn });
+  // Hours left on the package being replaced are never lost silently: the owner says whether they are forfeited, credited back, or carried onto the new one.
+  const left = await JournalRepository.fromEnv()?.leftover(clientId, today);
+  const choice = String(formData.get("leftover") ?? "");
+  let leftover: { choice: "forfeit" | "credit" | "rollover"; minutes: number; valueMinor: number } | null = null;
+  if (left) {
+    const hours = Math.round((left.minutes / 60) * 100) / 100;
+    const describe = `${hours} h worth ${InvoiceMath.money(left.valueMinor, "AED")} are left on their current package: `;
+    if (choice !== "forfeit" && choice !== "credit" && choice !== "rollover") {
+      redirect(
+        `/admin/clients/${clientId}?notice=package-refused&reason=${encodeURIComponent(`${describe}choose what happens to them (forfeit, credit or roll over).`)}`,
+      );
+    }
+    if (choice === "rollover" && (await repo.byId(packageId))?.billing !== "package") {
+      redirect(`/admin/clients/${clientId}?notice=package-refused&reason=${encodeURIComponent("Hours can only roll over onto a fixed-hours package.")}`);
+    }
+    leftover = { choice, ...left };
+  }
+  const applied = await repo.assign(clientId, packageId, startsOn, { priceMinor: priceMinor || null, endsOn, leftover });
   redirect(`/admin/clients/${clientId}?notice=${applied ? "package-applied" : "package-refused"}`);
 }

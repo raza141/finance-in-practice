@@ -6,7 +6,7 @@ import type { Currency } from "@/domains/invoices/types";
 import { ZonedCalendar } from "@/domains/booking/services/ZonedCalendar";
 import { InvoiceContract } from "@/domains/invoices/services/InvoiceContract";
 
-import { Allowances } from "../services/Allowances";
+import { Allowances, type Pot, type Taught, type Usage } from "../services/Allowances";
 import { JournalRules } from "../services/JournalRules";
 import type { AccountBalance } from "../services/Reports";
 import { ACCOUNT, type Account, type Entry, Line, MonthRow, Posted, Receivable, Source } from "../types";
@@ -34,7 +34,11 @@ export class JournalRepository {
     const docs = (await this.sql`
       SELECT id, client_id, currency, issue_date::text AS on_date, number, doc_type,
         -- the lecture lines of an invoice were booked the day they were taught; only the rest is booked here
-        GREATEST(total_minor - COALESCE((SELECT SUM(l.amount_minor) FROM lectures l WHERE l.document_id = invoices.id AND l.state = 'invoiced'), 0), 0) AS amount
+        -- a package line was booked when the package was sold (Apply package), so an invoice for it is only a request for the money: it adds nothing here
+        GREATEST(total_minor
+          - COALESCE((SELECT SUM(l.amount_minor) FROM lectures l WHERE l.document_id = invoices.id AND l.state = 'invoiced'), 0)
+          - COALESCE((SELECT SUM((e->>'amountMinor')::bigint) FROM jsonb_array_elements(invoices.items) e
+                      WHERE e->>'code' = 'PKG' AND EXISTS (SELECT 1 FROM client_agreements a WHERE a.client_id = invoices.client_id AND a.defer_revenue AND a.starts_on <= invoices.issue_date)), 0), 0) AS amount
       FROM invoices
       WHERE (${clientId}::uuid IS NULL OR client_id = ${clientId}::uuid)
         AND ((status IN ('sent', 'paid') AND (doc_type = 'invoice' OR (doc_type = 'receipt' AND related_id IS NULL
@@ -48,8 +52,14 @@ export class JournalRepository {
       FROM invoice_payments p LEFT JOIN invoices i ON i.id = p.invoice_id
       LEFT JOIN LATERAL (SELECT id, number FROM invoices WHERE payment_id = p.id AND status <> 'void' LIMIT 1) r ON true
       WHERE ${clientId}::uuid IS NULL OR COALESCE(i.client_id, p.client_id) = ${clientId}::uuid
-    `) as (SourceRow & { method: "bank" | "cash" | "card"; document_id: string | null; on_account: boolean })[];
-    const settings = (await this.sql`SELECT go_live::text AS go_live FROM billing_settings LIMIT 1`) as { go_live: string }[];
+    `) as (SourceRow & {
+      method: "bank" | "cash" | "card";
+      document_id: string | null;
+      on_account: boolean;
+    })[];
+    const settings = (await this.sql`SELECT go_live::text AS go_live FROM billing_settings LIMIT 1`) as {
+      go_live: string;
+    }[];
     const lectures = (await this.sql`
       SELECT l.id, l.client_id, l.currency, (l.starts_at AT TIME ZONE 'Asia/Dubai')::date::text AS on_date, l.amount_minor AS amount,
         COALESCE(s.name, NULLIF(l.course, ''), 'Tutoring') AS label, l.delivery, l.kind, l.party_size, l.rate_unit, l.rate_minor,
@@ -80,47 +90,34 @@ export class JournalRepository {
           note: string;
           kind: string;
         }[]);
-    const pots = (await this.sql`
-      SELECT a.id, a.client_id, a.currency, a.rate_minor, a.hours_per_month AS hours, a.unit, a.starts_on::text AS starts_on,
-        CASE WHEN a.archived_at IS NULL THEN a.ends_on::text
-             ELSE LEAST(COALESCE(a.ends_on, '9999-12-31'::date), GREATEST((a.archived_at AT TIME ZONE 'Asia/Dubai')::date, a.starts_on))::text END AS ends_on,
-        COALESCE(NULLIF(split_part(a.scope, ':', 1), ''), 'Package') AS label
-      FROM client_agreements a
-      WHERE a.defer_revenue AND a.hours_per_month IS NOT NULL AND a.unit IN ('package', 'month') AND (${clientId}::uuid IS NULL OR a.client_id = ${clientId}::uuid)
+    const { pots, taught } = await this.deferred(clientId);
+    const allowances = Allowances.of(pots, taught, today);
+    const adjustments = (await this.sql`
+      SELECT id, client_id, currency, kind, on_date::text AS on_date, amount_minor AS amount, method, note
+      FROM account_adjustments WHERE ${clientId}::uuid IS NULL OR client_id = ${clientId}::uuid
     `) as {
       id: string;
       client_id: string;
       currency: Currency;
-      rate_minor: number;
-      hours: string;
-      unit: string;
-      starts_on: string;
-      ends_on: string | null;
-      label: string;
+      kind: "refund" | "write_off";
+      on_date: string;
+      amount: number;
+      method: "bank" | "cash" | null;
+      note: string;
     }[];
-    const taught = pots.length
-      ? ((await this.sql`
-          SELECT l.id, l.client_id, (l.starts_at AT TIME ZONE 'Asia/Dubai')::date::text AS date, COALESCE(l.minutes_override, l.calendar_minutes, 0) AS minutes
-          FROM lectures l WHERE l.billing = 'covered' AND l.delivery = 'delivered' AND l.state <> 'void' AND l.client_id = ANY(${pots.map((p) => p.client_id)}::uuid[])
-        `) as { id: string; client_id: string; date: string; minutes: number }[])
-      : [];
-    const allowances = Allowances.of(
-      pots.map((p) => ({
-        id: p.id,
-        clientId: p.client_id,
-        currency: p.currency,
-        label: p.label,
-        priceMinor: Number(p.rate_minor),
-        hours: Number(p.hours),
-        startsOn: p.starts_on,
-        endsOn: p.ends_on,
-        monthly: p.unit === "month",
-      })),
-      taught.map((t) => ({ id: t.id, clientId: t.client_id, date: t.date, minutes: Number(t.minutes) })),
-      today,
-    );
     return [
       ...allowances,
+      ...adjustments.map((a): Source => ({
+        kind: a.kind,
+        id: a.id,
+        clientId: a.client_id,
+        currency: a.currency,
+        date: a.on_date,
+        amountMinor: Number(a.amount),
+        memo: `${a.kind === "refund" ? "Refund" : "Written off"}${a.note ? ` · ${a.note}` : ""}`.slice(0, 200),
+        description: a.kind === "refund" ? "Refund of credit" : "Balance written off",
+        ...(a.method ? { method: a.method } : {}),
+      })),
       ...expenses.map((x): Source => ({
         kind: "expense",
         id: x.id,
@@ -146,7 +143,13 @@ export class JournalRepository {
           amountMinor: Number(l.amount),
           memo: `${delivered ? "Lecture" : "Cancelled lecture"} ${l.on_date} · ${l.label}`.slice(0, 200),
           description: `${delivered ? "" : l.delivery === "no_show" ? "Missed lecture: " : "Cancelled lecture: "}${l.label}${group}`,
-          ...(hourly ? { hours: Math.round((Number(l.minutes) / 60) * 100) / 100, rateMinor: Number(l.rate_minor) * party, ...(party > 1 ? { party, perPersonMinor: Number(l.rate_minor) } : {}) } : {}),
+          ...(hourly
+            ? {
+                hours: Math.round((Number(l.minutes) / 60) * 100) / 100,
+                rateMinor: Number(l.rate_minor) * party,
+                ...(party > 1 ? { party, perPersonMinor: Number(l.rate_minor) } : {}),
+              }
+            : {}),
           ...(delivered ? {} : { revenueAccount: ACCOUNT.CANCELLATION_FEES }),
         };
       }),
@@ -178,6 +181,90 @@ export class JournalRepository {
     ];
   }
 
+  /** The packages sold through "Apply package" and the lectures taught inside them (one student, or all). */
+  private async deferred(clientId: string | null): Promise<{ pots: Pot[]; taught: Taught[] }> {
+    const rows = (await this.sql`
+      SELECT a.id, a.client_id, a.currency, a.rate_minor, a.hours_per_month AS hours, a.unit, a.starts_on::text AS starts_on, a.lapse, a.carried_minor, a.carried_minutes,
+        CASE WHEN a.archived_at IS NULL THEN a.ends_on::text
+             ELSE LEAST(COALESCE(a.ends_on, '9999-12-31'::date), GREATEST((a.archived_at AT TIME ZONE 'Asia/Dubai')::date, a.starts_on))::text END AS ends_on,
+        COALESCE(NULLIF(split_part(a.scope, ':', 1), ''), 'Package') AS label
+      FROM client_agreements a
+      WHERE a.defer_revenue AND a.hours_per_month IS NOT NULL AND a.unit IN ('package', 'month') AND (${clientId}::uuid IS NULL OR a.client_id = ${clientId}::uuid)
+    `) as {
+      id: string;
+      client_id: string;
+      currency: Currency;
+      rate_minor: number;
+      hours: string;
+      unit: string;
+      starts_on: string;
+      ends_on: string | null;
+      label: string;
+      lapse: "forfeit" | "credit" | "rollover" | null;
+      carried_minor: number;
+      carried_minutes: number;
+    }[];
+    const taught = rows.length
+      ? ((await this.sql`
+          SELECT l.id, l.client_id, (l.starts_at AT TIME ZONE 'Asia/Dubai')::date::text AS date, COALESCE(l.minutes_override, l.calendar_minutes, 0) AS minutes
+          FROM lectures l WHERE l.billing = 'covered' AND l.delivery = 'delivered' AND l.state <> 'void' AND l.client_id = ANY(${rows.map((p) => p.client_id)}::uuid[])
+        `) as {
+          id: string;
+          client_id: string;
+          date: string;
+          minutes: number;
+        }[])
+      : [];
+    return {
+      pots: rows.map((p) => ({
+        id: p.id,
+        clientId: p.client_id,
+        currency: p.currency,
+        label: p.label,
+        priceMinor: Number(p.rate_minor),
+        hours: Number(p.hours),
+        startsOn: p.starts_on,
+        endsOn: p.ends_on,
+        monthly: p.unit === "month",
+        lapse: p.lapse,
+        carriedMinor: Number(p.carried_minor),
+        carriedMinutes: Number(p.carried_minutes),
+      })),
+      taught: taught.map((t) => ({
+        id: t.id,
+        clientId: t.client_id,
+        date: t.date,
+        minutes: Number(t.minutes),
+      })),
+    };
+  }
+
+  /** Each package period of one student with the lectures taught inside it, for their statement. */
+  async usage(clientId: string, today: string = new ZonedCalendar(InvoiceContract.DEFAULT_TIME_ZONE).today()): Promise<Usage[]> {
+    const { pots, taught } = await this.deferred(clientId);
+    return Allowances.usage(pots, taught, today);
+  }
+
+  /** What is left of the package a student is on today (null when none, or nothing is left): the hours and what they are worth. */
+  async leftover(
+    clientId: string,
+    today: string = new ZonedCalendar(InvoiceContract.DEFAULT_TIME_ZONE).today(),
+  ): Promise<{ minutes: number; valueMinor: number } | null> {
+    const { pots, taught } = await this.deferred(clientId);
+    // only a live package (not already replaced) has hours that could still be lost
+    const live = pots.filter((p) => p.lapse == null && (!p.endsOn || p.endsOn >= today));
+    const period = Allowances.usage(live, taught, today).find((u) => u.start <= today && (!u.end || u.end >= today));
+    if (!period) return null;
+    const minutes = period.totalMinutes - period.usedMinutes;
+    const valueMinor = period.valueMinor - period.earnedMinor;
+    return minutes > 0 && valueMinor > 0 ? { minutes, valueMinor } : null;
+  }
+
+  /** What a student owes and holds in credit once everything is counted (for refusing a refund or write-off larger than either). */
+  async position(clientId: string, currency: Currency): Promise<{ owedMinor: number; creditMinor: number }> {
+    return JournalRules.position(await this.sources(clientId), clientId, currency);
+  }
+
   private async posted(): Promise<Posted[]> {
     const rows = (await this.sql`
       SELECT e.source, e.source_id, e.kind, e.revision, e.entry_date::text AS date, e.client_id, e.currency, e.memo,
@@ -204,7 +291,11 @@ export class JournalRepository {
       clientId: r.client_id,
       currency: r.currency,
       memo: r.memo,
-      lines: r.lines.map((l): Line => ({ account: l.account, debitMinor: l.debit, creditMinor: l.credit })),
+      lines: r.lines.map((l): Line => ({
+        account: l.account,
+        debitMinor: l.debit,
+        creditMinor: l.credit,
+      })),
     }));
   }
 
@@ -221,7 +312,11 @@ export class JournalRepository {
       currency: e.currency,
       entry_date: e.date,
       memo: e.memo,
-      lines: e.lines.map((l) => ({ account: l.account, debit: l.debitMinor, credit: l.creditMinor })),
+      lines: e.lines.map((l) => ({
+        account: l.account,
+        debit: l.debitMinor,
+        credit: l.creditMinor,
+      })),
     }));
     await this.sql.query(
       `WITH data AS (
@@ -244,7 +339,9 @@ export class JournalRepository {
   /** Per currency and month: revenue earned (invoiced less credit notes), invoiced, collected, and what was still owed at the month's end. */
   /** The last day of the closed period, or null. */
   async closedThrough(): Promise<string | null> {
-    const r = (await this.sql`SELECT closed_through::text AS d FROM billing_settings LIMIT 1`) as { d: string | null }[];
+    const r = (await this.sql`SELECT closed_through::text AS d FROM billing_settings LIMIT 1`) as {
+      d: string | null;
+    }[];
     return r[0]?.d ?? null;
   }
 
@@ -255,8 +352,22 @@ export class JournalRepository {
       FROM journal_lines l JOIN journal_entries e ON e.id = l.entry_id JOIN journal_accounts a ON a.code = l.account
       WHERE (${from}::date IS NULL OR e.entry_date >= ${from}::date) AND (${to}::date IS NULL OR e.entry_date <= ${to}::date)
       GROUP BY e.currency, a.code, a.name, a.kind ORDER BY e.currency, a.code
-    `) as { currency: Currency; code: string; name: string; kind: AccountBalance["kind"]; debit: string; credit: string }[];
-    return rows.map((r) => ({ currency: r.currency, code: r.code, name: r.name, kind: r.kind, debitMinor: Number(r.debit), creditMinor: Number(r.credit) }));
+    `) as {
+      currency: Currency;
+      code: string;
+      name: string;
+      kind: AccountBalance["kind"];
+      debit: string;
+      credit: string;
+    }[];
+    return rows.map((r) => ({
+      currency: r.currency,
+      code: r.code,
+      name: r.name,
+      kind: r.kind,
+      debitMinor: Number(r.debit),
+      creditMinor: Number(r.credit),
+    }));
   }
 
   /** Every journal line in a period, for the CSV export. */
@@ -266,7 +377,17 @@ export class JournalRepository {
       FROM journal_lines l JOIN journal_entries e ON e.id = l.entry_id
       WHERE (${from}::date IS NULL OR e.entry_date >= ${from}::date) AND (${to}::date IS NULL OR e.entry_date <= ${to}::date)
       ORDER BY e.entry_date, e.created_at, l.id
-    `) as { date: string; source: string; kind: string; revision: number; currency: string; memo: string; account: string; debit: number; credit: number }[];
+    `) as {
+      date: string;
+      source: string;
+      kind: string;
+      revision: number;
+      currency: string;
+      memo: string;
+      account: string;
+      debit: number;
+      credit: number;
+    }[];
   }
 
   /** Expenses and drawings, newest first. */
@@ -304,7 +425,14 @@ export class JournalRepository {
         COALESCE(SUM(CASE WHEN l.account = '12000' THEN l.debit_minor - l.credit_minor END), 0) AS owed_change
       FROM journal_entries e JOIN journal_lines l ON l.entry_id = e.id
       GROUP BY 1, 2 ORDER BY 1, 2
-    `) as { currency: Currency; month: string; revenue: string; invoiced: string; collected: string; owed_change: string }[];
+    `) as {
+      currency: Currency;
+      month: string;
+      revenue: string;
+      invoiced: string;
+      collected: string;
+      owed_change: string;
+    }[];
     const running = new Map<Currency, number>();
     return rows.map((r) => {
       const outstandingMinor = (running.get(r.currency) ?? 0) + Number(r.owed_change);
@@ -330,8 +458,28 @@ export class JournalRepository {
       GROUP BY e.client_id, c.name, e.currency
       HAVING SUM(l.debit_minor - l.credit_minor) <> 0
       ORDER BY owed DESC
-    `) as { client_id: string | null; name: string; currency: Currency; owed: string; oldest: string | null }[];
-    return rows.map((r) => ({ clientId: r.client_id, clientName: r.name, currency: r.currency, owedMinor: Number(r.owed), oldestDue: r.oldest }));
+    `) as {
+      client_id: string | null;
+      name: string;
+      currency: Currency;
+      owed: string;
+      oldest: string | null;
+    }[];
+    return rows.map((r) => ({
+      clientId: r.client_id,
+      clientName: r.name,
+      currency: r.currency,
+      owedMinor: Number(r.owed),
+      oldestDue: r.oldest,
+    }));
+  }
+
+  /** A student's refunds and write-offs, newest first. */
+  async adjustments(clientId: string): Promise<{ id: string; kind: "refund" | "write_off"; onDate: string; amountMinor: number; currency: Currency; note: string }[]> {
+    const rows = (await this.sql`
+      SELECT id, kind, on_date::text AS on_date, amount_minor, currency, note FROM account_adjustments WHERE client_id = ${clientId}::uuid ORDER BY on_date DESC, created_at DESC
+    `) as { id: string; kind: "refund" | "write_off"; on_date: string; amount_minor: number; currency: Currency; note: string }[];
+    return rows.map((r) => ({ id: r.id, kind: r.kind, onDate: r.on_date, amountMinor: Number(r.amount_minor), currency: r.currency, note: r.note }));
   }
 
   /** What a student owes and what they hold in credit, per the journal. */
@@ -341,17 +489,40 @@ export class JournalRepository {
              COALESCE(SUM(CASE WHEN l.account = '21000' THEN l.credit_minor - l.debit_minor END), 0) AS credit
       FROM journal_entries e JOIN journal_lines l ON l.entry_id = e.id WHERE e.client_id = ${clientId} AND e.currency = ${currency}
     `) as { owed: string; credit: string }[];
-    return { owedMinor: Number(row?.owed ?? 0), creditMinor: Number(row?.credit ?? 0) };
+    return {
+      owedMinor: Number(row?.owed ?? 0),
+      creditMinor: Number(row?.credit ?? 0),
+    };
   }
 
   /** Per currency and account: total debits and credits. The two columns must match. */
-  async trial(): Promise<{ currency: Currency; account: string; name: string; debitMinor: number; creditMinor: number }[]> {
+  async trial(): Promise<
+    {
+      currency: Currency;
+      account: string;
+      name: string;
+      debitMinor: number;
+      creditMinor: number;
+    }[]
+  > {
     const rows = (await this.sql`
       SELECT e.currency, a.code, a.name, SUM(l.debit_minor) AS debit, SUM(l.credit_minor) AS credit
       FROM journal_lines l JOIN journal_entries e ON e.id = l.entry_id JOIN journal_accounts a ON a.code = l.account
       GROUP BY e.currency, a.code, a.name ORDER BY e.currency, a.code
-    `) as { currency: Currency; code: string; name: string; debit: string; credit: string }[];
-    return rows.map((r) => ({ currency: r.currency, account: r.code, name: r.name, debitMinor: Number(r.debit), creditMinor: Number(r.credit) }));
+    `) as {
+      currency: Currency;
+      code: string;
+      name: string;
+      debit: string;
+      credit: string;
+    }[];
+    return rows.map((r) => ({
+      currency: r.currency,
+      account: r.code,
+      name: r.name,
+      debitMinor: Number(r.debit),
+      creditMinor: Number(r.credit),
+    }));
   }
 
   /** Taught but not yet billed, at the rates frozen on each lecture: work done, not yet in the books as revenue. */
@@ -361,6 +532,10 @@ export class JournalRepository {
       WHERE state = 'unbilled' AND billing = 'per_lecture' AND delivery = 'delivered' AND amount_minor IS NOT NULL
       GROUP BY currency
     `) as { currency: Currency; amount: string; n: string }[];
-    return rows.map((r) => ({ currency: r.currency, amountMinor: Number(r.amount), lectures: Number(r.n) }));
+    return rows.map((r) => ({
+      currency: r.currency,
+      amountMinor: Number(r.amount),
+      lectures: Number(r.n),
+    }));
   }
 }

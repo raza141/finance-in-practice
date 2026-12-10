@@ -2,6 +2,7 @@ import type { BillingSettings } from "@/domains/settings/types";
 
 import { InvoiceEmails } from "../services/InvoiceEmails";
 import type { StatementSection } from "../services/Ledger";
+import type { Usage } from "@/domains/accounting/services/Allowances";
 import { InvoiceMath } from "../services/InvoiceMath";
 import type { BankDetails, Client, Currency } from "../types";
 import { DocumentFrame, FromBlock, LABEL, ROW_LABEL } from "./DocumentParts";
@@ -13,6 +14,9 @@ const KIND: Record<StatementSection["rows"][number]["kind"], string> = {
   receipt: "Receipt (paid on the spot)",
   credit_note: "Credit note",
   payment: "Payment received",
+  refund: "Refund",
+  write_off: "Balance written off",
+  hours_credit: "Unused hours credited",
 };
 const TH = "px-3 py-3 text-xs font-semibold text-slate-900 ";
 
@@ -27,6 +31,7 @@ export function StatementDocument({
   sections,
   settings,
   bank,
+  usage = [],
 }: {
   client: Client;
   from: string | null;
@@ -34,10 +39,14 @@ export function StatementDocument({
   sections: StatementSection[];
   settings: BillingSettings;
   bank: BankDetails | null;
+  /** Package periods with the lectures taught inside them: hours only, nothing is charged here (the package was charged when sold). */
+  usage?: Usage[];
 }) {
   const groupRates = [
     ...new Set(sections.flatMap((s) => s.rows.filter((r) => r.perPersonMinor !== undefined).map((r) => `${s.currency} ${r.perPersonMinor}`))),
   ].map((k) => InvoiceMath.money(Number(k.slice(4)), k.slice(0, 3) as Currency));
+  const hours = (minutes: number) => `${Math.round((minutes / 60) * 100) / 100} h`;
+  const shownUsage = usage.filter((u) => (!to || u.start <= to) && (!from || !u.end || u.end >= from));
   const period = from && to ? `${day(from)} to ${day(to)}` : from ? `From ${day(from)}` : to ? `Up to ${day(to)}` : "All activity";
   return (
     <DocumentFrame title="Statement" number={period} settings={settings}>
@@ -110,6 +119,30 @@ export function StatementDocument({
           Group lectures: each student is charged {groupRates.join(" and ")} per hour. The rate shown is for the whole group.
         </p>
       )}
+      {shownUsage.map((u) => {
+        const lectures = u.lectures.filter((l) => (!from || l.date >= from) && (!to || l.date <= to));
+        return (
+          <section key={u.id} className="mt-8 break-inside-avoid">
+            <h2 className={LABEL}>
+              Package hours · {u.label} · {day(u.start)}
+              {u.end ? ` to ${day(u.end)}` : ""}
+            </h2>
+            <table className="mt-2 w-full text-sm">
+              <tbody>
+                {lectures.map((l) => (
+                  <tr key={l.id} className="border-b border-slate-200">
+                    <td className="py-1.5 pr-4 text-slate-700">{day(l.date)}</td>
+                    <td className="py-1.5 text-right text-slate-700">{hours(l.minutes)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+            <p className="mt-2 text-sm font-semibold text-slate-900">
+              {hours(u.usedMinutes)} used of {hours(u.totalMinutes)} · {hours(Math.max(u.totalMinutes - u.usedMinutes, 0))} left
+            </p>
+          </section>
+        );
+      })}
       {bank && (
         <section className="mt-8 break-inside-avoid">
           <h2 className={LABEL}>How to pay</h2>
