@@ -2077,8 +2077,8 @@ const MIGRATIONS: Migration[] = [
       `ALTER TABLE journal_entries DROP CONSTRAINT journal_entries_source_check`,
       `ALTER TABLE journal_entries ADD CONSTRAINT journal_entries_source_check CHECK (source IN ('invoice', 'credit_note', 'payment', 'lecture', 'expense', 'package', 'release', 'expiry', 'refund', 'write_off'))`,
       `ALTER TABLE client_agreements ADD COLUMN lapse text CHECK (lapse IN ('forfeit', 'credit', 'rollover'))`,
-      `ALTER TABLE client_agreements ADD COLUMN carried_minor integer NOT NULL DEFAULT 0 CHECK (carried_minor >= 0)`,
-      `ALTER TABLE client_agreements ADD COLUMN carried_minutes integer NOT NULL DEFAULT 0 CHECK (carried_minutes >= 0)`,
+      // a package that took over the hours left on the one it replaced: what carries is worked out from that package's own use, so it never goes out of step
+      `ALTER TABLE client_agreements ADD COLUMN rolled_from uuid REFERENCES client_agreements (id)`,
     ],
   },
 ];

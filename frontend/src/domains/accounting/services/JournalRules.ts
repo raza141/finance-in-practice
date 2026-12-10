@@ -57,7 +57,8 @@ export class JournalRules {
   private static walk(sources: readonly Source[]) {
     const out = new Map<string, Line[]>();
     const positions = new Map<string, { owedMinor: number; creditMinor: number }>();
-    const rank = (s: Source) => (s.kind === "payment" || s.kind === "refund" ? 2 : s.kind === "credit_note" || s.kind === "write_off" || s.toCredit ? 1 : 0);
+    // same day: charges first, then credits, then money in, and money handed back last, so a refund never runs ahead of the payment it returns
+    const rank = (s: Source) => (s.kind === "refund" ? 3 : s.kind === "payment" ? 2 : s.kind === "credit_note" || s.kind === "write_off" || s.toCredit ? 1 : 0);
     const groups = new Map<string, Source[]>();
     for (const s of sources) {
       if (s.amountMinor <= 0) continue;

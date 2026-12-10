@@ -129,10 +129,10 @@ export class PackageRepository {
         WHERE client_id = ${clientId} AND archived_at IS NULL AND service_id = (SELECT id FROM services WHERE code = 'PKG')
       `,
       this.sql`
-        INSERT INTO client_agreements (client_id, service_id, unit, currency, rate_minor, starts_on, ends_on, scope, hours_per_month, defer_revenue, carried_minor, carried_minutes)
+        INSERT INTO client_agreements (client_id, service_id, unit, currency, rate_minor, starts_on, ends_on, scope, hours_per_month, defer_revenue, rolled_from)
         SELECT ${clientId}, s.id, p.billing, p.currency, COALESCE(${priceMinor}::integer, p.price_minor), ${startsOn}, ${endsOn}::date,
                p.name || CASE p.billing WHEN 'hour' THEN ': by the hour' WHEN 'month' THEN ': ' || p.hours || ' live hours a month' ELSE ': ' || p.hours || ' live hours' END,
-               p.hours, p.billing <> 'hour', ${leftover?.choice === "rollover" ? leftover.valueMinor : 0}::integer, ${leftover?.choice === "rollover" ? leftover.minutes : 0}::integer
+               p.hours, p.billing <> 'hour', (SELECT o.id FROM client_agreements o WHERE ${leftover?.choice === "rollover"} AND o.client_id = ${clientId} AND o.archived_at = now() AND o.lapse = 'rollover' ORDER BY o.starts_on DESC LIMIT 1)
         FROM packages p, services s
         WHERE p.id = ${packageId} AND p.price_minor IS NOT NULL AND s.code = 'PKG'
       `,

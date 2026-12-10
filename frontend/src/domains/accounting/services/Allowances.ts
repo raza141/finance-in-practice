@@ -17,9 +17,8 @@ export interface Pot {
   monthly: boolean;
   /** Replaced by another package: the window ends then, and what became of the hours left (null: forfeited). */
   lapse?: "forfeit" | "credit" | "rollover" | null;
-  /** Hours and value carried over from the package this one replaced: the sale charges only the price, but both are used up here. */
-  carriedMinor?: number;
-  carriedMinutes?: number;
+  /** The package this one took the unused hours of (rolled over): what was left of it is added here, so the sale charges only the price but the hours and value used up here include it. */
+  rolledFrom?: string | null;
 }
 
 /** A lecture taught inside a package (it has no charge of its own). */
@@ -35,6 +34,15 @@ interface Window {
   pot: Pot;
   start: string;
   end: string | null;
+}
+
+interface Consumed {
+  total: number;
+  value: number;
+  used: number;
+  earned: number;
+  releases: Source[];
+  covered: Usage["lectures"];
 }
 
 /** One period of a package as it stands: its hours, what has been used, and the lectures taught inside it. */
@@ -96,59 +104,84 @@ export class Allowances {
         windows.push({ id: uuidOf(`${pot.id}:${start}`), pot, start, end });
       }
     }
-    const value = (w: Window) => w.pot.priceMinor + (w.pot.carriedMinor ?? 0);
-    const minutesOf = (w: Window) => w.pot.hours * 60 + (w.pot.carriedMinutes ?? 0);
-    const used = new Map<string, number>(); // window id -> minutes
-    const earned = new Map<string, number>(); // window id -> released minor
-    const covered = new Map<string, Usage["lectures"]>();
-    const releases: Source[] = [];
+    // Which period each lecture falls in depends on dates only.
+    const inWindow = new Map<string, Taught[]>();
     for (const t of [...taught].sort((a, b) => a.date.localeCompare(b.date) || a.id.localeCompare(b.id))) {
       const w = windows
         .filter((x) => x.pot.clientId === t.clientId && x.start <= t.date && (!x.end || t.date <= x.end))
         .sort((a, b) => b.start.localeCompare(a.start))[0];
-      if (!w || t.minutes <= 0) continue;
-      const total = minutesOf(w);
-      const left = total - (used.get(w.id) ?? 0);
-      const minutes = Math.min(t.minutes, Math.max(left, 0));
-      covered.set(w.id, [...(covered.get(w.id) ?? []), { id: t.id, date: t.date, minutes: t.minutes, coveredMinutes: minutes }]);
-      if (minutes <= 0) continue;
-      const before = earned.get(w.id) ?? 0;
-      const amount = left - minutes === 0 ? value(w) - before : Math.round((value(w) * minutes) / total);
-      used.set(w.id, (used.get(w.id) ?? 0) + minutes);
-      earned.set(w.id, before + amount);
-      releases.push({
-        kind: "release",
-        id: t.id,
-        clientId: t.clientId,
-        currency: w.pot.currency,
-        date: t.date,
-        amountMinor: amount,
-        memo: `Hours used: ${w.pot.label}`.slice(0, 200),
-        revenueAccount: ACCOUNT.REVENUE,
-      });
+      if (w && t.minutes > 0) inWindow.set(w.id, [...(inWindow.get(w.id) ?? []), t]);
     }
-    return { windows, used, earned, covered, releases, value, minutesOf };
+    const byPot = new Map(pots.map((p) => [p.id, p]));
+    const memo = new Map<string, Consumed>();
+    /** What a rolled-over package brings: what was left of the package it replaced (its last period), including anything that one had brought. */
+    const carried = (pot: Pot, w: Window): { minor: number; minutes: number } => {
+      const from = pot.rolledFrom ? byPot.get(pot.rolledFrom) : undefined;
+      if (!from || w.start !== pot.startsOn) return { minor: 0, minutes: 0 };
+      const last = windows.filter((x) => x.pot.id === from.id).sort((a, b) => b.start.localeCompare(a.start))[0];
+      if (!last) return { minor: 0, minutes: 0 };
+      const c = consume(last);
+      return { minor: Math.max(c.value - c.earned, 0), minutes: Math.max(c.total - c.used, 0) };
+    };
+    const consume = (w: Window): Consumed => {
+      const known = memo.get(w.id);
+      if (known) return known;
+      const carry = carried(w.pot, w);
+      const total = w.pot.hours * 60 + carry.minutes;
+      const value = w.pot.priceMinor + carry.minor;
+      let used = 0;
+      let earned = 0;
+      const releases: Source[] = [];
+      const covered: Usage["lectures"] = [];
+      for (const t of inWindow.get(w.id) ?? []) {
+        const left = total - used;
+        const minutes = Math.min(t.minutes, Math.max(left, 0));
+        covered.push({ id: t.id, date: t.date, minutes: t.minutes, coveredMinutes: minutes });
+        if (minutes <= 0) continue;
+        // the last hour earns exactly what is left, so the pieces add up to the whole
+        const amount = left - minutes === 0 ? value - earned : Math.round((value * minutes) / total);
+        used += minutes;
+        earned += amount;
+        releases.push({
+          kind: "release",
+          id: t.id,
+          clientId: t.clientId,
+          currency: w.pot.currency,
+          date: t.date,
+          amountMinor: amount,
+          memo: `Hours used: ${w.pot.label}`.slice(0, 200),
+          revenueAccount: ACCOUNT.REVENUE,
+        });
+      }
+      const done = { total, value, used, earned, releases, covered };
+      memo.set(w.id, done);
+      return done;
+    };
+    return { windows, consume };
   }
 
   /** What each package period holds and has used, for a statement and for deciding what is left when a package is replaced. */
   static usage(pots: readonly Pot[], taught: readonly Taught[], today: string): Usage[] {
-    const { windows, used, earned, covered, value, minutesOf } = Allowances.run(pots, taught, today);
-    return windows.map((w) => ({
-      id: w.id,
-      clientId: w.pot.clientId,
-      label: w.pot.label,
-      start: w.start,
-      end: w.end,
-      totalMinutes: minutesOf(w),
-      usedMinutes: used.get(w.id) ?? 0,
-      valueMinor: value(w),
-      earnedMinor: earned.get(w.id) ?? 0,
-      lectures: covered.get(w.id) ?? [],
-    }));
+    const { windows, consume } = Allowances.run(pots, taught, today);
+    return windows.map((w) => {
+      const c = consume(w);
+      return {
+        id: w.id,
+        clientId: w.pot.clientId,
+        label: w.pot.label,
+        start: w.start,
+        end: w.end,
+        totalMinutes: c.total,
+        usedMinutes: c.used,
+        valueMinor: c.value,
+        earnedMinor: c.earned,
+        lectures: c.covered,
+      };
+    });
   }
 
   static of(pots: readonly Pot[], taught: readonly Taught[], today: string): Source[] {
-    const { windows, earned, releases, value } = Allowances.run(pots, taught, today);
+    const { windows, consume } = Allowances.run(pots, taught, today);
     const out: Source[] = [];
     for (const w of windows) {
       out.push({
@@ -163,12 +196,13 @@ export class Allowances {
         revenueAccount: ACCOUNT.DEFERRED,
       });
     }
-    out.push(...releases);
+    for (const w of windows) out.push(...consume(w).releases);
     for (const w of windows) {
       // A package replaced early closes at once; one that simply runs out lapses the day after its end. Hours carried to a new package stay in Deferred revenue.
       const closed = w.pot.lapse != null;
       if (!w.end || (w.end >= today && !closed) || w.pot.lapse === "rollover") continue;
-      const rest = value(w) - (earned.get(w.id) ?? 0);
+      const c = consume(w);
+      const rest = c.value - c.earned;
       if (rest <= 0) continue;
       out.push({
         kind: "expiry",

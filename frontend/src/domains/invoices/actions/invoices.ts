@@ -339,7 +339,12 @@ export async function voidInvoice(formData: FormData): Promise<void> {
   const id = String(formData.get("id"));
   const doc = await repo.byId(id);
   if (doc?.docType === "receipt" && !doc.relatedId) await repo.voidQuickReceipt(id, actor);
-  else if (await repo.void(id, actor)) await LectureRepository.fromEnv()?.release(id, actor); // a voided proforma lets go of its lectures
+  else if (await repo.void(id, actor)) {
+    // a voided proforma, or an invoice made straight from lectures, lets go of them so they can be billed again (their revenue was booked when taught: the books don't move)
+    const lectures = LectureRepository.fromEnv();
+    await lectures?.release(id, actor);
+    if (doc?.docType === "invoice") await lectures?.release(id, actor, "invoiced");
+  }
   redirect(`/admin/invoices/${id}`);
 }
 
