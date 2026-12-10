@@ -62,10 +62,10 @@ describe("service periods", () => {
     expect(InvoiceContract.periodProblem("", "quote")).toBeNull();
   });
   it("prints periods as months, days and ranges, never from the issue date", () => {
-    expect(InvoiceEmails.period("2026-10")).toBe("October 2026");
-    expect(InvoiceEmails.period("2026-10-01/2026-11-30")).toBe("1 October–30 November 2026");
-    expect(InvoiceEmails.period("2026-10-01/2026-10-15")).toBe("1–15 October 2026");
-    expect(InvoiceEmails.period("2026-12-01/2027-01-31")).toBe("1 December 2026–31 January 2027");
+    expect(InvoiceEmails.period("2026-10")).toBe("Oct 2026");
+    expect(InvoiceEmails.period("2026-10-01/2026-11-30")).toBe("1 Oct–30 Nov 2026");
+    expect(InvoiceEmails.period("2026-10-01/2026-10-15")).toBe("1–15 Oct 2026");
+    expect(InvoiceEmails.period("2026-12-01/2027-01-31")).toBe("1 Dec 2026–31 Jan 2027");
     expect(LinePricing.periodStart("2026-10")).toBe("2026-10-01");
     expect(LinePricing.periodStart("2026-10-01/2026-11-30")).toBe("2026-10-01");
     expect(LinePricing.periodStart("To be agreed")).toBeNull();
@@ -194,7 +194,7 @@ describe("one service, several bases on one document", () => {
       [undefined, "fee", 1, 500_000, "manual", "2026-10-01/2026-11-30"],
     ]);
     // October's work invoiced on 5 November still prints October.
-    expect(InvoiceEmails.period(verified[0].period!)).toBe("October 2026");
+    expect(InvoiceEmails.period(verified[0].period!)).toBe("Oct 2026");
   });
   it("never turns a missing price or basis into a zero line", () => {
     expect(parse([{ ...cf, description: "CFA", period: "2026-10", unit: "month", quantity: "1", unitPrice: "" }]).ok).toBe(false);

@@ -9,7 +9,7 @@ import { InvoiceMath } from "../services/InvoiceMath";
 import type { Invoice } from "../types";
 import { DocumentFrame, FromBlock, LABEL, ROW_LABEL, TermsBlock, TextBlock, ThankYou } from "./DocumentParts";
 
-const TH = "px-3 py-3 print:py-2 text-xs font-semibold text-slate-900 ";
+const TH = "px-3 py-3 print:py-2 whitespace-nowrap text-xs font-semibold text-slate-900 ";
 /** Bank rows whose values are codes, set in mono. */
 const CODE_ROWS = new Set(["Account number", "IBAN", "SWIFT / BIC"]);
 
@@ -36,6 +36,8 @@ function agreementMonths(startsOn: string): string {
 export function InvoiceDocument({ invoice, settings }: { invoice: Invoice; settings: BillingSettings }) {
   const docType = invoice.docType === "receipt" ? "invoice" : invoice.docType;
   const money = (minor: number) => InvoiceMath.money(minor, invoice.currency);
+  // Lines and the rows above the total drop an empty ".00"; the total keeps it.
+  const short = (minor: number) => money(minor).replace(/\.00$/, "");
   const today = new ZonedCalendar(InvoiceContract.DEFAULT_TIME_ZONE).today();
   const isInvoice = docType === "invoice";
   const bankRows = (isInvoice || docType === "quote" || docType === "proforma") && invoice.bank ? InvoiceEmails.bankRows(invoice.bank) : [];
@@ -115,7 +117,7 @@ export function InvoiceDocument({ invoice, settings }: { invoice: Invoice; setti
           <thead>
             <tr className="border-b border-slate-200 text-left">
               <th className={`${TH} w-14`}>No.</th>
-              <th className={TH}>Description</th>
+              <th className={`${TH} w-full`}>Description</th>
               {hasPeriod && <th className={TH}>{consultancy ? "Date" : "Period"}</th>}
               <th className={`${TH} text-right`}>Qty</th>
               <th className={`${TH} text-right`}>Unit price</th>
@@ -138,9 +140,9 @@ export function InvoiceDocument({ invoice, settings }: { invoice: Invoice; setti
                   {item.quantity}
                   {item.unit && <span className="ml-1 text-xs text-slate-500">{SettingsContract.unitLabel(settings, item.unit, item.quantity)}</span>}
                 </td>
-                <td className="px-3 py-4 print:py-2 text-right whitespace-nowrap tabular-nums">{money(item.unitMinor)}</td>
+                <td className="px-3 py-4 print:py-2 text-right whitespace-nowrap tabular-nums">{short(item.unitMinor)}</td>
                 {taxDoc && <td className="px-3 py-4 print:py-2 text-right whitespace-nowrap tabular-nums">{InvoiceMath.percent(invoice.taxRateBp)}%</td>}
-                <td className="px-3 py-4 print:py-2 text-right font-bold whitespace-nowrap text-slate-900 tabular-nums">{money(item.amountMinor)}</td>
+                <td className="px-3 py-4 print:py-2 text-right font-bold whitespace-nowrap text-slate-900 tabular-nums">{short(item.amountMinor)}</td>
               </tr>
             ))}
           </tbody>
@@ -151,33 +153,33 @@ export function InvoiceDocument({ invoice, settings }: { invoice: Invoice; setti
       <div className="mt-8 flex justify-end print:mt-4">
         <dl className="grid w-full break-inside-avoid grid-cols-[1fr_auto] sm:w-[19rem] print:w-[19rem] gap-x-6 gap-y-2 rounded-md border border-slate-200 border-l-4 border-l-gold bg-slate-50 px-5 py-4 text-sm tabular-nums print:gap-y-1 print:px-4 print:py-2.5">
           <dt className="text-slate-500">Subtotal</dt>
-          <dd className="text-right text-slate-500">{money(invoice.subtotalMinor)}</dd>
+          <dd className="text-right text-slate-500">{short(invoice.subtotalMinor)}</dd>
           {invoice.discountMinor > 0 && (
             <>
               <dt className="text-slate-500">Discount</dt>
-              <dd className="text-right text-slate-500">−{money(invoice.discountMinor)}</dd>
+              <dd className="text-right text-slate-500">−{short(invoice.discountMinor)}</dd>
             </>
           )}
           {invoice.taxRateBp > 0 && (
             <>
               <dt className="text-slate-500">VAT ({InvoiceMath.percent(invoice.taxRateBp)}%)</dt>
-              <dd className="text-right text-slate-500">{money(invoice.taxMinor)}</dd>
+              <dd className="text-right text-slate-500">{short(invoice.taxMinor)}</dd>
             </>
           )}
           {isInvoice && settled > 0 && (
             <>
               <dt className="text-slate-500">Total</dt>
-              <dd className="text-right text-slate-500">{money(invoice.totalMinor)}</dd>
+              <dd className="text-right text-slate-500">{short(invoice.totalMinor)}</dd>
               {invoice.paidMinor > 0 && (
                 <>
                   <dt className="text-emerald-700">Paid to date</dt>
-                  <dd className="text-right text-emerald-700">−{money(invoice.paidMinor)}</dd>
+                  <dd className="text-right text-emerald-700">−{short(invoice.paidMinor)}</dd>
                 </>
               )}
               {invoice.creditedMinor > 0 && (
                 <>
                   <dt className="text-emerald-700">Credited</dt>
-                  <dd className="text-right text-emerald-700">−{money(invoice.creditedMinor)}</dd>
+                  <dd className="text-right text-emerald-700">−{short(invoice.creditedMinor)}</dd>
                 </>
               )}
             </>
