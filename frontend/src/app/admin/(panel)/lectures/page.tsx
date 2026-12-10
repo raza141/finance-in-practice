@@ -13,7 +13,6 @@ import { proformaProblem } from "@/domains/billing/services/ProformaBuilder";
 import { LectureRules } from "@/domains/billing/services/LectureRules";
 import type { Lecture } from "@/domains/billing/types";
 import { ZonedCalendar } from "@/domains/booking/services/ZonedCalendar";
-import { RAISED_GOLD } from "@/core/components/ui/buttonStyles";
 import { ServiceRepository } from "@/domains/catalogue/server/ServiceRepository";
 import { AgreementRepository } from "@/domains/invoices/server/AgreementRepository";
 import { ClientRepository } from "@/domains/invoices/server/ClientRepository";
