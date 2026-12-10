@@ -1,6 +1,7 @@
 import { createHash } from "node:crypto";
 
 import type { Currency } from "@/domains/invoices/types";
+import { AgreementPeriod } from "@/domains/students/services/AgreementPeriod";
 
 import { ACCOUNT, type Source } from "../types";
 
@@ -15,6 +16,8 @@ export interface Pot {
   startsOn: string;
   endsOn: string | null;
   monthly: boolean;
+  /** The end date is the agreed one (not an early replacement), so a monthly fee's cut last month is charged by days. */
+  byDays?: boolean;
   /** Replaced by another package: the window ends then, and what became of the hours left (null: forfeited). */
   lapse?: "forfeit" | "credit" | "rollover" | null;
   /** The package this one took the unused hours of (rolled over): what was left of it is added here, so the sale charges only the price but the hours and value used up here include it. */
@@ -34,6 +37,7 @@ interface Window {
   pot: Pot;
   start: string;
   end: string | null;
+  priceMinor: number;
 }
 
 interface Consumed {
@@ -92,7 +96,7 @@ export class Allowances {
     const windows: Window[] = [];
     for (const pot of pots) {
       if (!pot.monthly) {
-        windows.push({ id: pot.id, pot, start: pot.startsOn, end: pot.endsOn });
+        windows.push({ id: pot.id, pot, start: pot.startsOn, end: pot.endsOn, priceMinor: pot.priceMinor });
         continue;
       }
       // Periods run from the start day: 15 Dec to 14 Jan, then 15 Jan to 14 Feb.
@@ -101,7 +105,8 @@ export class Allowances {
         if (start > today || (pot.endsOn && start > pot.endsOn)) break;
         const lastDay = new Date(Date.parse(`${addMonths(pot.startsOn, k + 1)}T00:00:00Z`) - 86_400_000).toISOString().slice(0, 10);
         const end = pot.endsOn && pot.endsOn < lastDay ? pot.endsOn : lastDay;
-        windows.push({ id: uuidOf(`${pot.id}:${start}`), pot, start, end });
+        const priceMinor = pot.byDays ? AgreementPeriod.fee({ ...pot, rateMinor: pot.priceMinor }, { index: k, start, end }).minor : pot.priceMinor;
+        windows.push({ id: uuidOf(`${pot.id}:${start}`), pot, start, end, priceMinor });
       }
     }
     // Which period each lecture falls in depends on dates only.
@@ -128,7 +133,7 @@ export class Allowances {
       if (known) return known;
       const carry = carried(w.pot, w);
       const total = w.pot.hours * 60 + carry.minutes;
-      const value = w.pot.priceMinor + carry.minor;
+      const value = w.priceMinor + carry.minor;
       let used = 0;
       let earned = 0;
       const releases: Source[] = [];
@@ -190,7 +195,7 @@ export class Allowances {
         clientId: w.pot.clientId,
         currency: w.pot.currency,
         date: w.start,
-        amountMinor: w.pot.priceMinor,
+        amountMinor: w.priceMinor,
         memo: `Package ${w.pot.label}`.slice(0, 200),
         description: `${w.pot.label}: ${w.pot.hours} hours`,
         revenueAccount: ACCOUNT.DEFERRED,

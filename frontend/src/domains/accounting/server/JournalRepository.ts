@@ -189,7 +189,8 @@ export class JournalRepository {
       SELECT a.id, a.client_id, a.currency, a.rate_minor, a.hours_per_month AS hours, a.unit, a.starts_on::text AS starts_on, a.lapse, a.rolled_from,
         CASE WHEN a.archived_at IS NULL THEN a.ends_on::text
              ELSE LEAST(COALESCE(a.ends_on, '9999-12-31'::date), GREATEST((a.archived_at AT TIME ZONE 'Asia/Dubai')::date, a.starts_on))::text END AS ends_on,
-        COALESCE(NULLIF(split_part(a.scope, ':', 1), ''), 'Package') AS label
+        COALESCE(NULLIF(split_part(a.scope, ':', 1), ''), 'Package') AS label,
+        (a.archived_at IS NULL OR (a.archived_at AT TIME ZONE 'Asia/Dubai')::date >= a.ends_on) AS by_days
       FROM client_agreements a
       WHERE a.defer_revenue AND a.hours_per_month IS NOT NULL AND a.unit IN ('package', 'month') AND (${clientId}::uuid IS NULL OR a.client_id = ${clientId}::uuid)
     `) as {
@@ -202,6 +203,7 @@ export class JournalRepository {
       starts_on: string;
       ends_on: string | null;
       label: string;
+      by_days: boolean | null;
       lapse: "forfeit" | "credit" | "rollover" | null;
       rolled_from: string | null;
     }[];
@@ -227,6 +229,7 @@ export class JournalRepository {
         startsOn: p.starts_on,
         endsOn: p.ends_on,
         monthly: p.unit === "month",
+        byDays: p.by_days === true,
         lapse: p.lapse,
         rolledFrom: p.rolled_from,
       })),

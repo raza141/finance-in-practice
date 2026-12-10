@@ -42,6 +42,13 @@ describe("Allowances", () => {
     expect(rel.map((s) => s.amountMinor)).toEqual([3333, 3333, 3334]); // the 4th lecture earns nothing
     expect(rel.reduce((n, s) => n + s.amountMinor, 0)).toBe(10000);
   });
+  it("a monthly fee's days left over at the agreed end are charged by days", () => {
+    const month: Pot = { ...pkg, hours: 30, priceMinor: 300_000, startsOn: "2027-04-10", endsOn: "2027-05-20", monthly: true, byDays: true };
+    const sales = (pot: Pot) => Allowances.of([pot], [], "2027-05-21").filter((x) => x.kind === "package").map((x) => x.amountMinor);
+    expect(sales(month)).toEqual([300_000, 106_452]);
+    expect(sales({ ...month, byDays: false })).toEqual([300_000, 300_000]);
+  });
+
   it("a monthly fee renews from the start day: 24 hours a period, unused hours lapse when it ends", () => {
     const month: Pot = { ...pkg, hours: 24, priceMinor: 240000, startsOn: "2026-12-15", endsOn: null, monthly: true };
     const src = Allowances.of([month], [t("n", "2026-12-20", 120), t("d", "2027-01-16", 60)], "2027-01-20");

@@ -1,7 +1,9 @@
 import { CatalogueContract } from "@/domains/catalogue/services/CatalogueContract";
 import type { Service } from "@/domains/catalogue/types";
+import { AgreementPeriod, type Period } from "@/domains/students/services/AgreementPeriod";
 
 import type { Agreement, Currency, InvoiceItem, ItemUnit } from "../types";
+import { InvoiceMath } from "./InvoiceMath";
 
 /** What a line is priced against when added or checked. */
 export interface PricingContext {
@@ -33,11 +35,78 @@ export class LinePricing {
     return match ? match[1] : null;
   }
 
-  /** Agreements of this client for this service in force on `date`, any basis (the user chooses; never picked silently). */
+  /** Agreements of this client for this service in force on `date`, any basis (on a line the user chooses between them). */
   static agreementsFor(agreements: readonly Agreement[], clientId: string | null, serviceId: string, date: string): Agreement[] {
     return agreements.filter(
       (a) => a.clientId === clientId && a.serviceId === serviceId && !a.archivedAt && a.startsOn <= date && (a.endsOn === null || a.endsOn >= date),
     );
+  }
+
+  /**
+   * A new invoice's lines from the client's agreements: those running today, else those still to start.
+   * A monthly one gets its current agreement month, a package its dates. A service with two of them gets
+   * no line (the owner picks), and lines stay in one currency. `recurring`: a monthly one has months left.
+   * Null when nothing fills.
+   */
+  static agreementLines(
+    agreements: readonly Agreement[],
+    clientId: string | null,
+    today: string,
+  ): { items: InvoiceItem[]; agreement: Agreement; recurring: boolean } | null {
+    const open = agreements.filter((a) => a.clientId === clientId && !a.archivedAt && (a.endsOn === null || a.endsOn >= today));
+    const running = open.filter((a) => a.startsOn <= today);
+    const found = running.length > 0 ? running : open;
+    const single = found.filter((a) => found.filter((b) => b.serviceId === a.serviceId).length === 1);
+    const used = single.filter((a) => a.currency === single[0].currency);
+    if (used.length === 0) return null;
+    let recurring = false;
+    const items = used.map((a): InvoiceItem => {
+      const month = a.unit === "month" ? (AgreementPeriod.at(a, today) ?? AgreementPeriod.nth(a, 0)) : null;
+      if (month && AgreementPeriod.nth(a, month.index + 1)) recurring = true;
+      const line = {
+        description: a.serviceName,
+        serviceId: a.serviceId,
+        unit: a.unit,
+        quantity: 1,
+        unitMinor: a.rateMinor,
+        amountMinor: a.rateMinor,
+        pricingSource: "agreement" as const,
+        agreementId: a.id,
+      };
+      if (month) return { ...line, ...LinePricing.monthLine(a, month) };
+      return a.unit === "package" && a.endsOn ? { ...line, period: `${a.startsOn}/${a.endsOn}` } : line;
+    });
+    return { items, agreement: used[0], recurring };
+  }
+
+  /** One agreement month as a line's period and money; a month charged by days says so. */
+  static monthLine(a: Agreement, month: Period): Pick<InvoiceItem, "period" | "unitMinor" | "amountMinor" | "detail"> {
+    const fee = AgreementPeriod.fee(a, month);
+    return {
+      period: `${month.start}/${month.end}`,
+      unitMinor: fee.minor,
+      amountMinor: fee.minor,
+      ...(fee.minor !== a.rateMinor && { detail: `${fee.days} of ${fee.of} days at ${InvoiceMath.money(a.rateMinor, a.currency)} a month` }),
+    };
+  }
+
+  /** The agreement's price for a line dated `date`: a month cut short by the end date costs its days. */
+  static agreementRate(a: Agreement, date: string): number {
+    const month = a.unit === "month" ? AgreementPeriod.at(a, date) : null;
+    return month ? AgreementPeriod.fee(a, month).minor : a.rateMinor;
+  }
+
+  /**
+   * A recurring copy's line, moved to the agreement's next month (cut and charged by days at its end).
+   * `more`: another month follows. Null for a line that isn't an agreement month: copy it as it is.
+   */
+  static nextAgreementLine(item: InvoiceItem, agreements: readonly Agreement[]): { line: InvoiceItem; more: boolean } | null {
+    const a = agreements.find((x) => x.id === item.agreementId);
+    const from = LinePricing.periodStart(item.period);
+    const current = a && a.unit === "month" && from && item.period?.includes("/") ? AgreementPeriod.at(a, from) : null;
+    const next = a && current ? AgreementPeriod.nth(a, current.index + 1) : null;
+    if (!a || !next) return null;
+    return { line: { ...item, detail: undefined, ...LinePricing.monthLine(a, next) }, more: AgreementPeriod.nth(a, next.index + 1) !== null };
   }
 
   /** The catalogue price for a service line, or null (a missing price stays missing). */
@@ -86,7 +155,7 @@ export class LinePricing {
           LinePricing.agreementsFor([agreement], context.clientId, service.id, date).length === 1 &&
           agreement.unit === unit &&
           agreement.currency === context.currency &&
-          agreement.rateMinor === item.unitMinor;
+          LinePricing.agreementRate(agreement, date) === item.unitMinor;
         if (valid) [source, agreementId] = ["agreement", agreement.id];
       } else if (item.pricingSource === "catalogue") {
         if (LinePricing.cataloguePrice(service, unit, context.currency, date)?.rateMinor === item.unitMinor) source = "catalogue";

@@ -100,6 +100,7 @@ export function InvoiceForm({
   const [termsTouched, setTermsTouched] = useState(Boolean(id));
   const [dueDate, setDueDate] = useState(initial.dueDate);
   const [layout, setLayout] = useState<DocumentLayout>(initial.layout);
+  const [recurring, setRecurring] = useState(initial.recurring);
   const [paying, setPaying] = useState(false);
   const [preview, setPreview] = useState<Invoice | null>(null);
   const [previewErrors, setPreviewErrors] = useState<InvoiceFieldErrors | null>(null);
@@ -144,8 +145,8 @@ export function InvoiceForm({
   /**
    * The price a line gets for a basis and currency: the catalogue's for a
    * service line (else empty, never another basis's rate), the Settings rate
-   * for a custom line in the default currency. Agreements are only applied by
-   * picking one.
+   * for a custom line in the default currency. On a line, an agreement is
+   * applied by picking it (a new invoice starts from the client's agreement).
    */
   const priced = (r: Row, unit: ItemUnit, cur: Currency): Partial<Row> => {
     const fixed = BASIS[unit].quantity === null ? { quantity: "1" } : {};
@@ -212,7 +213,7 @@ export function InvoiceForm({
     update(r.key, {
       unit: agreement.unit,
       ...(BASIS[agreement.unit].quantity === null && { quantity: "1" }),
-      unitPrice: InvoiceMath.majorInput(agreement.rateMinor),
+      unitPrice: InvoiceMath.majorInput(LinePricing.agreementRate(agreement, lineDate(r))),
       pricingSource: "agreement",
       agreementId: agreement.id,
     });
@@ -247,8 +248,14 @@ export function InvoiceForm({
 
   const pickClient = (clientId: string) => {
     const saved = clients.find((c) => c.id === clientId);
-    // Start from the client's courses and payment plan, unless lines were already filled in.
-    if (saved && saved.courses.length > 0 && rows.every((r) => !r.description && !r.unitPrice)) {
+    const agreed = saved && isInvoice ? LinePricing.agreementLines(agreements, saved.id, today) : null;
+    // Start from the client's agreement, else their courses and payment plan, unless lines were already filled in.
+    const blank = rows.every((r) => !r.description && !r.unitPrice);
+    if (agreed && blank) {
+      setCurrency(agreed.agreement.currency);
+      setRows(agreed.items.map((item) => toRow(item)));
+      setRecurring(agreed.recurring);
+    } else if (saved && saved.courses.length > 0 && blank) {
       setCurrency(saved.planCurrency);
       setRows(InvoiceContract.planItems(saved).map((item) => toRow(item)));
     } else {
@@ -256,7 +263,7 @@ export function InvoiceForm({
       setRows((list) => list.map((r) => (r.pricingSource === "agreement" ? { ...r, ...priced(r, r.unit as ItemUnit, currency) } : r)));
     }
     if (!termsTouched && (isInvoice || isQuote))
-      setTerms(InvoiceContract.resolveTerms(null, saved ?? null, { terms: settings.terms.default, days: settings.terms.days }));
+      setTerms(InvoiceContract.resolveTerms(agreed?.agreement ?? null, saved ?? null, { terms: settings.terms.default, days: settings.terms.days }));
     setClient(
       saved
         ? { clientId, clientName: saved.name, clientEmail: saved.email, clientPhone: saved.phone, clientAddress: saved.address }
@@ -755,7 +762,7 @@ export function InvoiceForm({
                 <textarea name="paymentInstructions" rows={2} maxLength={2000} defaultValue={initial.paymentInstructions} className={`${FIELD} resize-y`} />
               </Field>
               <label className="flex items-center gap-2 text-sm text-muted sm:col-span-2">
-                <input type="checkbox" name="recurring" defaultChecked={initial.recurring} className="accent-quant" />
+                <input type="checkbox" name="recurring" checked={recurring} onChange={(e) => setRecurring(e.target.checked)} className="accent-quant" />
                 Repeats monthly (offered under “Create this month’s drafts”)
               </label>
             </>

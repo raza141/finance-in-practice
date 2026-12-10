@@ -540,9 +540,6 @@ export default async function ClientPage({ params, searchParams }: PageProps<"/a
 
       <section id="agreements" className="mt-8 scroll-mt-16 rounded-lg border border-line p-5">
         <h2 className="text-lg">Agreements</h2>
-        <p className="mt-1 text-sm text-muted">
-          An agreed rate for one service, basis and currency over dates. On a new document it is offered for that service, never applied without you picking it.
-        </p>
         {agreements.length === 0 ? (
           <p className="mt-4 text-sm text-muted">No agreements: new lines use catalogue prices.</p>
         ) : (

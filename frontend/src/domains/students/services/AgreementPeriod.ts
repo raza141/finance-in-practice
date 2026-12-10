@@ -29,6 +29,17 @@ export class AgreementPeriod {
     return { index, start, end: a.endsOn && a.endsOn < next ? a.endsOn : next };
   }
 
+  /**
+   * What one agreement month costs. Days left over after full months, cut by the end date, are charged by
+   * days (10–20 May of a 10 May – 9 Jun month: 11/31 of the fee). The first month is always the whole fee.
+   */
+  static fee(a: Dated & { rateMinor: number }, period: Period): { minor: number; days: number; of: number } {
+    const full = ZonedCalendar.addDays(InvoiceMath.addMonths(a.startsOn, period.index + 1), -1);
+    const of = ZonedCalendar.daysBetween(period.start, full) + 1;
+    const days = ZonedCalendar.daysBetween(period.start, period.end) + 1;
+    return { minor: period.index === 0 || days >= of ? a.rateMinor : Math.round((a.rateMinor * days) / of), days, of };
+  }
+
   /** The agreement month that contains `date` (YYYY-MM-DD), or null outside the agreement. */
   static at(a: Dated, date: string): Period | null {
     if (date < a.startsOn || (a.endsOn && date > a.endsOn)) return null;

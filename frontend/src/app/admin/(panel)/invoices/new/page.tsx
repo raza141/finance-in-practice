@@ -11,6 +11,7 @@ import { InvoiceForm } from "@/domains/invoices/components/InvoiceForm";
 import { BookingPrefillLoader } from "@/domains/invoices/server/BookingPrefillLoader";
 import { ClientRepository } from "@/domains/invoices/server/ClientRepository";
 import { InvoiceFormLoader } from "@/domains/invoices/server/InvoiceFormLoader";
+import { LinePricing } from "@/domains/invoices/services/LinePricing";
 import { InvoiceContract } from "@/domains/invoices/services/InvoiceContract";
 import type { InvoiceInput } from "@/domains/invoices/types";
 
@@ -36,8 +37,10 @@ export default async function NewInvoicePage({ searchParams }: PageProps<"/admin
   const today = new ZonedCalendar(InvoiceContract.DEFAULT_TIME_ZONE).today();
   const docType = query.type === "quote" ? "quote" : "invoice";
   const { settings } = options;
-  // The client's usual terms, else the business default (an agreement picked on a line can set them).
-  const terms = InvoiceContract.resolveTerms(null, client || null, { terms: settings.terms.default, days: settings.terms.days });
+  // An invoice for a client with an agreement starts filled from it (a booking prefills its own session instead).
+  const agreed = docType === "invoice" && !prefill && client ? LinePricing.agreementLines(options.agreements, client.id, today) : null;
+  // The agreement's terms, else the client's usual ones, else the business default.
+  const terms = InvoiceContract.resolveTerms(agreed?.agreement ?? null, client || null, { terms: settings.terms.default, days: settings.terms.days });
   const initial: InvoiceInput = {
     agreement: null,
     docType,
@@ -48,8 +51,10 @@ export default async function NewInvoicePage({ searchParams }: PageProps<"/admin
     clientEmail: client?.email ?? prefill?.clientEmail ?? "",
     clientPhone: client?.phone ?? "",
     clientAddress: client?.address ?? "",
-    currency: client?.planCurrency ?? settings.currency,
-    items: client?.courses.length
+    currency: agreed?.agreement.currency ?? client?.planCurrency ?? settings.currency,
+    items: agreed
+      ? agreed.items
+      : client?.courses.length
       ? InvoiceContract.planItems(client)
       : prefill
       ? [
@@ -76,7 +81,7 @@ export default async function NewInvoicePage({ searchParams }: PageProps<"/admin
     paymentLink: "",
     layout: "standard",
     sections: { scope: "", deliverables: "", expenses: "", assumptions: "" },
-    recurring: client?.planUnit === "month",
+    recurring: agreed ? agreed.recurring : client?.planUnit === "month",
   };
 
   return (

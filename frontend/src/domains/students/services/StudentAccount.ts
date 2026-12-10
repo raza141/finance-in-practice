@@ -119,7 +119,7 @@ export class StudentAccount {
     for (const a of live.filter((x) => x.unit === "month")) {
       for (const period of AgreementPeriod.all(a)) {
         const row = months.get(period.start.slice(0, 7));
-        if (row) StudentAccount.add(row.agreed, a.currency, a.rateMinor);
+        if (row) StudentAccount.add(row.agreed, a.currency, AgreementPeriod.fee(a, period).minor);
       }
     }
     // Hourly or per-session: what the 1-on-1 time taken comes to beyond what was invoiced, at this month's rate.
@@ -136,7 +136,8 @@ export class StudentAccount {
     const monthlies = live.filter((a) => a.unit === "month");
     const nextMonthly = monthlies.find((a) => AgreementPeriod.all(a).some((p) => p.start.startsWith(nextMonth)));
     const basis = nextMonthly ?? live.find((a) => a.unit !== "month" && covers(a));
-    if (basis) plan = { unit: basis.unit, feeMinor: basis.rateMinor, currency: basis.currency };
+    const cut = basis?.unit === "month" ? AgreementPeriod.all(basis).find((p) => p.start.startsWith(nextMonth)) : null;
+    if (basis) plan = { unit: basis.unit, feeMinor: cut ? AgreementPeriod.fee(basis, cut).minor : basis.rateMinor, currency: basis.currency };
     // On a monthly agreement that has ended by then: no fee to estimate (not the client's old plan).
     else if (monthlies.length > 0) plan = null;
 
@@ -174,7 +175,12 @@ export class StudentAccount {
     return {
       ...a,
       monthsLeft,
-      remainingMinor: monthsLeft === null ? null : monthsLeft * a.rateMinor,
+      remainingMinor:
+        monthsLeft === null
+          ? null
+          : AgreementPeriod.all(a)
+              .slice(AgreementPeriod.all(a).length - monthsLeft)
+              .reduce((sum, p) => sum + AgreementPeriod.fee(a, p).minor, 0),
       period: shown ? { number: shown.index + 1, of, start: shown.start, end: shown.end } : null,
       daysLeft,
     };

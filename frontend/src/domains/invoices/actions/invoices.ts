@@ -369,6 +369,11 @@ async function copyAsDraft(repo: InvoiceRepository, source: Invoice, mode: CopyM
         : mode === "revise" && source.dueDate < today()
           ? ZonedCalendar.addDays(today(), 14)
           : source.dueDate;
+  // A monthly agreement's line moves with the agreement's own months: the last one is cut at its end and billed by days.
+  const ids = nextMonth ? source.items.flatMap((i) => (i.agreementId ? [i.agreementId] : [])) : [];
+  const agreements = ids.length ? ((await AgreementRepository.fromEnv()?.byIds(ids)) ?? []) : [];
+  const moved = source.items.map((item) => LinePricing.nextAgreementLine(item, agreements));
+  const finished = moved.some((m) => m && !m.more) && !moved.some((m) => m?.more);
   const input: InvoiceInput = {
     // A revised quote keeps its agreement block; an invoice made from it doesn't.
     agreement: docType === "quote" ? source.agreement : null,
@@ -381,14 +386,14 @@ async function copyAsDraft(repo: InvoiceRepository, source: Invoice, mode: CopyM
     clientPhone: source.clientPhone,
     clientAddress: source.clientAddress,
     currency: source.currency,
-    items: source.items.map((item, index) => ({
+    items: source.items.map((item, index) => moved[index]?.line ?? {
       ...item,
       description: roll(item.description),
       ...(item.detail && { detail: roll(item.detail) }),
       ...(item.period && { period: nextMonth ? InvoiceMath.nextPeriod(item.period) : item.period }),
       // Only an invoice made from a quote points at quote lines (undefined is dropped when stored).
       sourceLine: mode === "invoice-from-quote" ? index : undefined,
-    })),
+    }),
     discountMinor: source.discountMinor,
     taxRateBp: source.taxRateBp,
     trn: source.trn,
@@ -401,7 +406,7 @@ async function copyAsDraft(repo: InvoiceRepository, source: Invoice, mode: CopyM
     paymentLink: billable ? source.paymentLink : "",
     layout: source.layout,
     sections: source.sections,
-    recurring: billable && (nextMonth || mode === "duplicate") ? source.recurring : false,
+    recurring: billable && (nextMonth || mode === "duplicate") && !finished ? source.recurring : false,
   };
   return repo.createDraft(applyVat(input, await SettingsRepository.load()), billable || docType === "quote" ? source.bank : null, actor, {
     recursFrom,

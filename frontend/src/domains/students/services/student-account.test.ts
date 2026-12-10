@@ -147,8 +147,8 @@ describe("StudentAccount", () => {
       expect(month("2026-09").agreed).toEqual([{ currency: "AED", minor: 300_000 }]);
       // Invoiced less than agreed: both show.
       expect(month("2026-10")).toMatchObject({ agreed: [{ currency: "AED", minor: 300_000 }], billed: [{ currency: "AED", minor: 250_000 }] });
-      // Nov, Dec, Jan, Feb.
-      expect(view.agreements[0]).toMatchObject({ monthsLeft: 4, remainingMinor: 1_200_000, period: { number: 2, of: 6, start: "2026-10-01", end: "2026-10-31" } });
+      // Nov, Dec, Jan, and 1–15 Feb by days (15 of 28).
+      expect(view.agreements[0]).toMatchObject({ monthsLeft: 4, remainingMinor: 900_000 + 160_714, period: { number: 2, of: 6, start: "2026-10-01", end: "2026-10-31" } });
       // The monthly agreement wins over the hourly client plan.
       expect(view.plan).toEqual({ unit: "month", feeMinor: 300_000, currency: "AED" });
       expect(view.next.estimateMinor).toBe(300_000);

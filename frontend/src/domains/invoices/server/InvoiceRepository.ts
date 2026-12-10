@@ -617,6 +617,9 @@ export class InvoiceRepository {
        WHERE d.doc_type = 'invoice' AND d.recurring AND d.status IN ('sent', 'paid')
          AND d.issue_date < date_trunc('month', now() AT TIME ZONE 'Asia/Dubai')::date
          AND NOT EXISTS (SELECT 1 FROM invoices n WHERE n.recurs_from = d.id)
+         -- nothing follows an invoice that already reaches the end of its monthly agreement
+         AND NOT EXISTS (SELECT 1 FROM jsonb_array_elements(d.items) i JOIN client_agreements a ON a.id::text = i->>'agreementId'
+                         WHERE a.unit = 'month' AND split_part(i->>'period', '/', 2) >= a.ends_on::text)
        ORDER BY d.client_name`,
     )) as InvoiceRow[];
     return rows.map(InvoiceRepository.toInvoice);
