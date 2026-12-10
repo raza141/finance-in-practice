@@ -42,14 +42,22 @@ describe("Allowances", () => {
     expect(rel.map((s) => s.amountMinor)).toEqual([3333, 3333, 3334]); // the 4th lecture earns nothing
     expect(rel.reduce((n, s) => n + s.amountMinor, 0)).toBe(10000);
   });
-  it("a monthly fee renews each month: 24 hours, unused hours lapse at month end", () => {
-    const month: Pot = { ...pkg, hours: 24, priceMinor: 240000, startsOn: "2026-11-10", endsOn: null, monthly: true };
-    const src = Allowances.of([month], [t("n", "2026-11-12", 120), t("d", "2026-12-03", 60)], "2026-12-10");
+  it("a monthly fee renews from the start day: 24 hours a period, unused hours lapse when it ends", () => {
+    const month: Pot = { ...pkg, hours: 24, priceMinor: 240000, startsOn: "2026-12-15", endsOn: null, monthly: true };
+    const src = Allowances.of([month], [t("n", "2026-12-20", 120), t("d", "2027-01-16", 60)], "2027-01-20");
     expect(src.filter((s) => s.kind === "package").map((s) => [s.date, s.amountMinor])).toEqual([
-      ["2026-11-10", 240000],
-      ["2026-12-01", 240000],
+      ["2026-12-15", 240000],
+      ["2027-01-15", 240000],
     ]);
-    expect(src.filter((s) => s.kind === "expiry").map((s) => [s.date, s.amountMinor])).toEqual([["2026-11-30", 240000 - 20000]]); // December is still running
-    expect(new Set(src.filter((s) => s.kind === "package").map((s) => s.id)).size).toBe(2);
+    expect(src.filter((s) => s.kind === "expiry").map((s) => [s.date, s.amountMinor])).toEqual([["2027-01-14", 240000 - 20000]]); // the second period is still running
+    expect(src.filter((s) => s.kind === "release").map((s) => s.amountMinor)).toEqual([20000, 10000]);
+  });
+  it("a start on the 31st renews on the last day of shorter months", () => {
+    const month: Pot = { ...pkg, hours: 10, priceMinor: 100000, startsOn: "2027-01-31", endsOn: null, monthly: true };
+    expect(
+      Allowances.of([month], [], "2027-03-31")
+        .filter((s) => s.kind === "package")
+        .map((s) => s.date),
+    ).toEqual(["2027-01-31", "2027-02-28", "2027-03-31"]);
   });
 });

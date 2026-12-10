@@ -38,7 +38,13 @@ const uuidOf = (text: string) =>
     .update(text)
     .digest("hex")
     .replace(/^(.{8})(.{4})(.{4})(.{4})(.{12}).*$/, "$1-$2-$3-$4-$5");
-const monthEnd = (month: string) => new Date(Date.UTC(Number(month.slice(0, 4)), Number(month.slice(5, 7)), 0)).toISOString().slice(0, 10);
+/** The same day of the month, k months later (the last day when the month is shorter). */
+const addMonths = (date: string, k: number) => {
+  const total = Number(date.slice(0, 4)) * 12 + Number(date.slice(5, 7)) - 1 + k;
+  const [y, m] = [Math.floor(total / 12), (total % 12) + 1];
+  const day = Math.min(Number(date.slice(8, 10)), new Date(Date.UTC(y, m, 0)).getUTCDate());
+  return `${y}-${String(m).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
+};
 
 /**
  * Money taken for hours not yet taught is a liability (Deferred revenue), earned as the hours are used and the rest earned when the hours lapse:
@@ -55,11 +61,13 @@ export class Allowances {
         windows.push({ id: pot.id, pot, start: pot.startsOn, end: pot.endsOn });
         continue;
       }
-      const last = (pot.endsOn && pot.endsOn < today ? pot.endsOn : today).slice(0, 7);
-      for (let m = pot.startsOn.slice(0, 7); m <= last; m = new Date(Date.UTC(Number(m.slice(0, 4)), Number(m.slice(5, 7)), 1)).toISOString().slice(0, 7)) {
-        const start = m === pot.startsOn.slice(0, 7) ? pot.startsOn : `${m}-01`;
-        const end = pot.endsOn && pot.endsOn < monthEnd(m) ? pot.endsOn : monthEnd(m);
-        windows.push({ id: uuidOf(`${pot.id}:${m}`), pot, start, end });
+      // Periods run from the start day: 15 Dec to 14 Jan, then 15 Jan to 14 Feb.
+      for (let k = 0; ; k++) {
+        const start = addMonths(pot.startsOn, k);
+        if (start > today || (pot.endsOn && start > pot.endsOn)) break;
+        const lastDay = new Date(Date.parse(`${addMonths(pot.startsOn, k + 1)}T00:00:00Z`) - 86_400_000).toISOString().slice(0, 10);
+        const end = pot.endsOn && pot.endsOn < lastDay ? pot.endsOn : lastDay;
+        windows.push({ id: uuidOf(`${pot.id}:${start}`), pot, start, end });
       }
     }
     const out: Source[] = [];
