@@ -52,6 +52,12 @@ export class InvoiceMath {
   static nextPeriod(period: string): string {
     if (/^\d{4}-\d{2}$/.test(period)) return InvoiceMath.addMonths(`${period}-01`, 1).slice(0, 7);
     if (/^\d{4}-\d{2}-\d{2}$/.test(period)) return InvoiceMath.addMonths(period, 1);
+    const range = /^(\d{4}-\d{2}-\d{2})\/(\d{4}-\d{2}-\d{2})$/.exec(period);
+    if (range) {
+      // The end moves by its following day, so 1-28 Feb becomes 1-31 Mar and periods stay back to back.
+      const day = (iso: string, by: number) => new Date(Date.parse(iso) + by * 86_400_000).toISOString().slice(0, 10);
+      return `${InvoiceMath.addMonths(range[1], 1)}/${day(InvoiceMath.addMonths(day(range[2], 1), 1), -1)}`;
+    }
     return InvoiceMath.nextMonthText(period);
   }
 
