@@ -76,6 +76,10 @@ export async function applyPackage(formData: FormData): Promise<void> {
   const startsOn = /^\d{4}-\d{2}-\d{2}$/.test(raw) && raw <= today ? raw : today;
   // An agreed price for this client (more or less than the package); blank keeps the package's.
   const priceMinor = InvoiceMath.parseMajor(String(formData.get("price") ?? ""));
-  const applied = await repo.assign(clientId, packageId, startsOn, { priceMinor: priceMinor || null });
+  // When the hours lapse (the exam day); a package sold for hours needs one, a monthly fee may run on.
+  const rawEnd = String(formData.get("endsOn") ?? "");
+  const endsOn = /^\d{4}-\d{2}-\d{2}$/.test(rawEnd) && rawEnd >= startsOn ? rawEnd : null;
+  if (!endsOn && (await repo.byId(packageId))?.billing === "package") redirect(`/admin/clients/${clientId}?notice=package-refused`);
+  const applied = await repo.assign(clientId, packageId, startsOn, { priceMinor: priceMinor || null, endsOn });
   redirect(`/admin/clients/${clientId}?notice=${applied ? "package-applied" : "package-refused"}`);
 }

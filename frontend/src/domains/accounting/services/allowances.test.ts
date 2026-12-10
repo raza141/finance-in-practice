@@ -1,0 +1,55 @@
+import { describe, expect, it } from "vitest";
+
+import { Allowances, type Pot } from "./Allowances";
+import { JournalRules } from "./JournalRules";
+
+const pkg: Pot = {
+  id: "00000000-0000-0000-0000-0000000000a1",
+  clientId: "c1",
+  currency: "AED",
+  label: "Extended Coaching",
+  priceMinor: 300000,
+  hours: 30,
+  startsOn: "2026-12-01",
+  endsOn: "2027-05-31",
+  monthly: false,
+};
+const t = (id: string, date: string, minutes: number) => ({ id, clientId: "c1", date, minutes });
+
+describe("Allowances", () => {
+  it("sells into deferred revenue, earns per hour taught, and lets the rest lapse after the exam", () => {
+    const src = Allowances.of([pkg], [t("l1", "2026-12-05", 60), t("l2", "2026-12-06", 120)], "2027-06-01");
+    expect(src.filter((s) => s.kind === "package")[0].amountMinor).toBe(300000);
+    expect(src.filter((s) => s.kind === "release").map((s) => s.amountMinor)).toEqual([10000, 20000]); // AED 100 an hour
+    const expiry = src.find((s) => s.kind === "expiry");
+    expect(expiry).toMatchObject({ date: "2027-05-31", amountMinor: 270000, revenueAccount: "41900" });
+    const entries = JournalRules.plan(src, [], "2027-06-01");
+    expect(JournalRules.balanced(entries)).toBe(true);
+    const deferred = entries.flatMap((e) => e.lines).filter((l) => l.account === "22000");
+    expect(deferred.reduce((n, l) => n + l.creditMinor - l.debitMinor, 0)).toBe(0); // nothing left in deferred
+  });
+  it("does not lapse before the end day, and never lapses without one", () => {
+    expect(Allowances.of([pkg], [], "2027-05-31").some((s) => s.kind === "expiry")).toBe(false);
+    expect(Allowances.of([{ ...pkg, endsOn: null }], [], "2030-01-01").some((s) => s.kind === "expiry")).toBe(false);
+  });
+  it("hours beyond the package are free, and the last hour earns exactly what is left", () => {
+    const src = Allowances.of(
+      [{ ...pkg, hours: 3, priceMinor: 10000 }],
+      [t("a", "2026-12-02", 60), t("b", "2026-12-03", 60), t("c", "2026-12-04", 90), t("d", "2026-12-05", 60)],
+      "2026-12-10",
+    );
+    const rel = src.filter((s) => s.kind === "release");
+    expect(rel.map((s) => s.amountMinor)).toEqual([3333, 3333, 3334]); // the 4th lecture earns nothing
+    expect(rel.reduce((n, s) => n + s.amountMinor, 0)).toBe(10000);
+  });
+  it("a monthly fee renews each month: 24 hours, unused hours lapse at month end", () => {
+    const month: Pot = { ...pkg, hours: 24, priceMinor: 240000, startsOn: "2026-11-10", endsOn: null, monthly: true };
+    const src = Allowances.of([month], [t("n", "2026-11-12", 120), t("d", "2026-12-03", 60)], "2026-12-10");
+    expect(src.filter((s) => s.kind === "package").map((s) => [s.date, s.amountMinor])).toEqual([
+      ["2026-11-10", 240000],
+      ["2026-12-01", 240000],
+    ]);
+    expect(src.filter((s) => s.kind === "expiry").map((s) => [s.date, s.amountMinor])).toEqual([["2026-11-30", 240000 - 20000]]); // December is still running
+    expect(new Set(src.filter((s) => s.kind === "package").map((s) => s.id)).size).toBe(2);
+  });
+});

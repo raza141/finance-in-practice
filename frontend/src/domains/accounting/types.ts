@@ -16,7 +16,7 @@ export type Account = string;
 
 /** A document or payment that belongs in the books, as the invoices tables hold it. */
 export interface Source {
-  kind: "invoice" | "credit_note" | "payment" | "lecture" | "expense";
+  kind: "invoice" | "credit_note" | "payment" | "lecture" | "expense" | "package" | "release" | "expiry";
   id: string;
   clientId: string | null;
   currency: Currency;

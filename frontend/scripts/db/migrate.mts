@@ -2040,6 +2040,16 @@ const MIGRATIONS: Migration[] = [
       `CREATE TRIGGER journal_entries_period BEFORE INSERT ON journal_entries FOR EACH ROW EXECUTE FUNCTION journal_check_period()`,
     ],
   },
+  {
+    // Packages and monthly fees sold through "Apply package": the sale is a liability (Deferred revenue) until the hours are taught or lapse.
+    // Older agreements stay as they were (their invoices booked them), so nothing is counted twice.
+    id: "094_package_deferral",
+    statements: [
+      `ALTER TABLE client_agreements ADD COLUMN defer_revenue boolean NOT NULL DEFAULT false`,
+      `ALTER TABLE journal_entries DROP CONSTRAINT journal_entries_source_check`,
+      `ALTER TABLE journal_entries ADD CONSTRAINT journal_entries_source_check CHECK (source IN ('invoice', 'credit_note', 'payment', 'lecture', 'expense', 'package', 'release', 'expiry'))`,
+    ],
+  },
 ];
 
 // Explicit fields, not constructor parameter properties: Node runs this file

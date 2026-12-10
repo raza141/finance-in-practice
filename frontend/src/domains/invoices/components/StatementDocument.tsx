@@ -8,6 +8,7 @@ import { DocumentFrame, FromBlock, LABEL, ROW_LABEL } from "./DocumentParts";
 
 const KIND: Record<StatementSection["rows"][number]["kind"], string> = {
   lecture: "Lecture",
+  package: "Package",
   invoice: "Invoice",
   receipt: "Receipt (paid on the spot)",
   credit_note: "Credit note",

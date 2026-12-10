@@ -308,7 +308,7 @@ export interface InvoiceDashboard {
 export interface LedgerEntry {
   /** YYYY-MM-DD. */
   date: string;
-  kind: "lecture" | "invoice" | "receipt" | "credit_note" | "payment";
+  kind: "lecture" | "package" | "invoice" | "receipt" | "credit_note" | "payment";
   /** The document to open (the lecture's own id for a lecture, which has none). */
   documentId: string;
   number: string | null;

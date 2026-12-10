@@ -99,7 +99,12 @@ export class PackageRepository {
    * have no package yet, so a second course never replaces it. `priceMinor`: an agreed
    * price for this client in place of the package's. Null when nothing changed.
    */
-  async assign(clientId: string, packageId: string, startsOn: string, { firstOnly = false, priceMinor = null }: { firstOnly?: boolean; priceMinor?: number | null } = {}): Promise<Package | null> {
+  async assign(
+    clientId: string,
+    packageId: string,
+    startsOn: string,
+    { firstOnly = false, priceMinor = null, endsOn = null }: { firstOnly?: boolean; priceMinor?: number | null; endsOn?: string | null } = {},
+  ): Promise<Package | null> {
     if (!UUID.test(clientId) || !UUID.test(packageId)) return null;
     const changed = await this.sql`
       UPDATE clients SET package_id = ${packageId}, requested_package_id = NULL, package_requested_at = NULL, updated_at = now()
@@ -113,10 +118,10 @@ export class PackageRepository {
         WHERE client_id = ${clientId} AND archived_at IS NULL AND service_id = (SELECT id FROM services WHERE code = 'PKG')
       `,
       this.sql`
-        INSERT INTO client_agreements (client_id, service_id, unit, currency, rate_minor, starts_on, scope, hours_per_month)
-        SELECT ${clientId}, s.id, p.billing, p.currency, COALESCE(${priceMinor}::integer, p.price_minor), ${startsOn},
+        INSERT INTO client_agreements (client_id, service_id, unit, currency, rate_minor, starts_on, ends_on, scope, hours_per_month, defer_revenue)
+        SELECT ${clientId}, s.id, p.billing, p.currency, COALESCE(${priceMinor}::integer, p.price_minor), ${startsOn}, ${endsOn}::date,
                p.name || CASE p.billing WHEN 'hour' THEN ': by the hour' WHEN 'month' THEN ': ' || p.hours || ' live hours a month' ELSE ': ' || p.hours || ' live hours' END,
-               p.hours
+               p.hours, p.billing <> 'hour'
         FROM packages p, services s
         WHERE p.id = ${packageId} AND p.price_minor IS NOT NULL AND s.code = 'PKG'
       `,

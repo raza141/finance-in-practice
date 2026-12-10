@@ -22,7 +22,7 @@ export class Ageing {
   static of(sources: readonly Source[], today: string): Aged[] {
     const groups = new Map<string, Source[]>();
     for (const s of sources) {
-      if (!s.clientId || s.amountMinor <= 0 || s.kind === "expense") continue;
+      if (!s.clientId || s.amountMinor <= 0 || s.kind === "expense" || s.kind === "release" || s.kind === "expiry") continue;
       const key = `${s.clientId}|${s.currency}`;
       groups.set(key, [...(groups.get(key) ?? []), s]);
     }
@@ -34,7 +34,7 @@ export class Ageing {
       let oldest: string | null = null;
       let owed = 0;
       for (const charge of list
-        .filter((s) => s.kind === "lecture" || s.kind === "invoice")
+        .filter((s) => s.kind === "lecture" || s.kind === "invoice" || s.kind === "package")
         .sort((a, b) => a.date.localeCompare(b.date) || a.id.localeCompare(b.id))) {
         const used = Math.min(paid, charge.amountMinor);
         paid -= used;

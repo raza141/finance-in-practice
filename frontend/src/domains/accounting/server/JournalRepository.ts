@@ -3,6 +3,10 @@ import "server-only";
 import { Database, type Sql } from "@/core/db/Database";
 import type { Currency } from "@/domains/invoices/types";
 
+import { ZonedCalendar } from "@/domains/booking/services/ZonedCalendar";
+import { InvoiceContract } from "@/domains/invoices/services/InvoiceContract";
+
+import { Allowances } from "../services/Allowances";
 import { JournalRules } from "../services/JournalRules";
 import type { AccountBalance } from "../services/Reports";
 import { ACCOUNT, type Account, type Entry, Line, MonthRow, Posted, Receivable, Source } from "../types";
@@ -26,7 +30,7 @@ export class JournalRepository {
   }
 
   /** What belongs in the books today: lectures taught, issued invoices and quick receipts (their non-lecture part), sent credit notes, every payment. One student, or all. */
-  async sources(clientId: string | null = null): Promise<Source[]> {
+  async sources(clientId: string | null = null, today: string = new ZonedCalendar(InvoiceContract.DEFAULT_TIME_ZONE).today()): Promise<Source[]> {
     const docs = (await this.sql`
       SELECT id, client_id, currency, issue_date::text AS on_date, number, doc_type,
         -- the lecture lines of an invoice were booked the day they were taught; only the rest is booked here
@@ -76,7 +80,47 @@ export class JournalRepository {
           note: string;
           kind: string;
         }[]);
+    const pots = (await this.sql`
+      SELECT a.id, a.client_id, a.currency, a.rate_minor, a.hours_per_month AS hours, a.unit, a.starts_on::text AS starts_on,
+        CASE WHEN a.archived_at IS NULL THEN a.ends_on::text
+             ELSE LEAST(COALESCE(a.ends_on, '9999-12-31'::date), GREATEST((a.archived_at AT TIME ZONE 'Asia/Dubai')::date, a.starts_on))::text END AS ends_on,
+        COALESCE(NULLIF(split_part(a.scope, ':', 1), ''), 'Package') AS label
+      FROM client_agreements a
+      WHERE a.defer_revenue AND a.hours_per_month IS NOT NULL AND a.unit IN ('package', 'month') AND (${clientId}::uuid IS NULL OR a.client_id = ${clientId}::uuid)
+    `) as {
+      id: string;
+      client_id: string;
+      currency: Currency;
+      rate_minor: number;
+      hours: string;
+      unit: string;
+      starts_on: string;
+      ends_on: string | null;
+      label: string;
+    }[];
+    const taught = pots.length
+      ? ((await this.sql`
+          SELECT l.id, l.client_id, (l.starts_at AT TIME ZONE 'Asia/Dubai')::date::text AS date, COALESCE(l.minutes_override, l.calendar_minutes, 0) AS minutes
+          FROM lectures l WHERE l.billing = 'covered' AND l.delivery = 'delivered' AND l.state <> 'void' AND l.client_id = ANY(${pots.map((p) => p.client_id)}::uuid[])
+        `) as { id: string; client_id: string; date: string; minutes: number }[])
+      : [];
+    const allowances = Allowances.of(
+      pots.map((p) => ({
+        id: p.id,
+        clientId: p.client_id,
+        currency: p.currency,
+        label: p.label,
+        priceMinor: Number(p.rate_minor),
+        hours: Number(p.hours),
+        startsOn: p.starts_on,
+        endsOn: p.ends_on,
+        monthly: p.unit === "month",
+      })),
+      taught.map((t) => ({ id: t.id, clientId: t.client_id, date: t.date, minutes: Number(t.minutes) })),
+      today,
+    );
     return [
+      ...allowances,
       ...expenses.map((x): Source => ({
         kind: "expense",
         id: x.id,
@@ -255,7 +299,7 @@ export class JournalRepository {
     const rows = (await this.sql`
       SELECT e.currency, to_char(e.entry_date, 'YYYY-MM') AS month,
         COALESCE(SUM(CASE WHEN l.account LIKE '4%' THEN l.credit_minor - l.debit_minor END), 0) AS revenue,
-        COALESCE(SUM(CASE WHEN l.account = '12000' AND e.source IN ('invoice', 'lecture') THEN l.debit_minor - l.credit_minor END), 0) AS invoiced,
+        COALESCE(SUM(CASE WHEN l.account = '12000' AND e.source IN ('invoice', 'lecture', 'package') THEN l.debit_minor - l.credit_minor END), 0) AS invoiced,
         COALESCE(SUM(CASE WHEN l.account = '11001' THEN l.debit_minor - l.credit_minor END), 0) AS collected,
         COALESCE(SUM(CASE WHEN l.account = '12000' THEN l.debit_minor - l.credit_minor END), 0) AS owed_change
       FROM journal_entries e JOIN journal_lines l ON l.entry_id = e.id

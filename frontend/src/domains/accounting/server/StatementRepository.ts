@@ -4,7 +4,7 @@ import type { LedgerEntry } from "@/domains/invoices/types";
 
 import { JournalRepository } from "./JournalRepository";
 
-const RANK = { lecture: 0, invoice: 0, receipt: 0, credit_note: 1, payment: 2 } as const;
+const RANK = { package: 0, lecture: 0, invoice: 0, receipt: 0, credit_note: 1, payment: 2 } as const;
 
 /** A student's account, oldest first, from the same sources the books are posted from: lectures taught, invoices (their non-lecture part), credit notes, payments. */
 export class StatementRepository {
@@ -13,9 +13,9 @@ export class StatementRepository {
     if (!journal) return [];
     const sources = await journal.sources(clientId);
     return sources
-      .filter((s) => s.amountMinor > 0 && s.kind !== "expense")
+      .filter((s) => s.amountMinor > 0 && s.kind !== "expense" && s.kind !== "release" && s.kind !== "expiry")
       .map((s): LedgerEntry => {
-        const charge = s.kind === "lecture" || s.kind === "invoice";
+        const charge = s.kind === "lecture" || s.kind === "invoice" || s.kind === "package";
         return {
           date: s.date,
           kind: s.kind === "invoice" ? (s.memo.startsWith("Receipt") ? "receipt" : "invoice") : (s.kind as LedgerEntry["kind"]),

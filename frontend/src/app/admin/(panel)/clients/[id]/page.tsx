@@ -103,7 +103,14 @@ const NOTICES: Record<string, { text: string; tone: "ok" | "warn" }> = {
   },
 };
 
-const LEDGER_KIND = { lecture: "Lecture", invoice: "Invoice", receipt: "Receipt", credit_note: "Credit note", payment: "Payment for" } as const;
+const LEDGER_KIND = {
+  lecture: "Lecture",
+  package: "Package",
+  invoice: "Invoice",
+  receipt: "Receipt",
+  credit_note: "Credit note",
+  payment: "Payment for",
+} as const;
 
 /** Edit a saved client; see their account (running balance), statements and every document. */
 export default async function ClientPage({ params, searchParams }: PageProps<"/admin/clients/[id]">) {
@@ -275,6 +282,13 @@ export default async function ClientPage({ params, searchParams }: PageProps<"/a
                     className="h-9 rounded-md border border-line bg-canvas px-2 text-sm text-ink"
                   />
                   <input
+                    name="endsOn"
+                    type="date"
+                    aria-label="Expires on"
+                    title="Expires on (the hours lapse after this day)"
+                    className="h-9 rounded-md border border-line bg-canvas px-2 text-sm text-ink"
+                  />
+                  <input
                     name="price"
                     inputMode="decimal"
                     placeholder="Package price"
@@ -326,6 +340,13 @@ export default async function ClientPage({ params, searchParams }: PageProps<"/a
                   defaultValue={today}
                   max={today}
                   aria-label="Starts on"
+                  className="h-9 rounded-md border border-line bg-canvas px-2 text-sm text-ink"
+                />
+                <input
+                  name="endsOn"
+                  type="date"
+                  aria-label="Expires on"
+                  title="Expires on (the hours lapse after this day)"
                   className="h-9 rounded-md border border-line bg-canvas px-2 text-sm text-ink"
                 />
                 <input

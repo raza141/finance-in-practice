@@ -24,10 +24,10 @@ const sameLines = (a: readonly Line[], b: readonly Line[]) => {
 export class JournalRules {
   /** One source on its own, with no student balance in play. */
   static lines(source: Source["kind"], amountMinor: number, revenue: string = ACCOUNT.REVENUE, method: Source["method"] = "bank"): Line[] {
-    if (source === "expense") throw new Error("an expense is posted from its own account and funding");
+    if (source === "expense" || source === "release" || source === "expiry") throw new Error("an expense is posted from its own account and funding");
     const money = method === "cash" ? ACCOUNT.CASH : ACCOUNT.BANK;
     const [debit, credit] =
-      source === "invoice" || source === "lecture"
+      source === "invoice" || source === "lecture" || source === "package"
         ? ([ACCOUNT.AR, revenue] as const)
         : source === "credit_note"
           ? ([revenue, ACCOUNT.AR] as const)
@@ -50,6 +50,14 @@ export class JournalRules {
         out.set(`${s.kind}:${s.id}`, [
           { account: s.account ?? "55000", debitMinor: s.amountMinor, creditMinor: 0 },
           { account: from, debitMinor: 0, creditMinor: s.amountMinor },
+        ]);
+        continue;
+      }
+      if (s.kind === "release" || s.kind === "expiry") {
+        // earning what was taken in advance: it never touches the student's balance
+        out.set(`${s.kind}:${s.id}`, [
+          { account: ACCOUNT.DEFERRED, debitMinor: s.amountMinor, creditMinor: 0 },
+          { account: s.revenueAccount ?? ACCOUNT.REVENUE, debitMinor: 0, creditMinor: s.amountMinor },
         ]);
         continue;
       }
