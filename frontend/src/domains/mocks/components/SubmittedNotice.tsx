@@ -28,7 +28,7 @@ export function SubmittedNotice({ attemptId }: { attemptId: string }) {
         <Check strokeWidth={2.5} className="size-4" />
       </span>
       <p className="flex-1 text-sm text-ink">
-        <span className="block font-semibold">{how === "auto" ? "Time's up: your answers were submitted" : "Mock submitted"}</span>
+        <span className="block font-semibold">{how === "auto" ? "Time's up: your answers were submitted" : "Submitted"}</span>
         <span className="text-muted">Your answers are saved. Your score and an explanation for every question are below.</span>
       </p>
       <button type="button" onClick={() => setHow(null)} aria-label="Close" className="text-muted hover:text-ink">

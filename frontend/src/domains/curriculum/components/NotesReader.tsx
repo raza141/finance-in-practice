@@ -17,6 +17,7 @@ import { Inline, RichBlock } from "@/domains/journal/components/RichText";
 import { siteConfig } from "@/core/config/site";
 import { PrintButton } from "@/domains/invoices/components/PrintButton";
 import { ExhibitBlock } from "@/domains/mocks/components/ExhibitText";
+import Link from "next/link";
 import type { ReactNode } from "react";
 
 import type { Curriculum } from "../services/Curriculum";
@@ -41,7 +42,7 @@ export const studyHref = (readingId: string, part: ReadingPart = "notes") =>
   `/student/study/${readingId}${part === "notes" ? "" : `?part=${part}`}`;
 
 const ACTION =
-  "inline-flex h-9 cursor-pointer items-center gap-2 rounded-md px-2.5 text-sm text-muted hover:bg-ink/5 hover:text-ink";
+  "inline-flex h-11 sm:h-9 cursor-pointer items-center gap-2 rounded-md px-2.5 text-sm text-muted hover:bg-ink/5 hover:text-ink";
 const CALLOUTS: Record<
   CalloutTone,
   { label: string; icon: LucideIcon; boxed: boolean }
@@ -226,7 +227,7 @@ export function NotesReader({
 
   return (
     <div
-      className={`notes-grid mx-auto grid justify-center gap-x-16 text-(length:--reading-size) lg:grid-cols-[minmax(0,68ch)_15rem]`}
+      className={`notes-grid mx-auto grid justify-center gap-x-16 text-(length:--reading-size) grid-cols-[minmax(0,68ch)] lg:grid-cols-[minmax(0,68ch)_15rem]`}
     >
       <style dangerouslySetInnerHTML={{ __html: printCss }} />
       <OpenAnswersForPrint />
@@ -253,24 +254,24 @@ export function NotesReader({
             className="mt-5 flex gap-6 print:hidden"
           >
             {parts.map(([id, label]) => (
-              <a
+              <Link
                 key={id}
                 href={studyHref(readingId, id)}
                 aria-current={part === id ? "page" : undefined}
-                className={`border-b-2 pb-1.5 text-sm font-semibold ${part === id ? "border-gold text-ink" : "border-transparent text-muted hover:text-ink"}`}
+                className={`border-b-2 pt-3 pb-2 text-sm font-semibold sm:pt-0 sm:pb-1.5 ${part === id ? "border-gold text-ink" : "border-transparent text-muted hover:text-ink"}`}
               >
                 {label}
-              </a>
+              </Link>
             ))}
           </nav>
         )}
         <div className="mt-6 flex items-center justify-between gap-3 border-y border-line py-1.5 print:hidden">
           <div className="flex items-center gap-1">
-            <a href="/student?tab=syllabus" className={ACTION}>
+            <Link href="/student?tab=syllabus" className={ACTION}>
               <ListTree aria-hidden strokeWidth={1.75} className="size-4" />
               <span className="hidden sm:inline">Open in syllabus</span>
               <span className="sm:hidden">Syllabus</span>
-            </a>
+            </Link>
             {notes && (
               <PrintButton className={ACTION}>
                 <Printer aria-hidden strokeWidth={1.75} className="size-4" />
@@ -325,7 +326,7 @@ export function NotesReader({
           className="mt-16 grid gap-3 border-t border-line pt-6 grid-cols-[minmax(0,1fr)] sm:grid-cols-2 print:hidden"
         >
           {prev ? (
-            <a
+            <Link
               href={studyHref(prev.id, part)}
               className="group flex items-center gap-3 rounded-xl border border-line p-4 hover:border-muted"
             >
@@ -342,12 +343,12 @@ export function NotesReader({
                   {prev.reading.title}
                 </span>
               </span>
-            </a>
+            </Link>
           ) : (
             <span />
           )}
           {next && (
-            <a
+            <Link
               href={studyHref(next.id, part)}
               className="group flex items-center justify-end gap-3 rounded-xl border border-line p-4 text-right hover:border-muted"
             >
@@ -364,7 +365,7 @@ export function NotesReader({
                 strokeWidth={1.75}
                 className="size-5 shrink-0 text-muted transition-transform group-hover:translate-x-0.5"
               />
-            </a>
+            </Link>
           )}
         </nav>
 
@@ -384,7 +385,7 @@ export function NotesReader({
                   const current = id === readingId;
                   return (
                     <li key={id}>
-                      <a
+                      <Link
                         href={studyHref(id, part)}
                         aria-current={current ? "page" : undefined}
                         className={`flex gap-3 rounded-md px-2 py-1.5 hover:bg-ink/5 ${current ? "bg-ink/5 font-semibold" : ""}`}
@@ -393,7 +394,7 @@ export function NotesReader({
                           {r.n}
                         </span>
                         <span className="min-w-0">{r.title}</span>
-                      </a>
+                      </Link>
                     </li>
                   );
                 })}
@@ -431,7 +432,7 @@ function PartLink({
   detail: string;
 }) {
   return (
-    <a
+    <Link
       href={href}
       className="group mt-14 flex items-center gap-4 rounded-xl border border-ink/30 p-5 hover:border-ink print:hidden"
     >
@@ -445,6 +446,6 @@ function PartLink({
         strokeWidth={1.75}
         className="size-5 shrink-0 text-muted transition-transform group-hover:translate-x-0.5"
       />
-    </a>
+    </Link>
   );
 }

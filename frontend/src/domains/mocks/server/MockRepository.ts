@@ -1,6 +1,7 @@
 import "server-only";
 
 import { Database, type Sql } from "@/core/db/Database";
+import { EocSets } from "@/domains/curriculum/services/EocSets";
 
 import type {
   ChapterMark,
@@ -777,11 +778,12 @@ export class MockRepository {
     return rows.map((r) => (r.score / r.total) * 100);
   }
 
+  /** Mock and drill attempts, newest first; end-of-chapter practice lives on its reading, not here. */
   async history(clientId: string): Promise<AttemptSummary[]> {
     const rows = (await this.sql`
       SELECT a.id, a.mock_id, e.title, a.started_at, a.submitted_at, a.score, a.total, a.status, a.question_ids IS NOT NULL AS mistakes
       FROM mock_attempts a JOIN mock_exams e ON e.id = a.mock_id
-      WHERE a.client_id = ${clientId} ORDER BY a.started_at DESC
+      WHERE a.client_id = ${clientId} AND e.source IS DISTINCT FROM ${EocSets.SOURCE} ORDER BY a.started_at DESC
     `) as (Pick<AttemptRow, "id" | "mock_id" | "started_at" | "submitted_at" | "score" | "total" | "status"> & { title: string; mistakes: boolean })[];
     return rows.map((r) => ({
       id: r.id,

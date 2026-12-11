@@ -422,7 +422,7 @@ export function MockPlayer({
     const a = answers[questions[i].id];
     // Marked try-out: right in green, wrong in red.
     const mark = checked && a?.selected ? (a.selected === answerKey![questions[i].id] ? "border-emerald-400/70 bg-emerald-400/20 text-emerald-200" : "border-red-400/70 bg-red-400/20 text-red-200") : null;
-    const tone = mark ?? (a?.flagged ? "border-gold bg-surface-raised text-gold" : done(a) ? "border-emerald-400/70 bg-emerald-400/20 text-emerald-200" : "border-line bg-surface text-muted");
+    const tone = mark ?? (a?.flagged ? (done(a) ? "border-violet-400 bg-emerald-400/20 text-emerald-200" : "border-violet-400 bg-surface-raised text-violet-100") : done(a) ? "border-emerald-400/70 bg-emerald-400/20 text-emerald-200" : "border-line bg-surface text-muted");
     return `${tone} ${i === current ? "ring-2 ring-quant ring-offset-2 ring-offset-canvas" : ""}`;
   };
 
@@ -469,7 +469,8 @@ export function MockPlayer({
           {/* Flex, not an inline truncate: an inline chip's border gets clipped by the line box. Only the title truncates. */}
           <p className="flex min-w-0 flex-1 items-center gap-2 text-sm">
             <span className="truncate font-semibold">{title}</span>
-            <span className="inline-flex h-6 shrink-0 items-center rounded-md border border-quant/40 px-2 font-mono text-[11px] leading-none text-quant">{tag}</span>
+            {/* Laptop only: on narrower bars it ran under the progress and the count. */}
+            <span className="hidden h-6 shrink-0 items-center rounded-md border border-quant/40 px-2 font-mono text-[11px] leading-none text-quant xl:inline-flex">{tag}</span>
             {session && (
               <span className="inline-flex h-6 shrink-0 items-center rounded-md border border-gold/50 px-2 font-mono text-[11px] leading-none text-gold">
                 Session {session.index} of {session.of}
@@ -567,7 +568,7 @@ export function MockPlayer({
                 <PanelIcon />
               </button>
             </div>
-            <ol className="grid grid-cols-8 gap-1.5 sm:grid-cols-12 lg:grid-cols-5">
+            <ol className="grid grid-cols-8 gap-1.5 p-1 sm:grid-cols-12 lg:grid-cols-5">
               {questions.map((x, i) => (
                 <li key={x.id}>
                   <button
@@ -592,7 +593,7 @@ export function MockPlayer({
                 <span className="size-3 rounded-sm border border-emerald-400/70 bg-emerald-400/20" /> Answered
               </li>
               <li className="flex items-center gap-2">
-                <span className="size-3 rounded-sm border border-gold bg-surface-raised" /> Flagged for review
+                <span className="size-3 rounded-sm border border-violet-400 bg-surface-raised" /> Flagged for review
               </li>
               <li className="flex items-center gap-2">
                 <span className="size-3 rounded-sm border border-line bg-surface" /> Unanswered
@@ -604,7 +605,7 @@ export function MockPlayer({
         <main className="@container grid min-w-0 content-start gap-4">
           {paused ? (
             <section aria-label="Paused" className="grid place-items-center gap-3 rounded-xl border border-gold/40 bg-surface-raised px-5 py-20 text-center">
-              <p className="font-serif text-2xl font-bold">Mock paused</p>
+              <p className="font-serif text-2xl font-bold">Paused</p>
               <p className="max-w-md text-sm text-muted">
                 The clock is stopped at {MockGrader.clock(left)}. The questions stay hidden while you&rsquo;re on a break, so every minute you work on them is timed.
               </p>
@@ -650,7 +651,7 @@ export function MockPlayer({
                   type="button"
                   aria-pressed={mine.flagged}
                   onClick={() => change(q.id, { flagged: !mine.flagged })}
-                  className={`rounded-md border px-3 py-1.5 text-xs font-semibold transition-colors ${mine.flagged ? "border-gold bg-surface-raised text-gold" : "border-line text-muted hover:text-ink"}`}
+                  className={`rounded-md border px-3 py-1.5 text-xs font-semibold transition-colors ${mine.flagged ? "border-violet-400 bg-surface-raised text-violet-100" : "border-line text-muted hover:text-ink"}`}
                 >
                   <Flag aria-hidden className="mr-1 inline size-3.5 align-[-2px]" fill={mine.flagged ? "currentColor" : "none"} />
                   {mine.flagged ? "Flagged" : "Flag for review"}
@@ -771,7 +772,7 @@ export function MockPlayer({
                 </a>
               </span>
             ) : (
-            <button type="button" onClick={() => setConfirming(true)} disabled={state === "submitting" || paused} title={paused ? "Resume to submit" : undefined} className={`h-11 rounded-btn px-5 text-sm font-semibold disabled:opacity-60 ${RAISED_GOLD}`}>
+            <button type="button" onClick={() => setConfirming(true)} disabled={state === "submitting" || paused} title={paused ? "Resume to submit" : undefined} className={`h-11 rounded-btn px-5 text-sm font-semibold disabled:opacity-60 ${confirming ? RAISED_PLAIN : RAISED_GOLD}`}>
               {state === "submitting" ? "Submitting…" : last ? "Submit" : `End session ${session!.index}`}
             </button>
             )}
@@ -787,7 +788,7 @@ export function MockPlayer({
               onClick={() => setCurrent((c) => c - 1)}
               className={`h-11 px-2 text-sm font-semibold whitespace-nowrap disabled:opacity-40 sm:px-4 ${RAISED_PLAIN}`}
             >
-              ‹ Back
+              Back
             </button>
             <button
               type="button"
@@ -795,7 +796,7 @@ export function MockPlayer({
               onClick={() => setCurrent((c) => c + 1)}
               className={`h-11 px-2 text-sm font-semibold whitespace-nowrap disabled:opacity-40 sm:px-4 ${RAISED_QUANT}`}
             >
-              Next ›
+              Next
             </button>
           </div>
         </div>
@@ -816,10 +817,10 @@ export function MockPlayer({
                     : `End session ${session!.index}? Its answers lock, and session ${session!.index + 1} follows after an optional break.`}
             </p>
             <div className="btn-group">
-              <button type="button" onClick={() => setConfirming(false)} className={`h-9 px-4 ${RAISED_PLAIN}`}>
+              <button type="button" onClick={() => setConfirming(false)} className={`h-9 px-4 whitespace-nowrap ${RAISED_PLAIN}`}>
                 Keep working
               </button>
-              <button type="button" onClick={() => void submit()} className={`h-9 px-4 font-semibold ${RAISED_GOLD}`}>
+              <button type="button" onClick={() => void submit()} className={`h-9 px-4 font-semibold whitespace-nowrap ${RAISED_GOLD}`}>
                 {last ? "Submit now" : "End session now"}
               </button>
             </div>

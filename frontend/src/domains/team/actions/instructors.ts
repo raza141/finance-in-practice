@@ -40,7 +40,7 @@ export async function saveInstructor(_state: InstructorFormState, formData: Form
   // An uploaded file replaces whatever is in the photo URL field.
   const file = formData.get("photoFile");
   if (file instanceof File && file.size > 0) {
-    const problem = PhotoStorage.problem(file);
+    const problem = await PhotoStorage.verify(file);
     if (problem) return { errors: { photo: problem }, message: "Please fix the highlighted fields." };
     try {
       parsed.input.photo = await PhotoStorage.upload(file);

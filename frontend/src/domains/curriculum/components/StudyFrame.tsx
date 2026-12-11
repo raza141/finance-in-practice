@@ -46,7 +46,14 @@ export function StudyFrame({
       suppressHydrationWarning
       className="relative -mt-20 min-h-screen bg-canvas print:mt-0 print:bg-white"
     >
-      <script dangerouslySetInnerHTML={{ __html: READING_PREPAINT }} />
+      {/* As HTML, not a React <script>: it runs once while the page first parses (no flash of the default look); React never
+          renders it on the client, where ReadingTools paints the look instead. */}
+      <div
+        hidden
+        dangerouslySetInnerHTML={{
+          __html: `<script>${READING_PREPAINT}</script>`,
+        }}
+      />
       <NotesBar me={me} />
       <div
         aria-hidden

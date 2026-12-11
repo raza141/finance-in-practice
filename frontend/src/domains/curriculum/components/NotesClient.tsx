@@ -60,7 +60,7 @@ function useStored(key: string): string | null {
 const DEFAULT_LOOK: Look = { theme: "paper", size: 18 };
 
 const TOOL =
-  "grid size-9 place-items-center rounded-md text-muted hover:bg-ink/5 hover:text-ink disabled:opacity-35 disabled:hover:bg-transparent";
+  "grid size-11 sm:size-9 place-items-center rounded-md text-muted hover:bg-ink/5 hover:text-ink disabled:opacity-35 disabled:hover:bg-transparent";
 
 function paint(look: Look) {
   const el = document.getElementById("reading");
@@ -149,7 +149,7 @@ export function ReadingTools({
                 apply({ theme: t.id });
                 colours.current?.removeAttribute("open");
               }}
-              className={`h-9 rounded-md border text-sm ${look.theme === t.id ? "border-ink font-semibold" : "border-line hover:border-muted"}`}
+              className={`h-11 sm:h-9 rounded-md border text-sm ${look.theme === t.id ? "border-ink font-semibold" : "border-line hover:border-muted"}`}
             >
               {t.label}
             </button>

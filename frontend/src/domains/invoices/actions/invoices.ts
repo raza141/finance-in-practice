@@ -286,7 +286,7 @@ export async function logShare(id: string, channel: ShareChannel): Promise<void>
 async function storeProof(formData: FormData, invoiceId: string): Promise<{ url: string | null; lost: boolean } | string> {
   const file = formData.get("proof");
   if (!(file instanceof File) || file.size === 0) return { url: null, lost: false };
-  const problem = ProofStorage.verify(file);
+  const problem = await ProofStorage.verify(file);
   if (problem) return problem;
   try {
     return { url: await ProofStorage.upload(file, invoiceId), lost: false };

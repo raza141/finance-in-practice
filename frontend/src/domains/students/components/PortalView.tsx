@@ -54,7 +54,7 @@ import { CourseMoveRepository } from "../server/CourseMoveRepository";
 import { NextSteps } from "../services/NextSteps";
 import { AccountPanel, AccountSummaryRow } from "./AccountPanel";
 import { AddCoursePanel, NextStepPanel } from "./NextStepPanel";
-import { BOOK_BUTTON } from "./buttons";
+import { BUTTON } from "./buttons";
 import { ClassroomPanel } from "./ClassroomPanel";
 import { PortalOverview } from "./PortalOverview";
 import { SidePanel } from "./SidePanel";
@@ -314,7 +314,7 @@ export async function Portal({ student, readOnly = false }: { student: Student; 
           </p>
           {!readOnly && (
             <form action={acceptTerms}>
-              <button type="submit" className={BOOK_BUTTON}>
+              <button type="submit" className={`${BUTTON} h-10 text-sm`}>
                 I accept the terms
               </button>
             </form>

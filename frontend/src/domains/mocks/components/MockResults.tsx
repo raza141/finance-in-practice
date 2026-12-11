@@ -327,7 +327,7 @@ export function MockResults({
                     className={`relative h-9 w-full rounded-md border font-mono text-xs ${tone} ${x.id === q?.id ? "ring-2 ring-quant ring-offset-2 ring-offset-canvas" : ""}`}
                   >
                     {x.number}
-                    {x.flagged && <span aria-hidden className="absolute top-0.5 right-0.5 size-1.5 rounded-full bg-gold" />}
+                    {x.flagged && <span aria-hidden className="absolute top-0.5 right-0.5 size-1.5 rounded-full bg-violet-400" />}
                   </button>
                 </li>
               );
@@ -349,7 +349,7 @@ export function MockResults({
               </li>
             )}
             <li className="flex items-center gap-2">
-              <span className="mx-0.5 size-2 rounded-full bg-gold" /> Flagged
+              <span className="mx-0.5 size-2 rounded-full bg-violet-400" /> Flagged
             </li>
           </ul>
         </nav>
@@ -472,13 +472,13 @@ export function MockResults({
             )}
             <footer className="mt-4 flex items-center justify-between gap-3 border-t border-line pt-4">
               <button type="button" disabled={at <= 0} onClick={() => go(shown[at - 1].id)} className="h-10 rounded-md border border-line px-4 text-sm disabled:opacity-40">
-                ‹ Previous
+                Previous
               </button>
               <span className="font-mono text-xs text-muted">
                 {at + 1} of {shown.length}
               </span>
               <button type="button" disabled={at >= shown.length - 1} onClick={() => go(shown[at + 1].id)} className="h-10 rounded-md border border-line px-4 text-sm disabled:opacity-40">
-                Next ›
+                Next
               </button>
             </footer>
           </article>
@@ -493,7 +493,7 @@ const segmentTone = (q: ReviewQuestion) => SEGMENT[statusOf(q)];
 const segmentState = (q: ReviewQuestion) => STATUS_WORD[statusOf(q)];
 
 /**
- * The whole attempt in one line, in the order it was sat: a segment per question, a gold tick over the flagged ones.
+ * The whole attempt in one line, in the order it was sat: a segment per question, a violet tick over the flagged ones.
  * A pointer shortcut only: the numbered grid below is the keyboard and screen-reader way to the same questions.
  */
 function AnswerStrip({ questions, current, onPick }: { questions: ReviewQuestion[]; current?: string; onPick: (id: string) => void }) {
@@ -509,7 +509,7 @@ function AnswerStrip({ questions, current, onPick }: { questions: ReviewQuestion
             // Grows by transform, not height; still under reduced motion.
             className={`absolute inset-x-0 bottom-0 h-6 origin-bottom rounded-[1px] transition-transform hover:scale-y-100 motion-reduce:transition-none ${segmentTone(x)} ${x.id === current ? "scale-y-100" : "scale-y-[0.66]"}`}
           />
-          {x.flagged && <span aria-hidden className="absolute inset-x-0 top-0 mx-auto h-1 w-full max-w-1.5 rounded-full bg-gold" />}
+          {x.flagged && <span aria-hidden className="absolute inset-x-0 top-0 mx-auto h-1 w-full max-w-1.5 rounded-full bg-violet-400" />}
         </li>
       ))}
     </ol>
