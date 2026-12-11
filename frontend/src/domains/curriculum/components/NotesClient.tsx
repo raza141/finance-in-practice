@@ -17,6 +17,7 @@ import {
 } from "react";
 
 import { Inline } from "@/domains/journal/components/RichText";
+import { LOOK_KEY } from "./readingLook";
 
 /** The reader's look on this device: page colour, text size (px), and contents hidden (focus). */
 type Look = {
@@ -24,7 +25,6 @@ type Look = {
   size: number;
   focus?: boolean;
 };
-const LOOK_KEY = "fip-reading";
 const PLACE_KEY = "fip-notes-place";
 const SIZES = [16, 18, 20, 22];
 const THEMES: { id: Look["theme"]; label: string }[] = [
@@ -35,7 +35,6 @@ const THEMES: { id: Look["theme"]; label: string }[] = [
 export type Section = { id: string; text: string; top: boolean };
 
 /** Runs before the reader paints (inlined by the page), so a saved Sepia or Dark never flashes Paper first. */
-export const READING_PREPAINT = `try{var s=JSON.parse(localStorage.getItem("${LOOK_KEY}")||"{}"),e=document.getElementById("reading");if(e){if(s.theme)e.dataset.reading=s.theme;if(s.size)e.style.setProperty("--reading-size",s.size+"px");if(s.focus)e.dataset.focus=""}}catch(_){}`;
 
 function readJson<T>(key: string, fallback: T): T {
   try {

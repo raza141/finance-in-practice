@@ -6,7 +6,7 @@ import { MockRepository } from "@/domains/mocks/server/MockRepository";
 
 import { CurriculumRepository } from "../server/CurriculumRepository";
 import { NotesBar } from "./NotesBar";
-import { READING_PREPAINT } from "./NotesClient";
+import { READING_PREPAINT } from "./readingLook";
 
 /** The readings with notes or end-of-chapter practice, in syllabus order: what /student/study lists and opens first. */
 export async function studyReadings(syllabusId: string) {

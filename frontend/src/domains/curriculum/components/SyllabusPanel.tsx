@@ -552,7 +552,7 @@ function EocRow({
   }
   return (
     <div className="flex flex-wrap items-center gap-x-4 gap-y-2 pb-4 pl-1 text-sm sm:pl-[4rem]">
-      <span className="font-semibold text-ink">EOC questions</span>
+      <span className="font-semibold text-ink">Book EOC questions</span>
       <span className="text-muted tabular-nums">{facts.join(" · ")}</span>
       {canMark ? (
         <label className="flex items-center gap-2 text-muted">
@@ -700,7 +700,7 @@ function Summary({
   const figures = [
     ["LOS marked", `${los.length - unmarked}/${los.length}`],
     ["Readings studied", `${studied}/${readings.length}`],
-    ["EOC questions", total ? `${done}/${total}` : String(done)],
+    ["Book EOC questions", total ? `${done}/${total}` : String(done)],
     ["Time logged", time ? StudyTimerClock.span(time) : "0 min"],
   ];
   return (

@@ -258,7 +258,7 @@ export function NotesReader({
                 key={id}
                 href={studyHref(readingId, id)}
                 aria-current={part === id ? "page" : undefined}
-                className={`border-b-2 pt-3 pb-2 text-sm font-semibold sm:pt-0 sm:pb-1.5 ${part === id ? "border-gold text-ink" : "border-transparent text-muted hover:text-ink"}`}
+                className={`inline-flex min-h-11 min-w-11 items-end justify-center border-b-2 pb-2 text-sm font-semibold sm:min-h-0 sm:min-w-0 sm:pb-1.5 ${part === id ? "border-gold text-ink" : "border-transparent text-muted hover:text-ink"}`}
               >
                 {label}
               </Link>
@@ -388,7 +388,7 @@ export function NotesReader({
                       <Link
                         href={studyHref(id, part)}
                         aria-current={current ? "page" : undefined}
-                        className={`flex gap-3 rounded-md px-2 py-1.5 hover:bg-ink/5 ${current ? "bg-ink/5 font-semibold" : ""}`}
+                        className={`flex min-h-11 items-center gap-3 rounded-md px-2 py-1.5 hover:bg-ink/5 sm:min-h-0 ${current ? "bg-ink/5 font-semibold" : ""}`}
                       >
                         <span className="w-5 shrink-0 text-muted tabular-nums">
                           {r.n}

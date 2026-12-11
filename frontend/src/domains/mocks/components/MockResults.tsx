@@ -370,7 +370,7 @@ export function MockResults({
                 )}
                 {q.confidence && <span className="font-normal text-muted">{q.confidence === "sure" ? (readOnly ? "They were sure" : "You were sure") : readOnly ? "Their guess" : "Your guess"}</span>}
                 {q.flagged && (
-                  <span className="inline-flex items-center gap-1 text-gold">
+                  <span className="inline-flex items-center gap-1 text-violet-400">
                     <Flag aria-hidden fill="currentColor" className="size-3" />
                     Flagged
                   </span>

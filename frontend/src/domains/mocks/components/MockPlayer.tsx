@@ -516,7 +516,7 @@ export function MockPlayer({
               type="button"
               onClick={() => void resume()}
               disabled={state === "resuming"}
-              className={`rounded-btn px-3 py-1.5 text-xs font-semibold disabled:opacity-60 ${RAISED_GOLD}`}
+              className={`rounded-btn px-3 py-1.5 text-xs font-semibold disabled:opacity-60 ${RAISED_PLAIN}`}
             >
               {state === "resuming" ? "Resuming…" : (
                 <>
