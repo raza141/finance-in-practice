@@ -33,6 +33,18 @@ export class LosProgressRepository {
    * goal at the LOS's level ("L3.…" → 3; the course still open, as the study log requires): once access ends, the
    * history is read-only.
    */
+  /** Whether save() would take a mark at this level: the same live-goal rule, so the page hides buttons that would fail. */
+  async canMark(clientId: string, level: number): Promise<boolean> {
+    if (!UUID.test(clientId)) return false;
+    const rows = (await this.sql`
+      SELECT 1 FROM study_goals g
+      WHERE g.client_id = ${clientId}::uuid AND g.level = ${level}
+        AND (g.course = ANY(client_live_courses(g.client_id)) OR g.course = ANY(${SELF_STUDY}))
+      LIMIT 1
+    `) as unknown[];
+    return rows.length > 0;
+  }
+
   async save(clientId: string, mark: MarkInput): Promise<boolean> {
     if (!UUID.test(clientId)) return false;
     if (mark.confidence === null && !mark.ask) {

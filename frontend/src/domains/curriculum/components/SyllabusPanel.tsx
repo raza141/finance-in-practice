@@ -35,7 +35,7 @@ import type {
   WeightShare,
 } from "../types";
 
-type Mark = Pick<LosMark, "confidence" | "ask" | "note">;
+export type Mark = Pick<LosMark, "confidence" | "ask" | "note">;
 type Filter = "all" | "calc" | "weak" | "unmarked" | "ask";
 
 const CARD =
@@ -46,7 +46,7 @@ const CONFIDENCE: Record<Confidence, { label: string; on: string }> = {
   building: { label: "Building", on: "border-gold text-gold" },
   strong: { label: "Strong", on: "border-emerald-300 text-emerald-300" },
 };
-const EMPTY: Mark = { confidence: null, ask: false, note: null };
+export const EMPTY: Mark = { confidence: null, ask: false, note: null };
 const FILTERS: readonly (readonly [Filter, string])[] = [
   ["all", "All"],
   ["calc", "Calculations"],
@@ -583,7 +583,7 @@ function EocRow({
   );
 }
 
-function LosRow({
+export function LosRow({
   los,
   mark,
   canMark,

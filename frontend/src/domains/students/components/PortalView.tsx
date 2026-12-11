@@ -5,6 +5,7 @@ import { Suspense } from "react";
 
 import { siteConfig } from "@/core/config/site";
 import { StudyHomeRows } from "@/domains/accountability/components/StudyHomeRows";
+import { ContinueRow } from "@/domains/students/components/ContinueRow";
 import { StudyDetails, StudyPanel } from "@/domains/accountability/components/StudyPanel";
 import { AccountabilityRepository } from "@/domains/accountability/server/AccountabilityRepository";
 import { StudyGoalContract } from "@/domains/accountability/services/StudyGoalContract";
@@ -409,7 +410,12 @@ export async function Portal({ student, readOnly = false }: { student: Student; 
               ? { course: study.progress.goal.course, date: study.progress.goal.examOn, hideCountdown: study.progress.goal.hideCountdown }
               : null)
           }
-          studyRows={study && <StudyHomeRows progress={study.progress} />}
+          studyRows={study && (
+            <>
+              <ContinueRow />
+              <StudyHomeRows progress={study.progress} />
+            </>
+          )}
           timer={timer}
           accountRow={<AccountSummaryRow account={account} />}
           mockRow={progress && (progress.mocks.length > 0 || (mocks?.length ?? 0) > 0) ? <LatestMockRow progress={progress} /> : null}

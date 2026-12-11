@@ -32,6 +32,7 @@ import {
   NotesContents,
   OpenAnswersForPrint,
   ReadingTools,
+  RememberReading,
 } from "./NotesClient";
 import { EocPractice, type EocSetView } from "./EocPractice";
 
@@ -180,7 +181,13 @@ export function NotesReader({
   part,
   noted,
   reader,
+  los,
+  progress = {},
 }: {
+  /** Per listed reading id: "Practice 2/5 · LOS 6/9", shown under All readings. */
+  progress?: Record<string, string>;
+  /** The learning-outcomes box (ReadingLos), above the notes. */
+  los?: ReactNode;
   /** The student's name, printed on every page ("Prepared for …"). */
   reader: string;
   curriculum: Curriculum;
@@ -294,6 +301,7 @@ export function NotesReader({
       <article className="min-w-0 leading-[1.7] break-words">
         {notes ? (
           <>
+            {los}
             <details className="mt-6 rounded-lg border border-line px-4 py-3 lg:hidden print:hidden">
               <summary className="cursor-pointer text-sm font-semibold">
                 Contents
@@ -369,6 +377,7 @@ export function NotesReader({
           )}
         </nav>
 
+        <RememberReading id={readingId} n={reading.n} title={reading.title} />
         <section aria-labelledby="all-readings" className="mt-12 print:hidden">
           <h2
             id="all-readings"
@@ -393,7 +402,10 @@ export function NotesReader({
                         <span className="w-5 shrink-0 text-muted tabular-nums">
                           {r.n}
                         </span>
-                        <span className="min-w-0">{r.title}</span>
+                        <span className="min-w-0 flex-1">{r.title}</span>
+                        {progress[id] && (
+                          <span className="hidden shrink-0 text-xs font-normal text-muted tabular-nums sm:inline">{progress[id]}</span>
+                        )}
                       </Link>
                     </li>
                   );

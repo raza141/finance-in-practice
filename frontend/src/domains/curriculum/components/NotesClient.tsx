@@ -17,7 +17,7 @@ import {
 } from "react";
 
 import { Inline } from "@/domains/journal/components/RichText";
-import { LOOK_KEY } from "./readingLook";
+import { LAST_KEY, LOOK_KEY } from "./readingLook";
 
 /** The reader's look on this device: page colour, text size (px), and contents hidden (focus). */
 type Look = {
@@ -57,6 +57,12 @@ function useStored(key: string): string | null {
 }
 
 const DEFAULT_LOOK: Look = { theme: "paper", size: 18 };
+
+/** Remembers this reading as the one to continue from Home. */
+export function RememberReading({ id, n, title }: { id: string; n: number; title: string }) {
+  useEffect(() => localStorage.setItem(LAST_KEY, JSON.stringify({ id, n, title })), [id, n, title]);
+  return null;
+}
 
 const TOOL =
   "grid size-11 sm:size-9 place-items-center rounded-md text-muted hover:bg-ink/5 hover:text-ink disabled:opacity-35 disabled:hover:bg-transparent";

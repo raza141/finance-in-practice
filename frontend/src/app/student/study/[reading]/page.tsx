@@ -13,7 +13,9 @@ import {
   NOTHING_YET,
   studyReadings,
 } from "@/domains/curriculum/components/StudyFrame";
+import { ReadingLos } from "@/domains/curriculum/components/ReadingLos";
 import { CurriculumRepository } from "@/domains/curriculum/server/CurriculumRepository";
+import { LosProgressRepository } from "@/domains/curriculum/server/LosProgressRepository";
 import { EocSets } from "@/domains/curriculum/services/EocSets";
 import { NotesAccess } from "@/domains/curriculum/services/NotesAccess";
 import { MockRepository } from "@/domains/mocks/server/MockRepository";
@@ -48,7 +50,8 @@ export default async function StudyReadingPage({
 
   const mocks = MockRepository.fromEnv()!;
   const asked: ReadingPart = query.part === "practice" ? "practice" : "notes";
-  const [note, sets, scores] = await Promise.all([
+  const progressRepo = LosProgressRepository.fromEnv();
+  const [note, sets, scores, marks, summary, canMark] = await Promise.all([
     noted.includes(readingId)
       ? CurriculumRepository.fromEnv()!.note(readingId)
       : null,
@@ -56,7 +59,22 @@ export default async function StudyReadingPage({
     asked === "practice"
       ? mocks.eocScores(student.id, readingId)
       : [],
+    progressRepo?.marks(student.id) ?? [],
+    mocks.eocSummary(student.id, syllabusId),
+    asked === "notes" && !!progressRepo && progressRepo.canMark(student.id, curriculum.level),
   ]);
+  // Each listed reading's line under All readings: practice cases finished, LOS marked.
+  const markedLos = new Set(marks.filter((m) => m.confidence).map((m) => m.losId));
+  const progress = Object.fromEntries(
+    ids.map((id) => {
+      const r = curriculum.reading(id)!;
+      const p = summary[id];
+      const marked = r.los.filter((l) => markedLos.has(curriculum.losId(l))).length;
+      return [id, [p && `Practice ${p.done}/${p.cases}`, r.los.length > 0 && `LOS ${marked}/${r.los.length}`].filter(Boolean).join(" · ")];
+    }),
+  );
+  const los = reading.los.map((l) => ({ id: curriculum.losId(l), los: l }));
+  const mine = new Set(los.map((l) => l.id));
   // A part the reading hasn't got opens the other one.
   const part: ReadingPart =
     asked === "practice"
@@ -76,6 +94,18 @@ export default async function StudyReadingPage({
       part={part}
       noted={ids}
       reader={student.name}
+      progress={progress}
+      los={
+        los.length > 0 && (
+          <ReadingLos
+            los={los}
+            canMark={canMark}
+            marks={Object.fromEntries(
+              marks.filter((m) => mine.has(m.losId)).map((m) => [m.losId, { confidence: m.confidence, ask: m.ask, note: m.note }]),
+            )}
+          />
+        )
+      }
     />
   );
 }
