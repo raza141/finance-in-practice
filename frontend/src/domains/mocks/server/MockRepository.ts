@@ -763,6 +763,17 @@ export class MockRepository {
     `) as { topic: string; wrong: number; flagged: number }[];
   }
 
+  /** The student's unfinished mixed EOC set (no reading), newest first: the Mixed set button resumes it rather than piling up. */
+  async openMixedAttempt(clientId: string): Promise<string | null> {
+    const rows = (await this.sql`
+      SELECT a.id FROM mock_attempts a JOIN mock_exams e ON e.id = a.mock_id
+      WHERE a.client_id = ${clientId}::uuid AND a.status = 'in_progress' AND e.owner_client = ${clientId}::uuid
+        AND e.source = ${EocSets.SOURCE} AND e.reading_id IS NULL
+      ORDER BY a.started_at DESC LIMIT 1
+    `) as { id: string }[];
+    return rows[0]?.id ?? null;
+  }
+
   // --- "Ask your tutor" on a question (question_asks, 100) ---
 
   /** The student asks about a question they have answered in a finished attempt; asking again replaces the note. */

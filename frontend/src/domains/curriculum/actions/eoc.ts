@@ -76,6 +76,8 @@ export async function openMixedSet(form: FormData): Promise<void> {
   const curriculum = await CurriculumRepository.fromEnv()?.load(syllabus);
   if (!curriculum) redirect("/student/study");
   const back = EocSets.practiceHref(from);
+  const open = await repo.openMixedAttempt(me.id);
+  if (open) redirect(`/student/mocks/${open}`);
   const practised = Object.entries(await repo.eocSummary(me.id, syllabus))
     .filter(([, p]) => p.done > 0)
     .map(([id]) => id);

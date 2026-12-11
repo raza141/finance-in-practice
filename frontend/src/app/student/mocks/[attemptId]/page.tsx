@@ -31,7 +31,11 @@ export default async function MockAttemptPage({ params }: PageProps<"/student/mo
     ? `${MockContract.LEVELS[mock.level]} · EOC`
     : [...new Set([MockContract.LEVELS[mock.level], MockContract.TYPES[mock.mockType], mock.source].filter(Boolean))].join(" · ");
   // An end-of-chapter case leads back to its reading's Practice list, not the portal's Mocks tab.
-  const back = mock.readingId ? { href: EocSets.practiceHref(mock.readingId), label: "Back to reading" } : undefined;
+  const back = mock.readingId
+    ? { href: EocSets.practiceHref(mock.readingId), label: "Back to reading" }
+    : mock.source === EocSets.SOURCE
+      ? { href: "/student/study", label: "Back to study" }
+      : undefined;
 
   if (MockSession.onBreak(attempt)) {
     return (
