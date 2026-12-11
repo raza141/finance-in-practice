@@ -1,0 +1,202 @@
+"use client";
+
+import { ArrowDown, Minus, Plus, Type } from "lucide-react";
+import { useEffect, useState, useSyncExternalStore } from "react";
+
+import { Inline } from "@/domains/journal/components/RichText";
+
+/** The reader's look on this device: theme and text size (px). */
+type Look = { theme: "paper" | "sepia" | "dark"; size: number };
+const LOOK_KEY = "fip-reading";
+const PLACE_KEY = "fip-notes-place";
+const SIZES = [16, 18, 20, 22];
+const THEMES: { id: Look["theme"]; label: string }[] = [
+  { id: "paper", label: "Paper" },
+  { id: "sepia", label: "Sepia" },
+  { id: "dark", label: "Dark" },
+];
+export type Section = { id: string; text: string; top: boolean };
+
+/** Runs before the reader paints (inlined by the page), so a saved Sepia or Dark never flashes Paper first. */
+export const READING_PREPAINT = `try{var s=JSON.parse(localStorage.getItem("${LOOK_KEY}")||"{}"),e=document.getElementById("reading");if(e&&s.theme)e.dataset.reading=s.theme;if(e&&s.size)e.style.setProperty("--reading-size",s.size+"px")}catch(_){}`;
+
+function readJson<T>(key: string, fallback: T): T {
+  try {
+    return { ...fallback, ...JSON.parse(localStorage.getItem(key) ?? "{}") };
+  } catch {
+    return fallback;
+  }
+}
+
+/** A localStorage value as a string (stable for React), re-read when this tab changes it. */
+function useStored(key: string): string | null {
+  return useSyncExternalStore(
+    (on) => {
+      window.addEventListener("fip-stored", on);
+      return () => window.removeEventListener("fip-stored", on);
+    },
+    () => localStorage.getItem(key),
+    () => null,
+  );
+}
+
+const DEFAULT_LOOK: Look = { theme: "paper", size: 18 };
+
+/** "Aa": Paper, Sepia or Dark, and the text size, kept on this device. */
+export function ReadingControls({ className }: { className: string }) {
+  const stored = useStored(LOOK_KEY);
+  const look: Look = stored ? readJson(LOOK_KEY, DEFAULT_LOOK) : DEFAULT_LOOK;
+  function apply(change: Partial<Look>) {
+    const next = { ...readJson(LOOK_KEY, DEFAULT_LOOK), ...change };
+    localStorage.setItem(LOOK_KEY, JSON.stringify(next));
+    window.dispatchEvent(new Event("fip-stored"));
+    const el = document.getElementById("reading");
+    if (!el) return;
+    el.dataset.reading = next.theme;
+    el.style.setProperty("--reading-size", `${next.size}px`);
+  }
+  const at = SIZES.indexOf(look.size);
+  return (
+    <details className="relative print:hidden">
+      <summary
+        className={`${className} list-none [&::-webkit-details-marker]:hidden`}
+        aria-label="Text and page colour"
+      >
+        <Type aria-hidden strokeWidth={1.75} className="size-4" />
+        Aa
+      </summary>
+      <div className="absolute right-0 z-20 mt-2 grid w-60 gap-4 rounded-xl border border-line bg-surface p-4 text-sm shadow-lg sm:left-0 sm:right-auto">
+        <div
+          className="grid grid-cols-3 gap-1.5"
+          role="radiogroup"
+          aria-label="Page colour"
+        >
+          {THEMES.map((t) => (
+            <button
+              key={t.id}
+              type="button"
+              role="radio"
+              aria-checked={look.theme === t.id}
+              onClick={() => apply({ theme: t.id })}
+              className={`h-9 rounded-md border text-sm ${look.theme === t.id ? "border-ink font-semibold" : "border-line hover:border-muted"}`}
+            >
+              {t.label}
+            </button>
+          ))}
+        </div>
+        <div className="flex items-center justify-between gap-3">
+          <button
+            type="button"
+            aria-label="Smaller text"
+            disabled={at <= 0}
+            onClick={() => apply({ size: SIZES[at - 1] })}
+            className="grid size-9 place-items-center rounded-md border border-line disabled:opacity-40"
+          >
+            <Minus aria-hidden strokeWidth={1.75} className="size-4" />
+          </button>
+          <span className="tabular-nums">{look.size}px</span>
+          <button
+            type="button"
+            aria-label="Larger text"
+            disabled={at >= SIZES.length - 1}
+            onClick={() => apply({ size: SIZES[at + 1] })}
+            className="grid size-9 place-items-center rounded-md border border-line disabled:opacity-40"
+          >
+            <Plus aria-hidden strokeWidth={1.75} className="size-4" />
+          </button>
+        </div>
+      </div>
+    </details>
+  );
+}
+
+/** The heading the reader has scrolled past last, kept per reading on this device. */
+function useCurrentSection(
+  sections: readonly Section[],
+  readingId: string,
+): string | null {
+  const [current, setCurrent] = useState<string | null>(null);
+  useEffect(() => {
+    let frame = 0;
+    const onScroll = () => {
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(() => {
+        let id: string | null = null;
+        for (const s of sections) {
+          const el = document.getElementById(s.id);
+          if (el && el.getBoundingClientRect().top < 140) id = s.id;
+        }
+        setCurrent(id);
+        if (id && window.scrollY > 400)
+          localStorage.setItem(
+            PLACE_KEY,
+            JSON.stringify({ ...readJson(PLACE_KEY, {}), [readingId]: id }),
+          );
+      });
+    };
+    onScroll();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => {
+      cancelAnimationFrame(frame);
+      window.removeEventListener("scroll", onScroll);
+    };
+  }, [sections, readingId]);
+  return current;
+}
+
+/** The contents, the section in view marked as the student scrolls. */
+export function NotesContents({
+  sections,
+  readingId,
+}: {
+  sections: readonly Section[];
+  readingId: string;
+}) {
+  const current = useCurrentSection(sections, readingId);
+  return (
+    <ol className="grid gap-0.5 text-sm">
+      {sections.map((s) => (
+        <li key={s.id}>
+          <a
+            href={`#${s.id}`}
+            aria-current={current === s.id ? "location" : undefined}
+            className={`block border-l-2 py-1.5 pr-2 ${s.top ? "mt-3 pl-3 font-semibold text-ink" : "pl-5 text-muted hover:text-ink"} ${current === s.id ? "border-ink font-semibold text-ink" : "border-transparent"}`}
+          >
+            <Inline text={s.text} />
+          </a>
+        </li>
+      ))}
+    </ol>
+  );
+}
+
+/** "Continue at …": where the student left this reading last time on this device. */
+export function ContinueReading({
+  sections,
+  readingId,
+  className,
+}: {
+  sections: readonly Section[];
+  readingId: string;
+  className: string;
+}) {
+  // Read once per page: the scroll keeps saving the place, which must not move this link while reading.
+  const [saved] = useState(() =>
+    typeof window === "undefined"
+      ? null
+      : readJson<Record<string, string>>(PLACE_KEY, {})[readingId],
+  );
+  const hydrated = useStored(PLACE_KEY) !== null;
+  const [gone, setGone] = useState(false);
+  const at =
+    hydrated && !gone ? sections.find((s) => s.id === saved) : undefined;
+  if (!at || at === sections[0]) return null;
+  return (
+    <a href={`#${at.id}`} onClick={() => setGone(true)} className={className}>
+      <ArrowDown aria-hidden strokeWidth={1.75} className="size-4" />
+      <span>
+        Continue at <Inline text={at.text} />
+      </span>
+    </a>
+  );
+}

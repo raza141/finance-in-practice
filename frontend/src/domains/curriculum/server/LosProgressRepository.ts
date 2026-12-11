@@ -36,7 +36,8 @@ export class LosProgressRepository {
   async save(clientId: string, mark: MarkInput): Promise<boolean> {
     if (!UUID.test(clientId)) return false;
     if (mark.confidence === null && !mark.ask) {
-      await this.sql`DELETE FROM student_los_progress WHERE client_id = ${clientId}::uuid AND los_id = ${mark.losId}`;
+      await this
+        .sql`DELETE FROM student_los_progress WHERE client_id = ${clientId}::uuid AND los_id = ${mark.losId}`;
       return true;
     }
     const rows = await this.sql`
@@ -64,10 +65,15 @@ export class LosProgressRepository {
   }
 
   /** Saves or clears a reading's EOC count, under the same live-goal rule as marks. */
-  async saveEocTotal(clientId: string, readingId: string, total: number | null): Promise<boolean> {
+  async saveEocTotal(
+    clientId: string,
+    readingId: string,
+    total: number | null,
+  ): Promise<boolean> {
     if (!UUID.test(clientId)) return false;
     if (total === null) {
-      await this.sql`DELETE FROM student_reading_progress WHERE client_id = ${clientId}::uuid AND reading_id = ${readingId}`;
+      await this
+        .sql`DELETE FROM student_reading_progress WHERE client_id = ${clientId}::uuid AND reading_id = ${readingId}`;
       return true;
     }
     const rows = await this.sql`

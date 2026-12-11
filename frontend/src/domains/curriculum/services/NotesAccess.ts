@@ -8,12 +8,19 @@ import { Curriculum } from "./Curriculum";
  */
 export class NotesAccess {
   static levels(courses: readonly string[]): (2 | 3)[] {
-    return ([2, 3] as const).filter((level) => courses.includes(StudyGoalContract.SELF_STUDY[level]));
+    return ([2, 3] as const).filter((level) =>
+      courses.includes(StudyGoalContract.SELF_STUDY[level]),
+    );
   }
 
   /** The syllabus ("L2.2027") whose notes the student may read, for a reading id or else their first level. */
-  static syllabus(courses: readonly string[], readingId: string): string | undefined {
-    const ids = NotesAccess.levels(courses).map((level) => Curriculum.CURRENT[level]);
+  static syllabus(
+    courses: readonly string[],
+    readingId: string,
+  ): string | undefined {
+    const ids = NotesAccess.levels(courses).map(
+      (level) => Curriculum.CURRENT[level],
+    );
     const asked = Curriculum.idOf(readingId);
     return asked && ids.includes(asked) ? asked : ids[0];
   }

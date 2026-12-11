@@ -32,9 +32,14 @@
   /* Code blocks (GitHub dark dimmed). */
   --color-code: #22272e;
   /* Raised buttons: top light, bottom edge, contact shadow, a glow in the button's own colour. */
-  --shadow-bevel-gold: inset 0 1px 0 #ffffff2e, inset 0 -2px 0 #0000001f, 0 1px 2px #0006, 0 8px 30px -8px #d4af3780;
-  --shadow-bevel-quant: inset 0 1px 0 #ffffff59, inset 0 -2px 0 #0003, 0 1px 2px #0006, 0 8px 24px -8px #f8fafc40;
-  --shadow-bevel-plain: inset 0 1px 0 #ffffff1f, inset 0 -2px 0 #0003, 0 1px 2px #0006;
+  --shadow-bevel-gold:
+    inset 0 1px 0 #ffffff2e, inset 0 -2px 0 #0000001f, 0 1px 2px #0006,
+    0 8px 30px -8px #d4af3780;
+  --shadow-bevel-quant:
+    inset 0 1px 0 #ffffff59, inset 0 -2px 0 #0003, 0 1px 2px #0006,
+    0 8px 24px -8px #f8fafc40;
+  --shadow-bevel-plain:
+    inset 0 1px 0 #ffffff1f, inset 0 -2px 0 #0003, 0 1px 2px #0006;
   --shadow-bevel-pressed: inset 0 2px 4px #0004;
 
   --animate-pulse-soft: pulse-soft 3s ease-in-out infinite;
@@ -54,7 +59,9 @@ html[data-palette="oxford"] {
   --color-quant-soft: #f6f3ee;
   --color-ink: #f6f3ee;
   --color-muted: #b0b7c6;
-  --shadow-bevel-gold: inset 0 1px 0 #ffffff2e, inset 0 -2px 0 #0000001f, 0 1px 2px #0006, 0 8px 30px -8px #c45a7480;
+  --shadow-bevel-gold:
+    inset 0 1px 0 #ffffff2e, inset 0 -2px 0 #0000001f, 0 1px 2px #0006,
+    0 8px 30px -8px #c45a7480;
 }
 
 /* The portal's light theme (docs/brand.md §3): the same jobs, darker gold, and navy where dark uses white.
@@ -90,8 +97,96 @@ html[data-theme="light"],
   --grid-lines: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='40' height='40'%3E%3Cpath d='M0 .5H40M.5 0V40' fill='none' stroke='%23475569' stroke-opacity='.08'/%3E%3Cpath d='M0 8.5H40M0 16.5H40M0 24.5H40M0 32.5H40M8.5 0V40M16.5 0V40M24.5 0V40M32.5 0V40' fill='none' stroke='%23475569' stroke-opacity='.03'/%3E%3C/svg%3E");
 }
 
+/* The notes reader's sheet (docs/brand.md §3): warm paper by default, sepia or dark by the student's choice (Aa), set on the
+ * reader's wrapper only, so the portal bar stays navy. Body ink is near-black on off-white, never #000 on #fff. */
+[data-reading] {
+  color-scheme: light;
+  color: var(--color-ink);
+  --reading-size: 18px;
+}
+[data-reading="paper"] {
+  --color-canvas: #f3f1ec;
+  --color-surface: #fffdf8;
+  --color-surface-raised: #f5f1e8;
+  --color-line: #e3ddd0;
+  --color-ink: #1a2233;
+  --color-muted: #5a6475;
+  --color-quant: #1a2233;
+  --color-quant-bright: #0b1120;
+  --color-gold: #7a5d00;
+  --reading-heading: #0b1120;
+  --reading-rule: #8c8474;
+  --reading-callout: #f5f1e8;
+}
+[data-reading="sepia"] {
+  --color-canvas: #ece2cc;
+  --color-surface: #f8f1e3;
+  --color-surface-raised: #efe5cf;
+  --color-line: #e0d4ba;
+  --color-ink: #3b2f22;
+  --color-muted: #6b5a45;
+  --color-quant: #3b2f22;
+  --color-quant-bright: #2a2118;
+  --color-gold: #7a5d00;
+  --reading-heading: #2a2118;
+  --reading-rule: #8f7b5e;
+  --reading-callout: #efe5cf;
+}
+[data-reading="dark"] {
+  color-scheme: dark;
+  --color-surface: #151e32;
+  --color-surface-raised: #1e2b46;
+  --color-ink: #e6e9ef;
+  --color-quant: #e6e9ef;
+  --reading-heading: #f8fafc;
+  --reading-rule: #475569;
+  --reading-callout: #1a2439;
+}
+/* Figures are drawn for light paper: sepia tints their white boxes, dark gives them a white card. */
+[data-reading="sepia"] .notes-figure img {
+  mix-blend-mode: multiply;
+}
+[data-reading="dark"] .notes-figure img {
+  background: #ffffff;
+  border-radius: 0.5rem;
+  padding: 0.5rem;
+}
+/* Reading progress: a hairline that fills as the page scrolls, where the browser can drive it from scroll. */
+.reading-progress {
+  display: none;
+}
+@supports (animation-timeline: scroll()) {
+  .reading-progress {
+    display: block;
+    transform-origin: left;
+    animation: reading-progress linear both;
+    animation-timeline: scroll(root);
+  }
+}
+@keyframes reading-progress {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+
 /* Printing (notes, invoices): black on white whatever the palette, so tables and maths inside components print too. */
 @media print {
+  [data-reading] {
+    --reading-size: 11pt;
+  }
+  .notes-callout,
+  .notes-figure,
+  [data-reading] figure,
+  [data-reading] .katex-display {
+    break-inside: avoid;
+  }
+  [data-reading] h2,
+  [data-reading] h3 {
+    break-after: avoid;
+  }
   html {
     --color-canvas: #ffffff;
     --color-surface: #ffffff;
@@ -130,7 +225,12 @@ html[data-theme="light"],
 
 /* Loading placeholder: a gradient twice the box's width slides across it; the box itself never moves. */
 @utility shimmer {
-  background: linear-gradient(90deg, var(--color-surface) 25%, var(--color-line) 50%, var(--color-surface) 75%);
+  background: linear-gradient(
+    90deg,
+    var(--color-surface) 25%,
+    var(--color-line) 50%,
+    var(--color-surface) 75%
+  );
   background-size: 200% 100%;
   animation: sweep 1.2s linear infinite;
   @media (prefers-reduced-motion: reduce) {
@@ -279,7 +379,6 @@ html[data-theme="light"],
   }
 }
 
-
 /* Admin: the sidebar toggle (SidebarToggle) hides the menu on desktop. */
 @media (min-width: 48rem) {
   html[data-admin-sidebar-hidden] [data-admin-sidebar],
@@ -314,13 +413,23 @@ html:not([data-admin-sidebar-hidden]) .admin-sidebar-show {
 }
 
 @layer base {
-  :where(button, [role="button"], input:is([type="submit"], [type="button"], [type="reset"])) {
+  :where(
+    button,
+    [role="button"],
+    input:is([type="submit"], [type="button"], [type="reset"])
+  ) {
     corner-shape: squircle;
   }
 
   /* A button is only ever pressed: a tap, double-tap or long press (iPad) never selects its text or zooms,
      which left the next tap selecting instead of pressing (mock answers). Links drawn as buttons share rounded-btn. */
-  :where(button, [role="button"], summary, input:is([type="submit"], [type="button"], [type="reset"]), a.rounded-btn) {
+  :where(
+    button,
+    [role="button"],
+    summary,
+    input:is([type="submit"], [type="button"], [type="reset"]),
+    a.rounded-btn
+  ) {
     user-select: none;
     -webkit-user-select: none;
     -webkit-touch-callout: none;
@@ -348,7 +457,15 @@ html:not([data-admin-sidebar-hidden]) .admin-sidebar-show {
     inset: auto 1rem 0;
     height: 1px;
     opacity: 0.6;
-    background: linear-gradient(90deg, transparent, var(--color-quant), var(--color-gold), var(--color-quant), transparent) 0 0 / 50% 100% repeat-x;
+    background: linear-gradient(
+        90deg,
+        transparent,
+        var(--color-quant),
+        var(--color-gold),
+        var(--color-quant),
+        transparent
+      )
+      0 0 / 50% 100% repeat-x;
     animation: nav-line 8s linear infinite;
   }
   @media (prefers-reduced-motion: reduce) {
@@ -369,7 +486,12 @@ html:not([data-admin-sidebar-hidden]) .admin-sidebar-show {
   flex: 1;
   border-radius: 10px;
   corner-shape: squircle;
-  transition: flex-grow 0.4s, border-radius 0.4s, translate 0.15s, box-shadow 0.15s, filter 0.15s;
+  transition:
+    flex-grow 0.4s,
+    border-radius 0.4s,
+    translate 0.15s,
+    box-shadow 0.15s,
+    filter 0.15s;
 }
 .btn-group > :active:not(:disabled) {
   flex-grow: 1.5;
@@ -413,7 +535,11 @@ html:not([data-admin-sidebar-hidden]) .admin-sidebar-show {
   z-index: -1;
   pointer-events: none;
   border-radius: inherit;
-  background: radial-gradient(420px circle at var(--spot-x, 50%) var(--spot-y, 50%), color-mix(in oklab, var(--color-quant) 14%, transparent), transparent 65%);
+  background: radial-gradient(
+    420px circle at var(--spot-x, 50%) var(--spot-y, 50%),
+    color-mix(in oklab, var(--color-quant) 14%, transparent),
+    transparent 65%
+  );
   opacity: 0;
   transition: opacity 0.2s ease-out;
 }
@@ -442,8 +568,15 @@ html:not([data-admin-sidebar-hidden]) .admin-sidebar-show {
   border-radius: 12px;
   corner-shape: squircle;
   padding: 2px;
-  background: conic-gradient(from var(--star-angle), transparent 0 72%, var(--color-gold) 88%, transparent 100%);
-  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+  background: conic-gradient(
+    from var(--star-angle),
+    transparent 0 72%,
+    var(--color-gold) 88%,
+    transparent 100%
+  );
+  mask:
+    linear-gradient(#000 0 0) content-box exclude,
+    linear-gradient(#000 0 0);
   animation: star-spin 4s linear infinite;
 }
 @keyframes star-spin {

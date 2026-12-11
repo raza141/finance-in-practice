@@ -1,7 +1,14 @@
 import { StudyGoalContract } from "@/domains/accountability/services/StudyGoalContract";
 import { QuestionTaxonomy } from "@/domains/questions/services/QuestionTaxonomy";
 
-import type { Confidence, CurriculumData, Los, Reading, Subject, WeightShare } from "../types";
+import type {
+  Confidence,
+  CurriculumData,
+  Los,
+  Reading,
+  Subject,
+  WeightShare,
+} from "../types";
 
 /**
  * One year's CFA Level II or III syllabus. The data is CFA Institute's text, so it never sits in git (the repo is
@@ -30,8 +37,15 @@ export type Rollup = {
 
 export class Curriculum {
   /** The syllabus the portal uses now, by level. */
-  static readonly CURRENT: Readonly<Record<2 | 3, string>> = { 2: "L2.2027", 3: "L3.2027" };
-  static readonly CONFIDENCES: readonly Confidence[] = ["weak", "building", "strong"];
+  static readonly CURRENT: Readonly<Record<2 | 3, string>> = {
+    2: "L2.2027",
+    3: "L3.2027",
+  };
+  static readonly CONFIDENCES: readonly Confidence[] = [
+    "weak",
+    "building",
+    "strong",
+  ];
   /** Full statement, case-insensitive: "describe … and calculate …" counts too. */
   static readonly CALCULATION = /\b(calculate|compute|estimate|forecast)\b/i;
   /** No weight verdict before this much logged time: 10 hours. */
@@ -68,13 +82,16 @@ export class Curriculum {
    * Level III's uses the volumes, which are the subjects' own names.
    */
   codeOf(topicName: string): string | undefined {
-    if (this.level === 3) return this.subjects.find((s) => s.name === topicName)?.code;
-    return QuestionTaxonomy.topicsFor(2).find((t) => t.name === topicName)?.code;
+    if (this.level === 3)
+      return this.subjects.find((s) => s.name === topicName)?.code;
+    return QuestionTaxonomy.topicsFor(2).find((t) => t.name === topicName)
+      ?.code;
   }
 
   /** The study log module for a subject code (EQ → "Equity Investments"; Level III: the subject's name). */
   moduleOf(code: string): string | undefined {
-    if (this.level === 3) return this.subjects.find((s) => s.code === code)?.name;
+    if (this.level === 3)
+      return this.subjects.find((s) => s.code === code)?.name;
     return QuestionTaxonomy.topicsFor(2).find((t) => t.code === code)?.name;
   }
 
@@ -97,8 +114,12 @@ export class Curriculum {
   }
 
   los(id: string): { los: Los; reading: Reading } | undefined {
-    const m = /^(\d{1,2})[a-z]$/.exec(id.startsWith(this.prefix) ? id.slice(this.prefix.length) : "");
-    const reading = m ? this.readings.find((r) => r.n === Number(m[1])) : undefined;
+    const m = /^(\d{1,2})[a-z]$/.exec(
+      id.startsWith(this.prefix) ? id.slice(this.prefix.length) : "",
+    );
+    const reading = m
+      ? this.readings.find((r) => r.n === Number(m[1]))
+      : undefined;
     const los = reading?.los.find((l) => `${this.prefix}${l.id}` === id);
     return los && reading ? { los, reading } : undefined;
   }
@@ -144,7 +165,13 @@ export class Curriculum {
       const minutes = minutesByCode[s.code] ?? 0;
       const percent = total ? (minutes / total) * 100 : 0;
       const judged = total >= Curriculum.WEIGHT_MIN_MINUTES;
-      const status = !judged ? null : percent < s.weightMin ? "under" : percent > s.weightMax ? "over" : null;
+      const status = !judged
+        ? null
+        : percent < s.weightMin
+          ? "under"
+          : percent > s.weightMax
+            ? "over"
+            : null;
       return { code: s.code, minutes, percent, status };
     });
   }

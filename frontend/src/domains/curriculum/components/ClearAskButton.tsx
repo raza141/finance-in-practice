@@ -7,7 +7,13 @@ import { SECONDARY_ACTION } from "@/domains/admin/components/PageHeader";
 import { clearLosAsk } from "../actions/losProgress";
 
 /** The tutor covered it in session. The student's Weak / Building / Strong stays. */
-export function ClearAskButton({ clientId, losId }: { clientId: string; losId: string }) {
+export function ClearAskButton({
+  clientId,
+  losId,
+}: {
+  clientId: string;
+  losId: string;
+}) {
   const [busy, start] = useTransition();
   const [failed, setFailed] = useState(false);
   return (
