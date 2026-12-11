@@ -1,12 +1,28 @@
 "use client";
 
-import { ArrowDown, Minus, Plus, Type } from "lucide-react";
-import { useEffect, useState, useSyncExternalStore } from "react";
+import {
+  AArrowDown,
+  AArrowUp,
+  ArrowDown,
+  PanelRightClose,
+  PanelRightOpen,
+  Palette,
+} from "lucide-react";
+import {
+  type ReactNode,
+  useEffect,
+  useState,
+  useSyncExternalStore,
+} from "react";
 
 import { Inline } from "@/domains/journal/components/RichText";
 
-/** The reader's look on this device: theme and text size (px). */
-type Look = { theme: "paper" | "sepia" | "dark"; size: number };
+/** The reader's look on this device: page colour, text size (px), and contents hidden (focus). */
+type Look = {
+  theme: "paper" | "sepia" | "dark";
+  size: number;
+  focus?: boolean;
+};
 const LOOK_KEY = "fip-reading";
 const PLACE_KEY = "fip-notes-place";
 const SIZES = [16, 18, 20, 22];
@@ -18,7 +34,7 @@ const THEMES: { id: Look["theme"]; label: string }[] = [
 export type Section = { id: string; text: string; top: boolean };
 
 /** Runs before the reader paints (inlined by the page), so a saved Sepia or Dark never flashes Paper first. */
-export const READING_PREPAINT = `try{var s=JSON.parse(localStorage.getItem("${LOOK_KEY}")||"{}"),e=document.getElementById("reading");if(e&&s.theme)e.dataset.reading=s.theme;if(e&&s.size)e.style.setProperty("--reading-size",s.size+"px")}catch(_){}`;
+export const READING_PREPAINT = `try{var s=JSON.parse(localStorage.getItem("${LOOK_KEY}")||"{}"),e=document.getElementById("reading");if(e){if(s.theme)e.dataset.reading=s.theme;if(s.size)e.style.setProperty("--reading-size",s.size+"px");if(s.focus)e.dataset.focus=""}}catch(_){}`;
 
 function readJson<T>(key: string, fallback: T): T {
   try {
@@ -42,8 +58,11 @@ function useStored(key: string): string | null {
 
 const DEFAULT_LOOK: Look = { theme: "paper", size: 18 };
 
-/** "Aa": Paper, Sepia or Dark, and the text size, kept on this device. */
-export function ReadingControls({ className }: { className: string }) {
+const TOOL =
+  "grid size-9 place-items-center rounded-md text-muted hover:bg-ink/5 hover:text-ink disabled:opacity-35 disabled:hover:bg-transparent";
+
+/** The reading tools: text size −/+, page colour, and contents shown or hidden. Kept on this device. */
+export function ReadingTools({ children }: { children?: ReactNode }) {
   const stored = useStored(LOOK_KEY);
   const look: Look = stored ? readJson(LOOK_KEY, DEFAULT_LOOK) : DEFAULT_LOOK;
   function apply(change: Partial<Look>) {
@@ -54,22 +73,49 @@ export function ReadingControls({ className }: { className: string }) {
     if (!el) return;
     el.dataset.reading = next.theme;
     el.style.setProperty("--reading-size", `${next.size}px`);
+    if (next.focus) el.dataset.focus = "";
+    else delete el.dataset.focus;
   }
   const at = SIZES.indexOf(look.size);
+  const Contents = look.focus ? PanelRightOpen : PanelRightClose;
   return (
-    <details className="relative print:hidden">
-      <summary
-        className={`${className} list-none [&::-webkit-details-marker]:hidden`}
-        aria-label="Text and page colour"
+    <div
+      role="toolbar"
+      aria-label="Reading"
+      className="flex items-center gap-0.5"
+    >
+      <button
+        type="button"
+        title="Smaller text"
+        aria-label="Smaller text"
+        disabled={at <= 0}
+        onClick={() => apply({ size: SIZES[at - 1] })}
+        className={TOOL}
       >
-        <Type aria-hidden strokeWidth={1.75} className="size-4" />
-        Aa
-      </summary>
-      <div className="absolute right-0 z-20 mt-2 grid w-60 gap-4 rounded-xl border border-line bg-surface p-4 text-sm shadow-lg sm:left-0 sm:right-auto">
+        <AArrowDown aria-hidden strokeWidth={1.75} className="size-5" />
+      </button>
+      <button
+        type="button"
+        title="Larger text"
+        aria-label="Larger text"
+        disabled={at >= SIZES.length - 1}
+        onClick={() => apply({ size: SIZES[at + 1] })}
+        className={TOOL}
+      >
+        <AArrowUp aria-hidden strokeWidth={1.75} className="size-5" />
+      </button>
+      <details className="relative">
+        <summary
+          title="Page colour"
+          aria-label="Page colour"
+          className={`${TOOL} cursor-pointer list-none [&::-webkit-details-marker]:hidden`}
+        >
+          <Palette aria-hidden strokeWidth={1.75} className="size-5" />
+        </summary>
         <div
-          className="grid grid-cols-3 gap-1.5"
           role="radiogroup"
           aria-label="Page colour"
+          className="absolute right-0 z-20 mt-2 grid w-56 grid-cols-3 gap-1.5 rounded-xl border border-line bg-surface p-2 shadow-lg"
         >
           {THEMES.map((t) => (
             <button
@@ -84,29 +130,20 @@ export function ReadingControls({ className }: { className: string }) {
             </button>
           ))}
         </div>
-        <div className="flex items-center justify-between gap-3">
-          <button
-            type="button"
-            aria-label="Smaller text"
-            disabled={at <= 0}
-            onClick={() => apply({ size: SIZES[at - 1] })}
-            className="grid size-9 place-items-center rounded-md border border-line disabled:opacity-40"
-          >
-            <Minus aria-hidden strokeWidth={1.75} className="size-4" />
-          </button>
-          <span className="tabular-nums">{look.size}px</span>
-          <button
-            type="button"
-            aria-label="Larger text"
-            disabled={at >= SIZES.length - 1}
-            onClick={() => apply({ size: SIZES[at + 1] })}
-            className="grid size-9 place-items-center rounded-md border border-line disabled:opacity-40"
-          >
-            <Plus aria-hidden strokeWidth={1.75} className="size-4" />
-          </button>
-        </div>
-      </div>
-    </details>
+      </details>
+      <button
+        type="button"
+        title={look.focus ? "Show contents" : "Hide contents"}
+        aria-label={look.focus ? "Show contents" : "Hide contents"}
+        aria-pressed={!!look.focus}
+        onClick={() => apply({ focus: !look.focus })}
+        className={`${TOOL} hidden lg:grid`}
+      >
+        <Contents aria-hidden strokeWidth={1.75} className="size-5" />
+      </button>
+      {children && <span aria-hidden className="mx-1.5 h-5 w-px bg-line" />}
+      {children}
+    </div>
   );
 }
 

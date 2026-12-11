@@ -7,12 +7,14 @@ import {
   Lightbulb,
   ListChecks,
   ListTree,
+  Printer,
   type LucideIcon,
   Star,
   TriangleAlert,
 } from "lucide-react";
 
 import { Inline, RichBlock } from "@/domains/journal/components/RichText";
+import { siteConfig } from "@/core/config/site";
 import { PrintButton } from "@/domains/invoices/components/PrintButton";
 import { ExhibitBlock } from "@/domains/mocks/components/ExhibitText";
 
@@ -23,10 +25,10 @@ import {
   type NoteNode,
   NotesLayout,
 } from "../services/NotesLayout";
-import { ContinueReading, NotesContents, ReadingControls } from "./NotesClient";
+import { ContinueReading, NotesContents, ReadingTools } from "./NotesClient";
 
 const ACTION =
-  "inline-flex h-9 cursor-pointer items-center gap-2 rounded-btn border border-line px-4 text-sm text-ink hover:border-muted";
+  "inline-flex h-9 cursor-pointer items-center gap-2 rounded-md px-2.5 text-sm text-muted hover:bg-ink/5 hover:text-ink";
 const CALLOUTS: Record<
   CalloutTone,
   { label: string; icon: LucideIcon; boxed: boolean }
@@ -126,7 +128,10 @@ export function NotesReader({
   readingId,
   body: raw,
   noted,
+  reader,
 }: {
+  /** The student's name, printed on every page ("Prepared for …"). */
+  reader: string;
   curriculum: Curriculum;
   readingId: string;
   body: string;
@@ -152,133 +157,152 @@ export function NotesReader({
     }))
     .filter((g) => g.ids.length > 0);
 
+  // Printed pages carry the brand: running head and foot (Chrome and Edge draw @page margin boxes), a faint mark behind the text,
+  // and the owner and the student's name on the first page for every browser. Names go into CSS strings, so quotes and markup are dropped.
+  const cssText = (t: string) => `"${t.replace(/["\\<>\n]/g, "")}"`;
+  const owner = siteConfig.contact.whatsapp.owner;
+  const printCss = `@page{margin:20mm 16mm 18mm;@top-left{content:${cssText(siteConfig.name)};font:600 9pt sans-serif;color:#0b1120;border-bottom:.5pt solid #cbd5e1;vertical-align:bottom;padding-bottom:3mm}@top-right{content:${cssText(`${subject?.name ?? ""} · Reading ${reading.n}`)};font:9pt sans-serif;color:#475569;border-bottom:.5pt solid #cbd5e1;vertical-align:bottom;padding-bottom:3mm}@bottom-left{content:${cssText(`© ${new Date().getFullYear()} ${owner} · ${siteConfig.domain} · Prepared for ${reader}`)};font:8pt sans-serif;color:#475569;border-top:.5pt solid #cbd5e1;vertical-align:top;padding-top:3mm}@bottom-right{content:"Page " counter(page) " of " counter(pages);font:8pt sans-serif;color:#475569;border-top:.5pt solid #cbd5e1;vertical-align:top;padding-top:3mm}}`;
+
   return (
-    <div className="mx-auto grid max-w-[70rem] gap-10 lg:grid-cols-[minmax(0,1fr)_15rem]">
-      <article className="min-w-0 rounded-2xl border border-line bg-surface px-5 py-8 shadow-sm sm:px-12 sm:py-12 print:border-0 print:p-0 print:shadow-none">
-        <div className="mx-auto max-w-[68ch] text-(length:--reading-size) leading-[1.7]">
-          <p className="text-sm text-muted">
-            {subject?.name} · Reading {reading.n} · {NotesLayout.minutes(body)}{" "}
-            min read
-          </p>
-          <h1 className="mt-2 text-[1.75rem] leading-tight font-normal text-(--reading-heading) italic sm:text-4xl">
-            {reading.title}
-          </h1>
-          <div className="mt-6 flex flex-wrap gap-2 print:hidden">
-            <ContinueReading
-              sections={sections}
-              readingId={readingId}
-              className={`${ACTION} border-ink font-semibold`}
-            />
-            <ReadingControls className={ACTION} />
+    <div className="notes-grid mx-auto grid justify-center gap-x-16 text-(length:--reading-size) lg:grid-cols-[minmax(0,68ch)_15rem]">
+      <style dangerouslySetInnerHTML={{ __html: printCss }} />
+      <p aria-hidden className="notes-watermark hidden print:block">
+        {siteConfig.name}
+      </p>
+      <header className="col-span-full min-w-0 print:mb-6">
+        <p className="hidden border-b border-line pb-3 text-[9pt] text-muted print:block">
+          Class notes by {owner} · {siteConfig.name} · {siteConfig.domain} ·
+          Prepared for {reader}. For your own study; please don&apos;t share.
+        </p>
+        <p className="text-sm text-muted print:mt-4">
+          {subject?.name} · Reading {reading.n} · {NotesLayout.minutes(body)}{" "}
+          min read
+        </p>
+        <h1 className="mt-2 text-[1.75rem] leading-tight font-normal text-(--reading-heading) italic [text-wrap:pretty] sm:text-[2.5rem]">
+          {reading.title}
+        </h1>
+        <div className="mt-6 flex items-center justify-between gap-3 border-y border-line py-1.5 print:hidden">
+          <div className="flex items-center gap-1">
             <a href="/student?tab=syllabus" className={ACTION}>
               <ListTree aria-hidden strokeWidth={1.75} className="size-4" />
-              Open in syllabus
+              <span className="hidden sm:inline">Open in syllabus</span>
+              <span className="sm:hidden">Syllabus</span>
             </a>
-            <PrintButton className={ACTION} />
+            <PrintButton className={ACTION}>
+              <Printer aria-hidden strokeWidth={1.75} className="size-4" />
+              <span className="hidden sm:inline">Print / Save as PDF</span>
+              <span className="sm:hidden">Print</span>
+            </PrintButton>
           </div>
-          <details className="mt-6 rounded-lg border border-line px-4 py-3 lg:hidden print:hidden">
-            <summary className="cursor-pointer text-sm font-semibold">
-              Contents
-            </summary>
-            <div className="mt-2">
-              <NotesContents sections={sections} readingId={readingId} />
-            </div>
-          </details>
-
-          <div className="mt-10 space-y-[0.9em]">
-            {nodes.map((n, i) => (
-              <Node key={i} node={n} />
-            ))}
-          </div>
-
-          <nav
-            aria-label="Previous and next reading"
-            className="mt-16 grid gap-3 border-t border-line pt-6 grid-cols-[minmax(0,1fr)] sm:grid-cols-2 print:hidden"
-          >
-            {prev ? (
-              <a
-                href={`/student/notes?reading=${prev.id}`}
-                className="group flex items-center gap-3 rounded-xl border border-line p-4 hover:border-muted"
-              >
-                <ChevronLeft
-                  aria-hidden
-                  strokeWidth={1.75}
-                  className="size-5 shrink-0 text-muted transition-transform group-hover:-translate-x-0.5"
-                />
-                <span className="min-w-0">
-                  <span className="block text-xs text-muted">
-                    Previous · Reading {prev.reading.n}
-                  </span>
-                  <span className="block truncate text-sm font-semibold">
-                    {prev.reading.title}
-                  </span>
-                </span>
-              </a>
-            ) : (
-              <span />
-            )}
-            {next && (
-              <a
-                href={`/student/notes?reading=${next.id}`}
-                className="group flex items-center justify-end gap-3 rounded-xl border border-line p-4 text-right hover:border-muted"
-              >
-                <span className="min-w-0">
-                  <span className="block text-xs text-muted">
-                    Next · Reading {next.reading.n}
-                  </span>
-                  <span className="block truncate text-sm font-semibold">
-                    {next.reading.title}
-                  </span>
-                </span>
-                <ChevronRight
-                  aria-hidden
-                  strokeWidth={1.75}
-                  className="size-5 shrink-0 text-muted transition-transform group-hover:translate-x-0.5"
-                />
-              </a>
-            )}
-          </nav>
-
-          <section
-            aria-labelledby="all-readings"
-            className="mt-12 print:hidden"
-          >
-            <h2
-              id="all-readings"
-              className="font-sans text-sm font-semibold text-muted"
-            >
-              All readings with notes
-            </h2>
-            {bySubject.map(({ s, ids }) => (
-              <div key={s.code} className="mt-4">
-                <p className="text-xs text-muted">{s.name}</p>
-                <ul className="mt-1 grid gap-0.5 text-sm">
-                  {ids.map((id) => {
-                    const r = curriculum.reading(id)!;
-                    const current = id === readingId;
-                    return (
-                      <li key={id}>
-                        <a
-                          href={`/student/notes?reading=${id}`}
-                          aria-current={current ? "page" : undefined}
-                          className={`flex gap-3 rounded-md px-2 py-1.5 hover:bg-ink/5 ${current ? "bg-ink/5 font-semibold" : ""}`}
-                        >
-                          <span className="w-5 shrink-0 text-muted tabular-nums">
-                            {r.n}
-                          </span>
-                          <span className="min-w-0">{r.title}</span>
-                        </a>
-                      </li>
-                    );
-                  })}
-                </ul>
-              </div>
-            ))}
-          </section>
+          <ReadingTools />
         </div>
+        <ContinueReading
+          sections={sections}
+          readingId={readingId}
+          className="mt-3 flex w-full items-center gap-2 rounded-md bg-ink/5 px-3 py-2 text-sm text-ink hover:bg-ink/10"
+        />
+      </header>
+
+      <article className="min-w-0 leading-[1.7] break-words">
+        <details className="mt-6 rounded-lg border border-line px-4 py-3 lg:hidden print:hidden">
+          <summary className="cursor-pointer text-sm font-semibold">
+            Contents
+          </summary>
+          <div className="mt-2">
+            <NotesContents sections={sections} readingId={readingId} />
+          </div>
+        </details>
+
+        <div className="mt-10 space-y-[0.9em]">
+          {nodes.map((n, i) => (
+            <Node key={i} node={n} />
+          ))}
+        </div>
+
+        <nav
+          aria-label="Previous and next reading"
+          className="mt-16 grid gap-3 border-t border-line pt-6 grid-cols-[minmax(0,1fr)] sm:grid-cols-2 print:hidden"
+        >
+          {prev ? (
+            <a
+              href={`/student/notes?reading=${prev.id}`}
+              className="group flex items-center gap-3 rounded-xl border border-line p-4 hover:border-muted"
+            >
+              <ChevronLeft
+                aria-hidden
+                strokeWidth={1.75}
+                className="size-5 shrink-0 text-muted transition-transform group-hover:-translate-x-0.5"
+              />
+              <span className="min-w-0">
+                <span className="block text-xs text-muted">
+                  Previous · Reading {prev.reading.n}
+                </span>
+                <span className="block truncate text-sm font-semibold">
+                  {prev.reading.title}
+                </span>
+              </span>
+            </a>
+          ) : (
+            <span />
+          )}
+          {next && (
+            <a
+              href={`/student/notes?reading=${next.id}`}
+              className="group flex items-center justify-end gap-3 rounded-xl border border-line p-4 text-right hover:border-muted"
+            >
+              <span className="min-w-0">
+                <span className="block text-xs text-muted">
+                  Next · Reading {next.reading.n}
+                </span>
+                <span className="block truncate text-sm font-semibold">
+                  {next.reading.title}
+                </span>
+              </span>
+              <ChevronRight
+                aria-hidden
+                strokeWidth={1.75}
+                className="size-5 shrink-0 text-muted transition-transform group-hover:translate-x-0.5"
+              />
+            </a>
+          )}
+        </nav>
+
+        <section aria-labelledby="all-readings" className="mt-12 print:hidden">
+          <h2
+            id="all-readings"
+            className="font-sans text-sm font-semibold text-muted"
+          >
+            All readings with notes
+          </h2>
+          {bySubject.map(({ s, ids }) => (
+            <div key={s.code} className="mt-4">
+              <p className="text-xs text-muted">{s.name}</p>
+              <ul className="mt-1 grid gap-0.5 text-sm">
+                {ids.map((id) => {
+                  const r = curriculum.reading(id)!;
+                  const current = id === readingId;
+                  return (
+                    <li key={id}>
+                      <a
+                        href={`/student/notes?reading=${id}`}
+                        aria-current={current ? "page" : undefined}
+                        className={`flex gap-3 rounded-md px-2 py-1.5 hover:bg-ink/5 ${current ? "bg-ink/5 font-semibold" : ""}`}
+                      >
+                        <span className="w-5 shrink-0 text-muted tabular-nums">
+                          {r.n}
+                        </span>
+                        <span className="min-w-0">{r.title}</span>
+                      </a>
+                    </li>
+                  );
+                })}
+              </ul>
+            </div>
+          ))}
+        </section>
       </article>
 
-      <aside className="hidden lg:block print:hidden">
+      <aside className="notes-aside hidden pt-10 lg:block print:hidden">
         <nav
           aria-label="Contents"
           className="sticky top-24 max-h-[calc(100svh-7rem)] overflow-y-auto pb-6"

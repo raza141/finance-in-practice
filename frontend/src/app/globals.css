@@ -67,7 +67,7 @@ html[data-palette="oxford"] {
 /* The portal's light theme (docs/brand.md §3): the same jobs, darker gold, and navy where dark uses white.
  * Set on <html> by PortalTheme, only on mock and topic-test pages (/student/mocks/…); everything else stays dark.
  * The one exception: the calculator's own Light button lights the calculator box alone ([data-calc]). */
-@custom-variant light (&:where([data-theme="light"], [data-theme="light"] *));
+@custom-variant light (&:where([data-theme="light"], [data-theme="light"] *, [data-reading="paper"] *, [data-reading="sepia"] *));
 
 html[data-theme="light"],
 [data-calc][data-theme="light"] {
@@ -103,9 +103,19 @@ html[data-theme="light"],
   color-scheme: light;
   color: var(--color-ink);
   --reading-size: 18px;
+  --grid-lines: none;
+}
+/* Contents hidden (the student's choice): the text alone, centred. */
+[data-focus] .notes-aside {
+  display: none;
+}
+@media (min-width: 64rem) {
+  [data-focus] .notes-grid {
+    grid-template-columns: minmax(0, 68ch);
+  }
 }
 [data-reading="paper"] {
-  --color-canvas: #f3f1ec;
+  --color-canvas: #fffdf8;
   --color-surface: #fffdf8;
   --color-surface-raised: #f5f1e8;
   --color-line: #e3ddd0;
@@ -119,7 +129,7 @@ html[data-theme="light"],
   --reading-callout: #f5f1e8;
 }
 [data-reading="sepia"] {
-  --color-canvas: #ece2cc;
+  --color-canvas: #f8f1e3;
   --color-surface: #f8f1e3;
   --color-surface-raised: #efe5cf;
   --color-line: #e0d4ba;
@@ -134,7 +144,8 @@ html[data-theme="light"],
 }
 [data-reading="dark"] {
   color-scheme: dark;
-  --color-surface: #151e32;
+  --color-canvas: #111a2e;
+  --color-surface: #111a2e;
   --color-surface-raised: #1e2b46;
   --color-ink: #e6e9ef;
   --color-quant: #e6e9ef;
@@ -186,6 +197,28 @@ html[data-theme="light"],
   [data-reading] h2,
   [data-reading] h3 {
     break-after: avoid;
+  }
+  /* The brand behind every printed page of notes (position: fixed repeats on each page). */
+  .notes-watermark {
+    position: fixed;
+    top: 45%;
+    left: 0;
+    right: 0;
+    text-align: center;
+    transform: rotate(-30deg);
+    font:
+      italic 54pt var(--font-source-serif),
+      serif;
+    color: #0b1120;
+    opacity: 0.045;
+    z-index: 50;
+    pointer-events: none;
+  }
+  /* Paper margins print white (the site's dark canvas and grid stay on screen). */
+  html,
+  body {
+    color-scheme: light !important;
+    background: #ffffff !important;
   }
   html {
     --color-canvas: #ffffff;

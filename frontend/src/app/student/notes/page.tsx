@@ -31,24 +31,23 @@ export default async function NotesPage({
   const syllabusId = NotesAccess.syllabus(student.courses, asked);
   const repo = CurriculumRepository.fromEnv();
   const frame = (children: ReactNode) => (
-    // -mt-20 cancels the layout's navbar padding: the page brings the portal's own bar. No moving backdrop behind reading (brand §8).
-    <div className="relative -mt-20 min-h-screen print:mt-0">
+    // -mt-20 cancels the layout's navbar padding: the page brings the portal's own bar, inside the reading sheet so it takes
+    // the page's colour (brand §0). No moving backdrop behind reading (brand §8).
+    <div
+      id="reading"
+      data-reading="paper"
+      suppressHydrationWarning
+      className="relative -mt-20 min-h-screen bg-canvas print:mt-0 print:bg-white"
+    >
+      <script dangerouslySetInnerHTML={{ __html: READING_PREPAINT }} />
       <NotesBar me={{ name: student.name, email: student.email }} />
       <div
-        id="reading"
-        data-reading="paper"
-        suppressHydrationWarning
-        className="min-h-[calc(100svh-4rem)] bg-canvas print:bg-white"
-      >
-        <script dangerouslySetInnerHTML={{ __html: READING_PREPAINT }} />
-        <div
-          aria-hidden
-          className="reading-progress fixed inset-x-0 top-16 z-20 h-0.5 bg-ink/40 print:hidden"
-        />
-        <main className="page-container pt-8 pb-28 lg:pt-12 lg:pb-16 print:p-0">
-          {children}
-        </main>
-      </div>
+        aria-hidden
+        className="reading-progress fixed inset-x-0 top-16 z-30 h-0.5 bg-ink/40 print:hidden"
+      />
+      <main className="page-container pt-8 pb-28 lg:pt-12 lg:pb-16 print:p-0">
+        {children}
+      </main>
     </div>
   );
   const none = frame(
@@ -75,6 +74,7 @@ export default async function NotesPage({
       readingId={asked}
       body={note.body}
       noted={ordered}
+      reader={student.name}
     />,
   );
 }
