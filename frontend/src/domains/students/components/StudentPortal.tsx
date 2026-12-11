@@ -1,6 +1,6 @@
 "use client";
 
-import { CalendarClock, Check, ListTree, MapPin, NotebookPen, Target, TrendingUp } from "lucide-react";
+import { CalendarClock, Check, GraduationCap, ListTree, MapPin, NotebookPen, Target, TrendingUp } from "lucide-react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { createContext, use, useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 
@@ -30,7 +30,7 @@ const { OTHER, LIMITS } = StudentBookingContract;
 
 type Days = { status: "loading" } | { status: "ready"; days: { date: string; slots: SlotWire[] }[] } | { status: "error"; message: string };
 type Notice = { tone: "ok" | "warn"; text: string } | null;
-export type Tab = "home" | "book" | "sessions" | "plan" | "syllabus" | "mocks" | "progress" | "drill" | "classroom" | "account" | "package" | "courses";
+export type Tab = "home" | "book" | "sessions" | "plan" | "syllabus" | "notes" | "mocks" | "progress" | "drill" | "classroom" | "account" | "package" | "courses";
 
 /** Old ids still in sent WhatsApp links and bookmarks. */
 const ALIASES: Record<string, Tab> = { overview: "home" };
@@ -69,6 +69,7 @@ export function StudentPortal({
   addresses,
   plan,
   syllabus = null,
+  hasNotes = false,
   account,
   classroom,
   overview,
@@ -93,6 +94,8 @@ export function StudentPortal({
   plan: ReactNode;
   /** Plan's second page: the Level II or III syllabus; null hides it (no Level II or III course or goal). */
   syllabus?: ReactNode | null;
+  /** The tutor has notes on the student's syllabus: Notes is a tab of its own, opening the reader (/student/notes). */
+  hasNotes?: boolean;
   /** Hours studied, money paid and owed, next month: rendered on the server. */
   account: ReactNode;
   /** The Classroom tab, rendered on the server; null hides the tab. */
@@ -183,6 +186,8 @@ export function StudentPortal({
   const mapLinkInvalid = mapUrl !== "" && !StudentBookingContract.isMapLink(mapUrl);
 
   function go(next: Tab, prefill?: string) {
+    // The notes reader is a page of its own: one reading per request, rendered on the server.
+    if (next === "notes") return router.push("/student/notes");
     // Native pushState: Next keeps useSearchParams in step without asking the server again.
     window.history.pushState(null, "", next === "home" ? window.location.pathname : `?tab=${next}`);
     if (prefill) setNotes(prefill);
@@ -274,6 +279,7 @@ export function StudentPortal({
       subs: [
         { label: moving ? "Change a session" : "Book a session", tab: "book" },
         { label: `My sessions${sessions?.length ? ` (${sessions.length})` : ""}`, tab: "sessions", icon: CalendarClock, hint: "Upcoming and past sessions" },
+        ...(classroom ? [{ label: "Class", tab: "classroom" as Tab, icon: GraduationCap, hint: "Your Google Classroom and what's new in it" }] : []),
       ],
     },
     syllabus
@@ -286,11 +292,11 @@ export function StudentPortal({
           ],
         }
       : { id: "plan" as Tab, label: "Plan" },
+    ...(hasNotes ? [{ id: "notes" as Tab, label: "Notes" }] : []),
     ...(mocks || progress ? [{ id: "mocks" as Tab, label: "Mocks", subs: mockPages }] : []),
-    ...(classroom ? [{ id: "classroom" as Tab, label: "Class" }] : []),
   ];
-  // Booking is a page of Sessions, Progress a page of Mocks; Hours & payments sits in the bar's Me menu.
-  const lit: Tab = tab === "book" ? "sessions" : tab === "progress" || tab === "drill" ? "mocks" : tab === "syllabus" ? "plan" : tab;
+  // Booking and Class are pages of Sessions, Progress a page of Mocks; Hours & payments sits in the bar's Me menu.
+  const lit: Tab = tab === "book" || tab === "classroom" ? "sessions" : tab === "progress" || tab === "drill" ? "mocks" : tab === "syllabus" ? "plan" : tab;
   const section = TABS.find((t) => t.id === lit);
   return (
     <PortalTabs value={go}>

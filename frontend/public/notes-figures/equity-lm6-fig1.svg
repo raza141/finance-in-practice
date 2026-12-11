@@ -1,0 +1,58 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 950 582" role="img" aria-labelledby="t d">
+<title id="t">Market method (use of comparables)</title>
+<desc id="d">Market method splits into three. GPCM, guideline public company method: using price multiple of a public company; control premium may be used, but generally illustrations are avoiding it due to conservatism; it seems discount due to lack of marketability (DLOM) should be used. GTM, guideline transaction method: using price multiple for recent acquisition of some other company; this already includes control premium. PTM, prior transaction method (same as transaction): less frequently used unless transaction has been fairly (nearly) recent.</desc>
+<style>text{font-family:"Source Sans 3","Source Sans Pro",Helvetica,Arial,sans-serif;font-size:22px;fill:#0b1120}.b{font-weight:600}.m{fill:#475569}.box{fill:#f4f6f9;stroke:#c3ccd9;stroke-width:1.5}.root{fill:#1c2740;stroke:#1c2740}.root+text,.w{fill:#f8fafc}.ln{stroke:#475569;stroke-width:2;fill:none}</style>
+<rect class="root" x="235" y="10" width="480" height="44" rx="8"/>
+<text x="475" y="39" text-anchor="middle" class="b w">Market method (use of comparables)</text>
+<path class="ln" d="M475 54 V74 M165 74 H785"/>
+<path class="ln" d="M165 74 L165 96"/><path d="M159 87 L165 96 L171 87" class="ln"/>
+<rect class="box" x="20" y="96" width="290" height="44" rx="8"/>
+<text x="165" y="126" text-anchor="middle" class="b">GPCM</text>
+<path class="ln" d="M165 140 L165 162"/><path d="M159 153 L165 162 L171 153" class="ln"/>
+<rect class="box" x="20" y="162" width="290" height="70" rx="8"/>
+<text x="165" y="192" text-anchor="middle">Guideline public company</text>
+<text x="165" y="218" text-anchor="middle">method</text>
+<path class="ln" d="M165 232 L165 254"/><path d="M159 245 L165 254 L171 245" class="ln"/>
+<rect class="box" x="20" y="254" width="290" height="70" rx="8"/>
+<text x="165" y="284" text-anchor="middle">Using price multiple of</text>
+<text x="165" y="310" text-anchor="middle">a public company</text>
+<path class="ln" d="M165 324 L165 346"/><path d="M159 337 L165 346 L171 337" class="ln"/>
+<rect class="box" x="20" y="346" width="290" height="226" rx="8"/>
+<text x="165" y="376" text-anchor="middle">Control premium may be</text>
+<text x="165" y="402" text-anchor="middle">used, but generally</text>
+<text x="165" y="428" text-anchor="middle">illustrations are</text>
+<text x="165" y="454" text-anchor="middle">avoiding it due to</text>
+<text x="165" y="480" text-anchor="middle">conservatism. It seems</text>
+<text x="165" y="506" text-anchor="middle">discount due to lack of</text>
+<text x="165" y="532" text-anchor="middle">marketability (DLOM)</text>
+<text x="165" y="558" text-anchor="middle">should be used.</text>
+<path class="ln" d="M475 74 L475 96"/><path d="M469 87 L475 96 L481 87" class="ln"/>
+<rect class="box" x="330" y="96" width="290" height="44" rx="8"/>
+<text x="475" y="126" text-anchor="middle" class="b">GTM</text>
+<path class="ln" d="M475 140 L475 162"/><path d="M469 153 L475 162 L481 153" class="ln"/>
+<rect class="box" x="330" y="162" width="290" height="70" rx="8"/>
+<text x="475" y="192" text-anchor="middle">Guideline transaction</text>
+<text x="475" y="218" text-anchor="middle">method</text>
+<path class="ln" d="M475 232 L475 254"/><path d="M469 245 L475 254 L481 245" class="ln"/>
+<rect class="box" x="330" y="254" width="290" height="96" rx="8"/>
+<text x="475" y="284" text-anchor="middle">Using price multiple for</text>
+<text x="475" y="310" text-anchor="middle">recent acquisition of</text>
+<text x="475" y="336" text-anchor="middle">some other company</text>
+<path class="ln" d="M475 350 L475 372"/><path d="M469 363 L475 372 L481 363" class="ln"/>
+<rect class="box" x="330" y="372" width="290" height="70" rx="8"/>
+<text x="475" y="402" text-anchor="middle">This already includes</text>
+<text x="475" y="428" text-anchor="middle">control premium.</text>
+<path class="ln" d="M785 74 L785 96"/><path d="M779 87 L785 96 L791 87" class="ln"/>
+<rect class="box" x="640" y="96" width="290" height="44" rx="8"/>
+<text x="785" y="126" text-anchor="middle" class="b">PTM</text>
+<path class="ln" d="M785 140 L785 162"/><path d="M779 153 L785 162 L791 153" class="ln"/>
+<rect class="box" x="640" y="162" width="290" height="70" rx="8"/>
+<text x="785" y="192" text-anchor="middle">Prior transaction method</text>
+<text x="785" y="218" text-anchor="middle">(same as transaction)</text>
+<path class="ln" d="M785 232 L785 254"/><path d="M779 245 L785 254 L791 245" class="ln"/>
+<rect class="box" x="640" y="254" width="290" height="122" rx="8"/>
+<text x="785" y="284" text-anchor="middle">Less frequently used</text>
+<text x="785" y="310" text-anchor="middle">unless transaction has</text>
+<text x="785" y="336" text-anchor="middle">been fairly (nearly)</text>
+<text x="785" y="362" text-anchor="middle">recent.</text>
+</svg>

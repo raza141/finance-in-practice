@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 390" role="img" aria-labelledby="t d">
+<title id="t">Actual and justified price multiples</title>
+<desc id="d">Price multiple: actual or justified. Justified: method of comparables (relative); method of forecasted fundamentals (DCF); cross-section regression (LOS i).</desc>
+<style>text{font-family:"Source Sans 3","Source Sans Pro",Helvetica,Arial,sans-serif;font-size:22px;fill:#0b1120}.b{font-weight:600}.m{fill:#475569}.box{fill:#f4f6f9;stroke:#c3ccd9;stroke-width:1.5}.root{fill:#1c2740;stroke:#1c2740}.w{fill:#f8fafc}.ln{stroke:#475569;stroke-width:2;fill:none}</style>
+<rect width="900" height="390" fill="#fff"/>
+<rect class="root" x="325" y="10" width="250" height="48" rx="8"/><text x="450" y="42" text-anchor="middle" class="b w">Price multiple</text>
+<path class="ln" d="M450 58 V80 M150 80 H600 M150 80 V110 M600 80 V110"/>
+<rect class="box" x="40" y="110" width="220" height="48" rx="8"/><text x="150" y="142" text-anchor="middle" class="b">Actual</text>
+<rect class="box" x="490" y="110" width="220" height="48" rx="8"/><text x="600" y="142" text-anchor="middle" class="b">Justified</text>
+<path class="ln" d="M600 158 V190 M150 190 H750 M150 190 V220 M450 190 V220 M750 190 V220"/>
+<rect class="box" x="10" y="220" width="280" height="160" rx="8"/><text x="150" y="268" text-anchor="middle" class="b">Method of</text><text x="150" y="298" text-anchor="middle" class="b">comparables</text><text x="150" y="338" text-anchor="middle" class="m">(Relative)</text>
+<rect class="box" x="310" y="220" width="280" height="160" rx="8"/><text x="450" y="268" text-anchor="middle" class="b">Method of forecasted</text><text x="450" y="298" text-anchor="middle" class="b">fundamentals</text><text x="450" y="338" text-anchor="middle" class="m">(DCF)</text>
+<rect class="box" x="610" y="220" width="280" height="160" rx="8"/><text x="750" y="268" text-anchor="middle" class="b">Cross-section</text><text x="750" y="298" text-anchor="middle" class="b">regression</text><text x="750" y="338" text-anchor="middle" class="m">(LOS i)</text>
+</svg>

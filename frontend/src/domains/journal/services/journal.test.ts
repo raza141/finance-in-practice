@@ -65,6 +65,14 @@ function readyDoc(): ArticleDocument {
 }
 
 describe("InlineText", () => {
+  it("finds a notes heading (one bold line) and its anchor", () => {
+    const [h, p, two] = InlineText.paragraphs("**LOS (a): $P/E$ multiples**\n\n**1.** Not a heading\n\n**A**\n**B**");
+    expect(InlineText.heading(h)).toBe("LOS (a): $P/E$ multiples");
+    expect(InlineText.slug("LOS (a): $P/E$ multiples")).toBe("los-a-multiples");
+    expect(InlineText.heading(p)).toBeNull();
+    expect(InlineText.heading(two)).toBeNull();
+  });
+
   it("parses bold, italic, code, links, maths and citations", () => {
     expect(InlineText.parse("**VaR** is *a* `quantile`, see [Hull](https://x.org) and $z_{0.99}$[^hull]")).toEqual([
       { kind: "strong", children: [{ kind: "text", text: "VaR" }] },

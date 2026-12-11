@@ -92,6 +92,17 @@ export class InlineText {
     return [...text.matchAll(/(?<!\\)\[\^([A-Za-z0-9_-]+)\]/g)].map((m) => m[1]);
   }
 
+  /** A paragraph that is one bold line ("**Class 1**") is a heading in notes: its text, or null. */
+  static heading(p: Paragraph): string | null {
+    const m = p.kind === "p" && p.lines.length === 1 ? /^\s*\*\*([^*]+)\*\*\s*$/.exec(p.lines[0]) : null;
+    return m ? m[1].trim() : null;
+  }
+
+  /** "LOS (a): Value" → "los-a-value", for a heading's anchor. */
+  static slug(text: string): string {
+    return InlineText.plain(text).toLowerCase().replace(/\$[^$]*\$/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "section";
+  }
+
   /** Every link target, to check for internal links. */
   static links(text: string): string[] {
     return [...text.matchAll(/\[[^\]\n]+\]\(([^)\s]+)\)/g)].map((m) => m[1]);

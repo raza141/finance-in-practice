@@ -1,0 +1,34 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 496" role="img" aria-labelledby="t d">
+<title id="t">How many types of value?</title>
+<desc id="d">Types of value. Investment value: value for a particular buyer, usually a strategic buyer. Intrinsic value: value in equilibrium (P0 = IV0 types). Fair market value: used for tax purpose. Fair value: used for FR (financial reporting) and used for litigation. Market-related value: used for real estate. Fair market value, fair value and market-related value are bracketed together: value in an arm&#x27;s length transaction and informed parties.</desc>
+<style>text{font-family:"Source Sans 3","Source Sans Pro",Helvetica,Arial,sans-serif;font-size:22px;fill:#0b1120}.b{font-weight:600}.m{fill:#475569}.box{fill:#f4f6f9;stroke:#c3ccd9;stroke-width:1.5}.root{fill:#1c2740;stroke:#1c2740}.root+text,.w{fill:#f8fafc}.ln{stroke:#475569;stroke-width:2;fill:none}</style>
+<rect class="box" x="60" y="14" width="250" height="60" rx="8"/>
+<text x="76" y="51" class="b">Investment value</text>
+<path class="ln" d="M310 44 H350"/><path class="ln" d="M341 38 L350 44 L341 50"/>
+<text x="362" y="38">Value for a particular buyer –</text>
+<text x="362" y="64">usually strategic buyer</text>
+<rect class="box" x="60" y="94" width="250" height="60" rx="8"/>
+<text x="76" y="131" class="b">Intrinsic value</text>
+<path class="ln" d="M310 124 H350"/><path class="ln" d="M341 118 L350 124 L341 130"/>
+<text x="362" y="118">Value in equilibrium</text>
+<text x="362" y="144">(P<tspan baseline-shift="sub" font-size="16">0</tspan> = IV<tspan baseline-shift="sub" font-size="16">0</tspan> types)</text>
+<rect class="box" x="60" y="174" width="250" height="60" rx="8"/>
+<text x="76" y="211" class="b">Fair market value</text>
+<path class="ln" d="M310 204 H350"/><path class="ln" d="M341 198 L350 204 L341 210"/>
+<text x="362" y="211">Used for tax purpose</text>
+<rect class="box" x="60" y="254" width="250" height="60" rx="8"/>
+<text x="76" y="291" class="b">Fair value</text>
+<path class="ln" d="M310 284 H340 M340 284 V284"/>
+<path class="ln" d="M340 284 H350 M350 248 V320"/>
+<path class="ln" d="M350 248 H380"/><path class="ln" d="M371 242 L380 248 L371 254"/>
+<text x="392" y="255">Used for FR (financial reporting)</text>
+<path class="ln" d="M350 320 H380"/><path class="ln" d="M371 314 L380 320 L371 326"/>
+<text x="392" y="327">Used for litigation</text>
+<rect class="box" x="60" y="364" width="250" height="60" rx="8"/>
+<text x="76" y="401" class="b">Market-related value</text>
+<path class="ln" d="M310 394 H350"/><path class="ln" d="M341 388 L350 394 L341 400"/>
+<text x="362" y="401">Used for real estate</text>
+<path class="ln" d="M52 204 H30 V464 H70"/><path class="ln" d="M62 455 L70 464 L62 473"/>
+<rect class="root" x="70" y="442" width="620" height="44" rx="8"/>
+<text x="86" y="471" class="b w">Value in an arm’s length transaction &amp; informed parties</text>
+</svg>

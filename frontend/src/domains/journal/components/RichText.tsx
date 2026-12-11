@@ -68,11 +68,21 @@ export function Inline({ text, cites = new Map() }: { text: string; cites?: Cita
   return <Tokens tokens={InlineText.parse(text)} cites={cites} />;
 }
 
-/** Paragraphs and lists of inline markup. */
-export function RichText({ text, cites = new Map(), className = "" }: { text: string; cites?: CitationIndex; className?: string }) {
+/** Paragraphs and lists of inline markup. With `headings` (class notes), a paragraph that is one bold line becomes a heading with an anchor. */
+export function RichText({ text, cites = new Map(), className = "", headings = false }: { text: string; cites?: CitationIndex; className?: string; headings?: boolean }) {
   return (
     <div className={`space-y-4 leading-relaxed ${className}`}>
       {InlineText.paragraphs(text).map((p, i) => {
+        const heading = headings ? InlineText.heading(p) : null;
+        if (heading) {
+          // ponytail: a repeated heading gets the same id; the contents link goes to the first.
+          const Tag = /^class\s+\d/i.test(heading) ? "h2" : "h3";
+          return (
+            <Tag key={i} id={InlineText.slug(heading)} className={`scroll-mt-24 text-ink ${Tag === "h2" ? "pt-6 font-serif text-2xl italic" : "pt-2 text-lg font-semibold"}`}>
+              <Inline text={heading} cites={cites} />
+            </Tag>
+          );
+        }
         if (p.kind === "math") {
           return <div key={i} className="overflow-x-auto py-1" dangerouslySetInnerHTML={{ __html: texToHtml(p.tex, true) }} />;
         }

@@ -1,4 +1,3 @@
-import "katex/dist/katex.min.css";
 
 import { StatementRepository } from "@/domains/accounting/server/StatementRepository";
 import { Megaphone } from "lucide-react";
@@ -34,7 +33,6 @@ import { SyllabusPanel } from "@/domains/curriculum/components/SyllabusPanel";
 import { CurriculumRepository } from "@/domains/curriculum/server/CurriculumRepository";
 import { LosProgressRepository } from "@/domains/curriculum/server/LosProgressRepository";
 import { Curriculum } from "@/domains/curriculum/services/Curriculum";
-import { ExhibitText } from "@/domains/mocks/components/ExhibitText";
 import { StudyTimerClock } from "@/domains/accountability/services/StudyTimerClock";
 import { MockProgress } from "@/domains/mocks/services/MockProgress";
 import { PracticeProgress } from "@/domains/mocks/services/PracticeProgress";
@@ -120,9 +118,9 @@ async function syllabusData(student: Student, study: Awaited<ReturnType<typeof s
     syllabi?.load(Curriculum.CURRENT[level]),
     progress?.marks(student.id),
     progress?.eocTotals(student.id),
-    syllabi?.notes(Curriculum.CURRENT[level]),
+    syllabi?.notedReadings(Curriculum.CURRENT[level]),
   ]);
-  return curriculum ? { curriculum, marks: marks ?? [], eocTotals: eocTotals ?? {}, notes: notes ?? {} } : null;
+  return curriculum ? { curriculum, marks: marks ?? [], eocTotals: eocTotals ?? {}, noted: notes ?? [] } : null;
 }
 
 async function portalData(student: Student) {
@@ -278,8 +276,7 @@ export async function Portal({ student, readOnly = false }: { student: Student; 
       data={syllabus.curriculum.data}
       marks={syllabus.marks}
       eocTotals={syllabus.eocTotals}
-      // Rendered here, so KaTeX and the exhibit tables stay out of the portal's browser bundle.
-      notes={Object.fromEntries(Object.entries(syllabus.notes).map(([id, body]) => [id, <ExhibitText key={id} text={body} className="text-sm" />]))}
+      noted={syllabus.noted}
       minutes={syllabus.curriculum.rollup(study?.entries ?? [])}
       canMark={canMark}
       timer={
@@ -377,6 +374,7 @@ export async function Portal({ student, readOnly = false }: { student: Student; 
         </div>
       }
       syllabus={syllabusPage}
+      hasNotes={(syllabus?.noted.length ?? 0) > 0}
       mocks={hasMocks ? <MockLobby mocks={mocks} history={attempts} readOnly={readOnly} /> : null}
       progress={(progress && progress.mocks.length > 0) || practice ? <ProgressPanel progress={progress} practice={practice} /> : null}
       drill={

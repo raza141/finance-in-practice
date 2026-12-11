@@ -90,6 +90,20 @@ html[data-theme="light"],
   --grid-lines: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='40' height='40'%3E%3Cpath d='M0 .5H40M.5 0V40' fill='none' stroke='%23475569' stroke-opacity='.08'/%3E%3Cpath d='M0 8.5H40M0 16.5H40M0 24.5H40M0 32.5H40M8.5 0V40M16.5 0V40M24.5 0V40M32.5 0V40' fill='none' stroke='%23475569' stroke-opacity='.03'/%3E%3C/svg%3E");
 }
 
+/* Printing (notes, invoices): black on white whatever the palette, so tables and maths inside components print too. */
+@media print {
+  html {
+    --color-canvas: #ffffff;
+    --color-surface: #ffffff;
+    --color-surface-raised: #f1f5f9;
+    --color-line: #cbd5e1;
+    --color-ink: #0b1120;
+    --color-muted: #475569;
+    --color-quant: #0b1120;
+    --color-gold: #7a5d00;
+  }
+}
+
 /* Font families come from next/font CSS variables set on <html>. */
 @theme inline {
   --font-sans: var(--font-source-sans), ui-sans-serif, system-ui, sans-serif;

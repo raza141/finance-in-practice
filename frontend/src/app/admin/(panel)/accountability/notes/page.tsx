@@ -18,11 +18,12 @@ export default async function ReadingNotesPage({ searchParams }: PageProps<"/adm
   if (!repo) return <p role="alert" className="text-sm text-gold">Database not configured.</p>;
   const params = await searchParams;
   const ids = Object.values(Curriculum.CURRENT);
-  const [curricula, notes] = await Promise.all([
-    Promise.all(ids.map((id) => repo.load(id))),
-    Promise.all(ids.map((id) => repo.notes(id))).then((all) => Object.assign({}, ...all) as Record<string, string>),
-  ]);
   const readingId = one(params.reading);
+  const [curricula, noted, note] = await Promise.all([
+    Promise.all(ids.map((id) => repo.load(id))),
+    Promise.all(ids.map((id) => repo.notedReadings(id))).then((all) => new Set(all.flat())),
+    readingId ? repo.note(readingId) : null,
+  ]);
   const owner = curricula.find((c) => c?.reading(readingId));
 
   return (
@@ -39,7 +40,7 @@ export default async function ReadingNotesPage({ searchParams }: PageProps<"/adm
                   <optgroup key={c.prefix} label={`Level ${c.level} ${c.data.year}`}>
                     {c.readings.map((r) => (
                       <option key={r.n} value={c.readingId(r)}>
-                        {`${r.n}. ${r.title}${notes[c.readingId(r)] ? " (notes)" : ""}`}
+                        {`${r.n}. ${r.title}${noted.has(c.readingId(r)) ? " (notes)" : ""}`}
                       </option>
                     ))}
                   </optgroup>
@@ -52,7 +53,7 @@ export default async function ReadingNotesPage({ searchParams }: PageProps<"/adm
         </button>
       </form>
 
-      {owner && <ReadingNoteForm key={readingId} readingId={readingId} title={owner.reading(readingId)!.title} body={notes[readingId] ?? ""} />}
+      {owner && <ReadingNoteForm key={readingId} readingId={readingId} title={owner.reading(readingId)!.title} body={note?.body ?? ""} />}
     </div>
   );
 }

@@ -5,12 +5,12 @@ import { MockExhibits } from "../services/MockExhibits";
 import { ExhibitChart } from "./ExhibitChart";
 
 /** A mock's vignette, question or explanation: text with its tables and charts (MockExhibits). */
-export function ExhibitText({ text, className = "" }: { text: string; className?: string }) {
+export function ExhibitText({ text, className = "", headings = false }: { text: string; className?: string; headings?: boolean }) {
   return (
     <div className={`space-y-4 ${className}`}>
       {MockExhibits.parse(text).map((p, i) =>
         p.kind === "text" ? (
-          <RichText key={i} text={p.text} />
+          <RichText key={i} text={p.text} headings={headings} />
         ) : p.kind === "figure" ? (
           // White behind the scan, so a tree diagram reads the same on the dark admin pages.
           <figure key={i} className="max-w-2xl overflow-x-auto rounded-lg border border-line bg-white p-2">

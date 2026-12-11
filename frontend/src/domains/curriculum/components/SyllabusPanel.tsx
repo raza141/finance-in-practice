@@ -1,7 +1,7 @@
 "use client";
 
 import { ChevronDown, ClipboardCheck, Download, FileText, ListChecks, MessageCircleQuestion, Play } from "lucide-react";
-import { useMemo, useState, type ReactNode } from "react";
+import { useMemo, useState } from "react";
 
 import { readTimer, writeTimer } from "@/domains/accountability/components/StudyTimer";
 import { StudyTimerClock } from "@/domains/accountability/services/StudyTimerClock";
@@ -105,12 +105,12 @@ export interface SyllabusProps {
   canMark: boolean;
   /** The study timer on this device; null hides Start (no live goal, or view-as). */
   timer: { storageKey: string; target: number } | null;
-  /** The tutor's notes by reading id, rendered on the server (reading_notes, 098). */
-  notes: Record<string, ReactNode>;
+  /** Reading ids with the tutor's notes (reading_notes, 098); each opens on its own page. */
+  noted: readonly string[];
 }
 
 /** The Level II or III syllabus under Plan: subject, reading, LOS, each LOS marked by the student. */
-export function SyllabusPanel({ data, marks: initial, eocTotals, minutes, canMark, timer, notes }: SyllabusProps) {
+export function SyllabusPanel({ data, marks: initial, eocTotals, minutes, canMark, timer, noted }: SyllabusProps) {
   const c = useMemo(() => new Curriculum(data), [data]);
   const [marks, setMarks] = useState<Record<string, Mark>>(() => Object.fromEntries(initial.map((m) => [m.losId, m])));
   const [totals, setTotals] = useState(eocTotals);
@@ -245,15 +245,11 @@ export function SyllabusPanel({ data, marks: initial, eocTotals, minutes, canMar
                         onTotal={(t) => saveTotal(c.readingId(r), t)}
                         onStart={timer && canMark ? () => start(r, "eoc") : null}
                       />
-                      {notes[c.readingId(r)] && (
-                        <details className="group/notes pb-4 pl-1 sm:pl-[4rem]">
-                          <summary className="flex cursor-pointer list-none items-center gap-2 text-sm font-semibold text-ink [&::-webkit-details-marker]:hidden">
-                            <FileText aria-hidden strokeWidth={1.75} className="size-4 text-muted" />
-                            Notes
-                            <ChevronDown aria-hidden strokeWidth={1.75} className="size-4 text-muted transition-transform group-open/notes:rotate-180" />
-                          </summary>
-                          <div className="mt-3 max-w-3xl">{notes[c.readingId(r)]}</div>
-                        </details>
+                      {noted.includes(c.readingId(r)) && (
+                        <a href={`/student/notes?reading=${c.readingId(r)}`} className="mb-4 ml-1 inline-flex items-center gap-2 text-sm font-semibold text-ink hover:text-quant sm:ml-[4rem]">
+                          <FileText aria-hidden strokeWidth={1.75} className="size-4 text-muted" />
+                          Read the notes
+                        </a>
                       )}
                       <ul className="grid gap-4 pb-4 pl-1">
                         {r.los.filter(shows).map((l) => (

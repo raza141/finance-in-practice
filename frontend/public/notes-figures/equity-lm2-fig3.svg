@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 860 600" role="img" aria-labelledby="t d">
+<title id="t">Sustainable growth rate g = b × r and its DuPont drivers</title>
+<desc id="d">g = b × r = retention ratio × ROE. Retention ratio gives R, which depends on the firm's financing decision. ROE = PAT / net worth (equity), by DuPont = PAT/sales (P) × sales/total asset (A) × total asset/net worth, A/E (T). P and A are related to the firm's operating performance; T also depends on the firm's financing decision.</desc>
+<style>text{font-family:"Source Sans 3","Source Sans Pro",Helvetica,Arial,sans-serif;font-size:22px;fill:#0b1120}.b{font-weight:600}.m{fill:#475569}.box{fill:#f4f6f9;stroke:#c3ccd9;stroke-width:1.5}.root{fill:#1c2740;stroke:#1c2740}.root+text,.w{fill:#f8fafc}.ln{stroke:#475569;stroke-width:2;fill:none}</style>
+<defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#475569"/></marker></defs>
+<text x="430" y="36" text-anchor="middle" class="b">g = b × r</text>
+<text x="300" y="80" text-anchor="middle">= Retention ratio</text>
+<text x="570" y="80" text-anchor="middle">× ROE</text>
+<path class="ln" d="M270 92 L200 140" marker-end="url(#a)"/>
+<text x="190" y="166" text-anchor="middle" class="b">R</text>
+<path class="ln" d="M180 176 L120 380" marker-end="url(#a)"/>
+<rect class="box" x="10" y="382" width="290" height="76" rx="8"/>
+<text x="155" y="414" text-anchor="middle">Depends on firm's</text>
+<text x="155" y="444" text-anchor="middle">financing decision</text>
+<path class="ln" d="M590 90 V112" marker-end="url(#a)"/>
+<text x="620" y="142" text-anchor="middle">PAT</text><line class="ln" x1="520.0" y1="150" x2="720.0" y2="150"/><text x="620" y="174" text-anchor="middle">Net worth (Equity)</text>
+<path class="ln" d="M620 182 V206" marker-end="url(#a)"/>
+<text x="620" y="232" text-anchor="middle" class="b">DuPont</text>
+<path class="ln" d="M620 242 V266" marker-end="url(#a)"/>
+<text x="430" y="310" text-anchor="middle">PAT</text><line class="ln" x1="395.0" y1="318" x2="465.0" y2="318"/><text x="430" y="342" text-anchor="middle">Sales</text>
+<text x="486" y="326" text-anchor="middle">×</text>
+<text x="560" y="310" text-anchor="middle">Sales</text><line class="ln" x1="505.0" y1="318" x2="615.0" y2="318"/><text x="560" y="342" text-anchor="middle">Total asset</text>
+<text x="632" y="326" text-anchor="middle">×</text>
+<text x="720" y="310" text-anchor="middle">Total asset</text><line class="ln" x1="660.0" y1="318" x2="780.0" y2="318"/><text x="720" y="342" text-anchor="middle">Net worth</text>
+<text x="818" y="326" text-anchor="middle" class="m">(A/E)</text>
+<path class="ln" d="M430 352 V392" marker-end="url(#a)"/>
+<path class="ln" d="M560 352 V392" marker-end="url(#a)"/>
+<path class="ln" d="M720 352 V392" marker-end="url(#a)"/>
+<ellipse cx="495" cy="422" rx="105" ry="30" fill="none" stroke="#0b1120" stroke-width="2"/>
+<text x="440" y="430" text-anchor="middle" class="b">P</text>
+<text x="550" y="430" text-anchor="middle" class="b">A</text>
+<text x="720" y="430" text-anchor="middle" class="b">T</text>
+<path class="ln" d="M495 452 V474" marker-end="url(#a)"/>
+<text x="495" y="504" text-anchor="middle">Related to firm's</text>
+<text x="495" y="532" text-anchor="middle">operating performance</text>
+<path class="ln" d="M720 430 C720 600 200 600 165 462" marker-end="url(#a)"/>
+</svg>

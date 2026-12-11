@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 400" role="img" aria-labelledby="t d">
+<title id="t">Multi-stage model: terminal value at time n</title>
+<desc id="d">NPV model (CF) on a timeline from 0 to n and beyond: different growth from 0 to n, stable growth after n. At n, Vn (terminal value) = C(n+1) / (i − g); it is brought back as the PV of terminal value.</desc>
+<style>text{font-family:"Source Sans 3","Source Sans Pro",Helvetica,Arial,sans-serif;font-size:22px;fill:#0b1120}.b{font-weight:600}.m{fill:#475569}.box{fill:#f4f6f9;stroke:#c3ccd9;stroke-width:1.5}.root{fill:#1c2740;stroke:#1c2740}.root+text,.w{fill:#f8fafc}.ln{stroke:#475569;stroke-width:2;fill:none}</style>
+<text x="300" y="40" text-anchor="middle" class="m">NPV model (CF)</text>
+<path class="ln" d="M60 70 H600 M60 58 V82 M330 58 V82"/>
+<text x="60" y="110" text-anchor="middle" class="b">0</text><text x="330" y="110" text-anchor="middle" class="b">n</text>
+<path class="ln" d="M70 122 v8 h250 v-8 M345 122 v8 h245 v-8"/>
+<text x="195" y="158" text-anchor="middle">different growth</text>
+<text x="467" y="158" text-anchor="middle">stable growth</text>
+<path class="ln" d="M330 120 V196 M322 186 L330 198 L338 186"/>
+<rect class="box" x="230" y="204" width="200" height="44" rx="8"/><text x="330" y="234" text-anchor="middle">V<tspan font-size="17" dy="4">n</tspan><tspan dy="-4"> (terminal value)</tspan></text>
+<path class="ln" d="M330 248 V270 M322 262 L330 274 L338 262"/>
+<text x="330" y="304" text-anchor="middle">C<tspan font-size="17" dy="4">n+1</tspan></text>
+<path class="ln" d="M300 314 H360"/>
+<text x="330" y="340" text-anchor="middle">i − g</text>
+<path class="ln" d="M330 352 C300 400 140 390 110 300 M102 312 L110 298 L120 310"/>
+<rect class="box" x="30" y="214" width="170" height="76" rx="8"/><text x="115" y="246" text-anchor="middle">PV of</text><text x="115" y="274" text-anchor="middle">terminal value</text>
+</svg>

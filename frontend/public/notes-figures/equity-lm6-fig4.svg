@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 820 536" role="img" aria-labelledby="t d">
+<title id="t">Difference between private and public company</title>
+<desc id="d">Difference between private and public company. Company-level factors, largely negative but some positive: stage in life cycle (early); size (smaller); overlap of shareholder and management (need to normalise earnings); disclosure requirements (lower); focus on long term; tax concerns (wants to save taxes). Stock-level factors, all negative for a private company: liquidity, marketability, control.</desc>
+<style>text{font-family:"Source Sans 3","Source Sans Pro",Helvetica,Arial,sans-serif;font-size:22px;fill:#0b1120}.b{font-weight:600}.m{fill:#475569}.box{fill:#f4f6f9;stroke:#c3ccd9;stroke-width:1.5}.root{fill:#1c2740;stroke:#1c2740}.root+text,.w{fill:#f8fafc}.ln{stroke:#475569;stroke-width:2;fill:none}</style>
+<rect class="root" x="150" y="10" width="520" height="44" rx="8"/>
+<text x="410" y="39" text-anchor="middle" class="b w">Difference b/w private &amp; public company</text>
+<path class="ln" d="M410 54 V74 M210 74 H610"/>
+<path class="ln" d="M210 74 L210 96"/><path d="M204 87 L210 96 L216 87" class="ln"/>
+<rect class="box" x="20" y="96" width="380" height="44" rx="8"/>
+<text x="210" y="126" text-anchor="middle" class="b">Company-level factors</text>
+<path class="ln" d="M210 140 L210 162"/><path d="M204 153 L210 162 L216 153" class="ln"/>
+<rect class="box" x="20" y="162" width="380" height="44" rx="8"/>
+<text x="210" y="192" text-anchor="middle" class="m">Largely −ve but some +ve</text>
+<path class="ln" d="M210 206 L210 228"/><path d="M204 219 L210 228 L216 219" class="ln"/>
+<rect class="box" x="20" y="228" width="380" height="298" rx="8"/>
+<text x="36" y="260" xml:space="preserve">• Stage in life cycle (early)</text>
+<text x="36" y="288" xml:space="preserve">• Size (smaller)</text>
+<text x="36" y="316" xml:space="preserve">• Overlap of shareholder &amp;</text>
+<text x="36" y="344" xml:space="preserve">  management (need to normalise</text>
+<text x="36" y="372" xml:space="preserve">  earnings)</text>
+<text x="36" y="400" xml:space="preserve">• Disclosure requirements</text>
+<text x="36" y="428" xml:space="preserve">  (lower)</text>
+<text x="36" y="456" xml:space="preserve">• Focus → long term</text>
+<text x="36" y="484" xml:space="preserve">• Tax concerns (wants to save</text>
+<text x="36" y="512" xml:space="preserve">  taxes)</text>
+<path class="ln" d="M610 74 L610 96"/><path d="M604 87 L610 96 L616 87" class="ln"/>
+<rect class="box" x="420" y="96" width="380" height="44" rx="8"/>
+<text x="610" y="126" text-anchor="middle" class="b">Stock-level factors</text>
+<path class="ln" d="M610 140 L610 162"/><path d="M604 153 L610 162 L616 153" class="ln"/>
+<rect class="box" x="420" y="162" width="380" height="44" rx="8"/>
+<text x="610" y="192" text-anchor="middle" class="m">All −ve for a private company</text>
+<path class="ln" d="M610 206 L610 228"/><path d="M604 219 L610 228 L616 219" class="ln"/>
+<rect class="box" x="420" y="228" width="380" height="102" rx="8"/>
+<text x="436" y="260" xml:space="preserve">• Liquidity</text>
+<text x="436" y="288" xml:space="preserve">• Marketability</text>
+<text x="436" y="316" xml:space="preserve">• Control</text>
+</svg>

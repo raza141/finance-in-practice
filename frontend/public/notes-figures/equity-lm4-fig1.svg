@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 220" role="img" aria-labelledby="t d">
+<title id="t">Coverage of this chapter</title>
+<desc id="d">Coverage of this chapter: price multiples; EV multiple (LOS n); momentum indicators (LOS p).</desc>
+<style>text{font-family:"Source Sans 3","Source Sans Pro",Helvetica,Arial,sans-serif;font-size:22px;fill:#0b1120}.b{font-weight:600}.m{fill:#475569}.box{fill:#f4f6f9;stroke:#c3ccd9;stroke-width:1.5}.root{fill:#1c2740;stroke:#1c2740}.w{fill:#f8fafc}.ln{stroke:#475569;stroke-width:2;fill:none}</style>
+<rect width="900" height="220" fill="#fff"/>
+<rect class="root" x="300" y="10" width="300" height="48" rx="8"/><text x="450" y="42" text-anchor="middle" class="b w">Coverage of this chapter</text>
+<path class="ln" d="M450 58 V90 M150 90 H750 M150 90 V120 M450 90 V120 M750 90 V120"/>
+<rect class="box" x="10" y="120" width="280" height="90" rx="8"/><text x="150" y="172" text-anchor="middle" class="b">Price multiples</text>
+<rect class="box" x="310" y="120" width="280" height="90" rx="8"/><text x="450" y="158" text-anchor="middle" class="b">EV multiple</text><text x="450" y="188" text-anchor="middle" class="m">(LOS n)</text>
+<rect class="box" x="610" y="120" width="280" height="90" rx="8"/><text x="750" y="158" text-anchor="middle" class="b">Momentum indicators</text><text x="750" y="188" text-anchor="middle" class="m">(LOS p)</text>
+</svg>

@@ -1,0 +1,47 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1010 414" role="img" aria-labelledby="t d">
+<title id="t">DLOM: three methods</title>
+<desc id="d">DLOM has three methods. Method 1, restricted share: restricted share price 430, normal 500, so DLOM = 70/500 = 14%. Method 2: pre-IPO share price 80, post 96, DLOM = 16/96 = 16.67%. Method 3: value of put option 8, stock price 64, DLOM = 8/64 × 100 = 12.5%.</desc>
+<style>text{font-family:"Source Sans 3","Source Sans Pro",Helvetica,Arial,sans-serif;font-size:22px;fill:#0b1120}.b{font-weight:600}.m{fill:#475569}.box{fill:#f4f6f9;stroke:#c3ccd9;stroke-width:1.5}.root{fill:#1c2740;stroke:#1c2740}.root+text,.w{fill:#f8fafc}.ln{stroke:#475569;stroke-width:2;fill:none}</style>
+<rect class="root" x="385" y="10" width="240" height="44" rx="8"/>
+<text x="505" y="39" text-anchor="middle" class="b w">DLOM</text>
+<path class="ln" d="M505 54 V74 M175 74 H835"/>
+<path class="ln" d="M175 74 L175 96"/><path d="M169 87 L175 96 L181 87" class="ln"/>
+<rect class="box" x="20" y="96" width="310" height="44" rx="8"/>
+<text x="175" y="126" text-anchor="middle" class="b">Method 1</text>
+<path class="ln" d="M175 140 L175 162"/><path d="M169 153 L175 162 L181 153" class="ln"/>
+<rect class="box" x="20" y="162" width="310" height="44" rx="8"/>
+<text x="175" y="192" text-anchor="middle">Restricted share</text>
+<path class="ln" d="M175 206 L175 228"/><path d="M169 219 L175 228 L181 219" class="ln"/>
+<rect class="box" x="20" y="228" width="310" height="44" rx="8"/>
+<text x="175" y="258" text-anchor="middle">Restricted share price → 430</text>
+<path class="ln" d="M175 272 L175 294"/><path d="M169 285 L175 294 L181 285" class="ln"/>
+<rect class="box" x="20" y="294" width="310" height="44" rx="8"/>
+<text x="175" y="324" text-anchor="middle">Normal → 500</text>
+<path class="ln" d="M175 338 L175 360"/><path d="M169 351 L175 360 L181 351" class="ln"/>
+<rect class="box" x="20" y="360" width="310" height="44" rx="8"/>
+<text x="175" y="390" text-anchor="middle" class="b">So DLOM = 70/500 = 14%</text>
+<path class="ln" d="M505 74 L505 96"/><path d="M499 87 L505 96 L511 87" class="ln"/>
+<rect class="box" x="350" y="96" width="310" height="44" rx="8"/>
+<text x="505" y="126" text-anchor="middle" class="b">Method 2</text>
+<path class="ln" d="M505 140 L505 162"/><path d="M499 153 L505 162 L511 153" class="ln"/>
+<rect class="box" x="350" y="162" width="310" height="44" rx="8"/>
+<text x="505" y="192" text-anchor="middle">Pre-IPO share price → 80</text>
+<path class="ln" d="M505 206 L505 228"/><path d="M499 219 L505 228 L511 219" class="ln"/>
+<rect class="box" x="350" y="228" width="310" height="44" rx="8"/>
+<text x="505" y="258" text-anchor="middle">Post → 96</text>
+<path class="ln" d="M505 272 L505 294"/><path d="M499 285 L505 294 L511 285" class="ln"/>
+<rect class="box" x="350" y="294" width="310" height="44" rx="8"/>
+<text x="505" y="324" text-anchor="middle" class="b">DLOM = 16/96 = 16.67%</text>
+<path class="ln" d="M835 74 L835 96"/><path d="M829 87 L835 96 L841 87" class="ln"/>
+<rect class="box" x="680" y="96" width="310" height="44" rx="8"/>
+<text x="835" y="126" text-anchor="middle" class="b">Method 3</text>
+<path class="ln" d="M835 140 L835 162"/><path d="M829 153 L835 162 L841 153" class="ln"/>
+<rect class="box" x="680" y="162" width="310" height="44" rx="8"/>
+<text x="835" y="192" text-anchor="middle">Value of put option → 8</text>
+<path class="ln" d="M835 206 L835 228"/><path d="M829 219 L835 228 L841 219" class="ln"/>
+<rect class="box" x="680" y="228" width="310" height="44" rx="8"/>
+<text x="835" y="258" text-anchor="middle">Stock price → 64</text>
+<path class="ln" d="M835 272 L835 294"/><path d="M829 285 L835 294 L841 285" class="ln"/>
+<rect class="box" x="680" y="294" width="310" height="44" rx="8"/>
+<text x="835" y="324" text-anchor="middle" class="b">DLOM = 8/64 × 100 = 12.5%</text>
+</svg>

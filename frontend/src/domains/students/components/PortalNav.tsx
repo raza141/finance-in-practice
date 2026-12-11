@@ -6,6 +6,7 @@ import {
   ChevronLeft,
   ChevronRight,
   ClipboardCheck,
+  FileText,
   GraduationCap, KeyRound,
   House,
   LogOut,
@@ -27,7 +28,7 @@ import { signOutStudent } from "../actions/session";
 import type { Tab } from "./StudentPortal";
 
 // Lucide (docs/brand.md §6): the same shapes students know from LinkedIn, Google Classroom and Notion.
-const ICONS: Partial<Record<Tab, LucideIcon>> = { home: House, sessions: Video, plan: CalendarDays, mocks: ClipboardCheck, classroom: GraduationCap };
+const ICONS: Partial<Record<Tab, LucideIcon>> = { home: House, sessions: Video, plan: CalendarDays, notes: FileText, mocks: ClipboardCheck, classroom: GraduationCap };
 const HINTS: Partial<Record<Tab, string>> = { plan: "overdue", sessions: "awaiting confirmation" };
 
 /** One page under a tab: another tab, or a page of its own (the notebook). */

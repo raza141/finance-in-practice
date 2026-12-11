@@ -20,10 +20,16 @@ export class CurriculumRepository {
     return row ? new Curriculum(row.data) : null;
   }
 
-  /** "L2.2027" → the tutor's notes on its readings, by reading id (reading_notes, 098). */
-  async notes(id: string): Promise<Record<string, string>> {
-    const rows = (await this.sql`SELECT reading_id, body FROM reading_notes WHERE starts_with(reading_id, ${`${id}.`})`) as { reading_id: string; body: string }[];
-    return Object.fromEntries(rows.map((r) => [r.reading_id, r.body]));
+  /** "L2.2027" → the reading ids that have the tutor's notes (reading_notes, 098), without the bodies. */
+  async notedReadings(id: string): Promise<string[]> {
+    const rows = (await this.sql`SELECT reading_id FROM reading_notes WHERE starts_with(reading_id, ${`${id}.`})`) as { reading_id: string }[];
+    return rows.map((r) => r.reading_id);
+  }
+
+  /** One reading's notes, or null. */
+  async note(readingId: string): Promise<{ body: string; updatedAt: string } | null> {
+    const [row] = (await this.sql`SELECT body, updated_at::text AS "updatedAt" FROM reading_notes WHERE reading_id = ${readingId}`) as { body: string; updatedAt: string }[];
+    return row ?? null;
   }
 
   /** Saves a reading's notes; null removes them. The caller checks the owner and the text (LosProgressContract.readingNote). */
