@@ -25,7 +25,12 @@ import {
   type NoteNode,
   NotesLayout,
 } from "../services/NotesLayout";
-import { ContinueReading, NotesContents, ReadingTools } from "./NotesClient";
+import {
+  ContinueReading,
+  NotesContents,
+  OpenAnswersForPrint,
+  ReadingTools,
+} from "./NotesClient";
 
 const ACTION =
   "inline-flex h-9 cursor-pointer items-center gap-2 rounded-md px-2.5 text-sm text-muted hover:bg-ink/5 hover:text-ink";
@@ -105,6 +110,20 @@ function Node({ node }: { node: NoteNode }) {
             </div>
           </div>
         );
+      // The student tries first: a Question shows its question and folds its working; a Solution folds whole. Print opens them.
+      const folds =
+        node.tone === "solution"
+          ? node.blocks
+          : node.tone === "question"
+            ? node.blocks.slice(1)
+            : [];
+      const shown =
+        node.tone === "solution"
+          ? []
+          : node.tone === "question"
+            ? node.blocks.slice(0, 1)
+            : node.blocks;
+      const noun = node.tone === "solution" ? "solution" : "answer";
       return (
         <aside
           className={`notes-callout space-y-3 border-l-[3px] border-(--reading-rule) ${boxed ? "rounded-r-lg bg-(--reading-callout) px-4 py-3" : "pl-4"}`}
@@ -113,9 +132,27 @@ function Node({ node }: { node: NoteNode }) {
             <Icon aria-hidden strokeWidth={2} className="size-3.5" />
             {label}
           </p>
-          {node.blocks.map((b, i) => (
+          {shown.map((b, i) => (
             <Block key={i} block={b} />
           ))}
+          {folds.length > 0 && (
+            <details className="notes-answer group">
+              <summary className="inline-flex cursor-pointer list-none items-center gap-1.5 rounded-md border border-line px-3 py-1.5 text-sm font-semibold text-ink hover:bg-ink/5 print:hidden [&::-webkit-details-marker]:hidden">
+                <ChevronRight
+                  aria-hidden
+                  strokeWidth={2}
+                  className="size-4 transition-transform group-open:rotate-90"
+                />
+                <span className="group-open:hidden">Show {noun}</span>
+                <span className="hidden group-open:inline">Hide {noun}</span>
+              </summary>
+              <div className="mt-3 space-y-[0.9em]">
+                {folds.map((b, i) => (
+                  <Block key={i} block={b} />
+                ))}
+              </div>
+            </details>
+          )}
         </aside>
       );
     }
@@ -166,6 +203,7 @@ export function NotesReader({
   return (
     <div className="notes-grid mx-auto grid justify-center gap-x-16 text-(length:--reading-size) lg:grid-cols-[minmax(0,68ch)_15rem]">
       <style dangerouslySetInnerHTML={{ __html: printCss }} />
+      <OpenAnswersForPrint />
       <p aria-hidden className="notes-watermark hidden print:block">
         {siteConfig.name}
       </p>

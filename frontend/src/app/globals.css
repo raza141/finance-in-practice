@@ -110,8 +110,10 @@ html[data-theme="light"],
   display: none;
 }
 @media (min-width: 64rem) {
+  /* Contents hidden: the text takes the room, a step larger and so wider (the column is in ch). */
   [data-focus] .notes-grid {
     grid-template-columns: minmax(0, 68ch);
+    font-size: calc(var(--reading-size) + 3px);
   }
 }
 [data-reading="paper"] {
@@ -197,6 +199,11 @@ html[data-theme="light"],
   [data-reading] h2,
   [data-reading] h3 {
     break-after: avoid;
+  }
+  /* Folded answers print open (OpenAnswersForPrint opens them too, for browsers without ::details-content). */
+  details.notes-answer::details-content {
+    content-visibility: visible;
+    display: block;
   }
   /* The brand behind every printed page of notes (position: fixed repeats on each page). */
   .notes-watermark {

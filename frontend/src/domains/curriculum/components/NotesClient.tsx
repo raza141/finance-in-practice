@@ -237,3 +237,26 @@ export function ContinueReading({
     </a>
   );
 }
+
+/** Printed notes keep every answer: folded ones open for the print and close again after. */
+export function OpenAnswersForPrint() {
+  useEffect(() => {
+    let opened: HTMLDetailsElement[] = [];
+    const before = () => {
+      opened = [
+        ...document.querySelectorAll<HTMLDetailsElement>(
+          "details.notes-answer:not([open])",
+        ),
+      ];
+      opened.forEach((d) => (d.open = true));
+    };
+    const after = () => opened.forEach((d) => (d.open = false));
+    window.addEventListener("beforeprint", before);
+    window.addEventListener("afterprint", after);
+    return () => {
+      window.removeEventListener("beforeprint", before);
+      window.removeEventListener("afterprint", after);
+    };
+  }, []);
+  return null;
+}
