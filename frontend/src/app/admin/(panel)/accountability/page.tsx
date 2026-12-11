@@ -10,6 +10,7 @@ import { StudyProgress } from "@/domains/accountability/services/StudyProgress";
 import { TutorBoard, type BoardRow } from "@/domains/accountability/services/TutorBoard";
 import { PageHeader, SECONDARY_ACTION } from "@/domains/admin/components/PageHeader";
 import { AskQueue } from "@/domains/curriculum/components/AskQueue";
+import { MockRepository } from "@/domains/mocks/server/MockRepository";
 import { CurriculumRepository } from "@/domains/curriculum/server/CurriculumRepository";
 import { LosProgressRepository } from "@/domains/curriculum/server/LosProgressRepository";
 import { Curriculum } from "@/domains/curriculum/services/Curriculum";
@@ -24,9 +25,10 @@ export default async function AccountabilityPage() {
   if (!repo) return <p role="alert" className="text-sm text-gold">Database not configured.</p>;
   const now = new Date();
   const syllabi = CurriculumRepository.fromEnv();
-  const [facts, asks, ...curricula] = await Promise.all([
+  const [facts, asks, questionAsks, ...curricula] = await Promise.all([
     repo.facts(null),
     LosProgressRepository.fromEnv()?.askQueue() ?? [],
+    MockRepository.fromEnv()?.askQueue() ?? [],
     // The syllabi only name the asked LOS: without one the list still shows their codes.
     ...Object.values(Curriculum.CURRENT).map((id) => syllabi?.load(id).catch(() => null) ?? null),
   ]);
@@ -67,7 +69,7 @@ export default async function AccountabilityPage() {
         </ul>
       )}
 
-      <AskQueue items={asks} curricula={curricula.filter((c) => c !== null)} />
+      <AskQueue items={asks} questions={questionAsks} curricula={curricula.filter((c) => c !== null)} />
     </div>
   );
 }

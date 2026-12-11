@@ -4,6 +4,7 @@ import { Database, type Sql } from "@/core/db/Database";
 import { EocSets } from "@/domains/curriculum/services/EocSets";
 
 import type {
+  QuestionAsk,
   ChapterMark,
   AccessGrant,
   AccessGrantInput,
@@ -746,6 +747,57 @@ export class MockRepository {
       FROM mock_items i JOIN mock_questions q ON q.id = i.question_id WHERE i.mock_id = ${mockId} ORDER BY i.number
     `) as QuestionRow[];
     return rows.map((r) => ({ ...MockRepository.toActive(r), correct: r.correct, explanation: r.explanation, why: [r.why_a, r.why_b, r.why_c], readingId: r.reading_id ?? null }));
+  }
+
+  // --- "Ask your tutor" on a question (question_asks, 100) ---
+
+  /** The student asks about a question they have answered in a finished attempt; asking again replaces the note. */
+  async ask(clientId: string, questionId: string, note: string | null): Promise<boolean> {
+    const rows = (await this.sql`
+      INSERT INTO question_asks (client_id, question_id, note)
+      SELECT ${clientId}::uuid, ${questionId}::uuid, ${note}
+      WHERE EXISTS (
+        SELECT 1 FROM mock_attempts a JOIN mock_items i ON i.mock_id = a.mock_id
+        WHERE a.client_id = ${clientId}::uuid AND a.status = 'completed' AND i.question_id = ${questionId}::uuid
+      )
+      ON CONFLICT (client_id, question_id) DO UPDATE SET note = EXCLUDED.note
+      RETURNING 1
+    `) as unknown[];
+    return rows.length > 0;
+  }
+
+  /** Which of these questions the student has an open ask on. */
+  async asked(clientId: string, questionIds: readonly string[]): Promise<string[]> {
+    if (questionIds.length === 0) return [];
+    const rows = (await this.sql`
+      SELECT question_id AS id FROM question_asks WHERE client_id = ${clientId}::uuid AND question_id = ANY(${questionIds}::uuid[])
+    `) as { id: string }[];
+    return rows.map((r) => r.id);
+  }
+
+  /** Every open ask, oldest first, for the Tutor Board. Owner only (the caller checks). */
+  async askQueue(): Promise<QuestionAsk[]> {
+    const rows = (await this.sql`
+      SELECT k.client_id, c.name, k.question_id, q.topic, q.question, q.reading_id, k.note, k.created_at
+      FROM question_asks k JOIN clients c ON c.id = k.client_id JOIN mock_questions q ON q.id = k.question_id
+      ORDER BY k.created_at
+    `) as { client_id: string; name: string; question_id: string; topic: string; question: string; reading_id: string | null; note: string | null; created_at: Date }[];
+    return rows.map((r) => ({
+      clientId: r.client_id,
+      name: r.name,
+      questionId: r.question_id,
+      topic: r.topic,
+      question: r.question,
+      readingId: r.reading_id,
+      note: r.note,
+      createdAt: r.created_at.toISOString(),
+    }));
+  }
+
+  /** The tutor covered it in session. */
+  async clearAsk(clientId: string, questionId: string): Promise<boolean> {
+    const rows = (await this.sql`DELETE FROM question_asks WHERE client_id = ${clientId}::uuid AND question_id = ${questionId}::uuid RETURNING 1`) as unknown[];
+    return rows.length > 0;
   }
 
   // --- Students ---

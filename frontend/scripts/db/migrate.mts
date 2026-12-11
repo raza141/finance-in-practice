@@ -2129,6 +2129,20 @@ const MIGRATIONS: Migration[] = [
        WHERE source = 'End of chapter' AND owner_client IS NOT NULL AND level IN (2, 3) AND title ~ '^EOC · Reading [0-9]{1,2} · '`,
     ],
   },
+  {
+    id: "100_question_asks",
+    // "Ask your tutor" on one question (results, mistakes notebook): one open ask per student and question, with an
+    // optional note; the tutor clears it on the Tutor Board once covered.
+    statements: [
+      `CREATE TABLE question_asks (
+        client_id   uuid NOT NULL REFERENCES clients (id) ON DELETE CASCADE,
+        question_id uuid NOT NULL REFERENCES mock_questions (id) ON DELETE CASCADE,
+        note        text CHECK (char_length(note) <= 300),
+        created_at  timestamptz NOT NULL DEFAULT now(),
+        PRIMARY KEY (client_id, question_id)
+      )`,
+    ],
+  },
 ];
 
 // Explicit fields, not constructor parameter properties: Node runs this file

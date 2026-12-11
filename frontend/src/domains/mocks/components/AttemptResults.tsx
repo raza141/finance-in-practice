@@ -47,6 +47,7 @@ export async function AttemptResults({ repo, attempt, title, readOnly = false }:
   const marked = new Map(readOnly || attempt.marksReleasedAt ? marks.map((m) => [m.questionId, m]) : []);
   const questions = MockGrader.subset(all, attempt.questionIds);
   const mine = new Map(responses.map((r) => [r.questionId, r]));
+  const asked = new Set(readOnly ? [] : await repo.asked(attempt.clientId, questions.map((q) => q.id)));
   const seconds = ((attempt.submittedAt ?? attempt.endsAt).getTime() - attempt.startedAt.getTime()) / 1000;
   const grade = MockGrader.grade(questions, responses);
   const arranged = MockGrader.arrange(questions, seed);
@@ -93,6 +94,7 @@ export async function AttemptResults({ repo, attempt, title, readOnly = false }:
         feedback: feedbackOf(marked.get(q.id)),
         markPrompt: markPrompts.get(q.id) ?? null,
         reading: q.readingId ?? null,
+        asked: asked.has(q.id),
       }))}
     />
   );

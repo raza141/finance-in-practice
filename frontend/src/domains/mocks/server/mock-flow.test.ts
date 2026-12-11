@@ -65,6 +65,9 @@ class FakeRepo {
   async writtenMarks() {
     return [];
   }
+  async asked() {
+    return [];
+  }
   async byId() {
     return { id: MOCK, title: "Book 3 · FSA", mockType: this.mockType, source: "Book 3", durationMinutes: 135, level: 1, published: true, questionCount: 3, attempted: true, createdAt: new Date() };
   }

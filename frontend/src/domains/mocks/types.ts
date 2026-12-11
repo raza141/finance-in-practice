@@ -252,6 +252,18 @@ export interface ChapterMark extends TopicMark {
 }
 
 /** A question in the student's mistakes notebook: wrong at least once, not yet right twice in a row since. */
+/** A student's "Ask your tutor" on one question (question_asks, 100), as the Tutor Board lists it. */
+export interface QuestionAsk {
+  clientId: string;
+  name: string;
+  questionId: string;
+  topic: string;
+  question: string;
+  readingId: string | null;
+  note: string | null;
+  createdAt: string;
+}
+
 export interface NotebookEntry {
   /** The newest copy the student met. */
   id: string;

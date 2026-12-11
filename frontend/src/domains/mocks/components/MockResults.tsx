@@ -1,5 +1,7 @@
 "use client";
 
+import { AskTutor } from "./AskTutor";
+
 import { BookOpen, Check, Copy, Flag, Share2, X } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useRef, useState, type ReactNode } from "react";
@@ -13,6 +15,8 @@ import type { Confidence, MockGrade, OptionLetter } from "../types";
 /** A graded question, rendered on the server (KaTeX included). */
 export interface ReviewQuestion {
   id: string;
+  /** The student has an open "Ask your tutor" on it. */
+  asked?: boolean;
   /** On a case's first written part: the case, guideline answers, answers and rules to paste into a chat assistant. */
   markPrompt?: string | null;
   number: number;
@@ -449,6 +453,11 @@ export function MockResults({
                 <BookOpen aria-hidden strokeWidth={1.75} className="size-4 text-muted" />
                 Study this reading
               </Link>
+            )}
+            {!readOnly && (
+              <div className="mt-2">
+                <AskTutor questionId={q.id} asked={q.asked} />
+              </div>
             )}
             {readOnly ? (
               notes[q.id]?.trim() && (

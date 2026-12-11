@@ -9,6 +9,7 @@ import { NotesBar } from "@/domains/curriculum/components/NotesBar";
 import { Inline } from "@/domains/journal/components/RichText";
 import { drillWeakestTopic, practiceNotebook } from "@/domains/mocks/actions/mocks";
 import { ExhibitText } from "@/domains/mocks/components/ExhibitText";
+import { AskTutor } from "@/domains/mocks/components/AskTutor";
 import { MockSession } from "@/domains/mocks/server/MockSession";
 import { MockContract } from "@/domains/mocks/services/MockContract";
 import { MockNotebook } from "@/domains/mocks/services/MockNotebook";
@@ -27,6 +28,7 @@ export default async function NotebookPage({ searchParams }: PageProps<"/student
   if (!student) redirect("/student");
   const book = MockNotebook.build(await MockSession.repo().notebookRows(student.id));
   const shown = book.slice(0, SHOWN);
+  const asked = new Set(await MockSession.repo().asked(student.id, shown.map((e) => e.id)));
   const topics = [...new Set(shown.map((e) => e.topic.trim()))];
   const practice = Math.min(book.length, MockNotebook.PRACTICE_MAX);
 
@@ -70,7 +72,7 @@ export default async function NotebookPage({ searchParams }: PageProps<"/student
               {shown
                 .filter((e) => e.topic.trim() === topic)
                 .map((e) => (
-                  <Entry key={e.id} e={e} />
+                  <Entry key={e.id} e={e} asked={asked.has(e.id)} />
                 ))}
             </section>
           ))
@@ -83,7 +85,7 @@ export default async function NotebookPage({ searchParams }: PageProps<"/student
 }
 
 /** One question, folded: the question and where it stands; open for the case, the options, why their pick tempts, and the explanation. */
-function Entry({ e }: { e: NotebookEntry }) {
+function Entry({ e, asked }: { e: NotebookEntry; asked: boolean }) {
   const toClear = MockNotebook.RIGHT_TO_CLEAR - e.streak;
   return (
     <details className="group rounded-2xl border border-line bg-surface/60 open:border-quant/40">
@@ -142,6 +144,7 @@ function Entry({ e }: { e: NotebookEntry }) {
             Study this reading
           </Link>
         )}
+        <AskTutor questionId={e.id} asked={asked} />
       </div>
     </details>
   );

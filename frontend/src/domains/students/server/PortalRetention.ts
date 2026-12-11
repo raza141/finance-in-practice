@@ -31,6 +31,8 @@ export class PortalRetention {
       this.sql`DELETE FROM study_goals WHERE client_id = ANY(${ids}::uuid[]) RETURNING 1`,
       this.sql`DELETE FROM study_schedules WHERE client_id = ANY(${ids}::uuid[]) RETURNING 1`,
       this.sql`DELETE FROM study_plan_items WHERE client_id = ANY(${ids}::uuid[]) RETURNING 1`,
+      this.sql`DELETE FROM question_asks WHERE client_id = ANY(${ids}::uuid[]) RETURNING 1`,
+      this.sql`DELETE FROM student_los_progress WHERE client_id = ANY(${ids}::uuid[]) RETURNING 1`,
     ]);
     return results.reduce((n, rows) => n + (rows as unknown[]).length, 0);
   }
