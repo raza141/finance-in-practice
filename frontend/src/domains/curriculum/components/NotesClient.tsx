@@ -227,7 +227,7 @@ export function ContinueReading({
   const [gone, setGone] = useState(false);
   const at =
     hydrated && !gone ? sections.find((s) => s.id === saved) : undefined;
-  if (!at || at === sections[0]) return null;
+  if (!at || sections.indexOf(at) < 2) return null; // the opening Class and its first heading are the top of the page already
   return (
     <a href={`#${at.id}`} onClick={() => setGone(true)} className={className}>
       <ArrowDown aria-hidden strokeWidth={1.75} className="size-4" />
