@@ -777,6 +777,9 @@ describe("MockNotebook due again", () => {
     expect(MockNotebook.dueAt({ at, streak: 9 })).toEqual(day(21));
     expect(MockNotebook.isDue({ at, streak: 1 }, day(2))).toBe(false);
     expect(MockNotebook.isDue({ at, streak: 1 }, day(3))).toBe(true);
+    // Due at 14:00 Dubai on 4 Dec: already due at 08:00 Dubai that day, not yet at 23:00 on 3 Dec.
+    expect(MockNotebook.isDue({ at, streak: 1 }, new Date("2026-12-04T04:00:00.000Z"))).toBe(true);
+    expect(MockNotebook.isDue({ at, streak: 1 }, new Date("2026-12-03T19:00:00.000Z"))).toBe(false);
   });
   it("puts due questions first in a practice run", () => {
     const e = (id: string, when: string, streak: number) => ({ id, at: when, streak, topic: "Equity", vignette: "" }) as unknown as NotebookEntry;

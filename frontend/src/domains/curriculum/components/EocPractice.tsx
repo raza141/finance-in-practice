@@ -23,7 +23,7 @@ function row(i: number, s: EocSetView, detail: string) {
         <span className="block text-sm text-muted">{detail}</span>
       </span>
       {s.open && <span className="text-sm text-muted">In progress</span>}
-      {s.last && !s.open && (
+      {s.last && (
         <span className="text-sm tabular-nums">
           {s.last.score}/{s.last.total}
         </span>

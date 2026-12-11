@@ -42,9 +42,13 @@ export class MockNotebook {
     return new Date(Date.parse(e.at) + days * 86_400_000);
   }
 
+  /** Due once its due day (in Dubai) is today or past: a question due at 18:00 today is due this morning. */
   static isDue(e: Pick<NotebookEntry, "at" | "streak">, now: Date): boolean {
-    return MockNotebook.dueAt(e) <= now;
+    return MockNotebook.DUBAI_DAY.format(MockNotebook.dueAt(e)) <= MockNotebook.DUBAI_DAY.format(now);
   }
+
+  /** "2026-12-13": sorts as text. */
+  private static readonly DUBAI_DAY = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Dubai", year: "numeric", month: "2-digit", day: "2-digit" });
 
   /**
    * A notebook practice run: the questions due again first (longest overdue first), then the newest, up to `max`; then
