@@ -749,6 +749,20 @@ export class MockRepository {
     return rows.map((r) => ({ ...MockRepository.toActive(r), correct: r.correct, explanation: r.explanation, why: [r.why_a, r.why_b, r.why_c], readingId: r.reading_id ?? null }));
   }
 
+  /** The tutor's pre-session brief: per topic, questions the student got wrong or flagged in attempts finished since `since`. */
+  async missedSince(clientId: string, since: Date): Promise<{ topic: string; wrong: number; flagged: number }[]> {
+    return (await this.sql`
+      SELECT q.topic,
+        count(*) FILTER (WHERE q.format = 'mc' AND r.selected IS DISTINCT FROM q.correct)::int AS wrong,
+        count(*) FILTER (WHERE r.flagged)::int AS flagged
+      FROM mock_attempts a JOIN mock_responses r ON r.attempt_id = a.id JOIN mock_questions q ON q.id = r.question_id
+      WHERE a.client_id = ${clientId}::uuid AND a.status = 'completed' AND a.submitted_at > ${since}
+      GROUP BY q.topic
+      HAVING count(*) FILTER (WHERE (q.format = 'mc' AND r.selected IS DISTINCT FROM q.correct) OR r.flagged) > 0
+      ORDER BY 2 DESC, 1
+    `) as { topic: string; wrong: number; flagged: number }[];
+  }
+
   // --- "Ask your tutor" on a question (question_asks, 100) ---
 
   /** The student asks about a question they have answered in a finished attempt; asking again replaces the note. */

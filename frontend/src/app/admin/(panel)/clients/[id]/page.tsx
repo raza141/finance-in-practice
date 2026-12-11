@@ -12,6 +12,7 @@ import { PendingButton } from "@/domains/admin/components/PendingButton";
 import { applyPackage } from "@/domains/packages/actions/packages";
 import { PackageRepository } from "@/domains/packages/server/PackageRepository";
 import { PackageTable } from "@/domains/packages/services/PackageTable";
+import { SessionBrief } from "@/domains/accountability/components/SessionBrief";
 import { AdminAuth } from "@/domains/admin/server/AdminAuth";
 import { AdminInbox } from "@/domains/admin/server/AdminInbox";
 import { CourseRepository } from "@/domains/courses/server/CourseRepository";
@@ -256,6 +257,8 @@ export default async function ClientPage({ params, searchParams }: PageProps<"/a
           }
         />
       </div>
+
+      <SessionBrief clientId={client.id} bookings={bookings} loggedDays={sessionLog.map((l) => l.onDate)} attempts={mockAttempts} />
 
       {pkg && (pkg.current || pkg.requested || client.courses.length > 0) && (
         <section
