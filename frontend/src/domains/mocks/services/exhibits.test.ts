@@ -47,8 +47,19 @@ describe("MockExhibits figures", () => {
   });
 
   it("refuses a figure that isn't a plain image file name", () => {
-    expect(MockExhibits.problems("Figure: ../secret.txt", "Vignette")).toEqual(['Vignette figure "../secret.txt" must be a file name ending .png, .jpg or .webp']);
+    expect(MockExhibits.problems("Figure: ../secret.txt", "Vignette")).toEqual(['Vignette figure "../secret.txt" must be a file name ending .png, .jpg, .webp or .svg']);
     expect(MockExhibits.problems("Figure: M1-Q13-fig1.png", "Vignette")).toEqual([]);
+    expect(MockExhibits.problems("Figure: notes-figures/../secret.svg", "Notes")).toHaveLength(1);
+  });
+
+  it("takes a class-notes SVG from public/notes-figures", () => {
+    expect(MockExhibits.parse("Figure: notes-figures/equity-lm1-fig1.svg")).toEqual([
+      { kind: "figure", name: "notes-figures/equity-lm1-fig1.svg", src: "/notes-figures/equity-lm1-fig1.svg" },
+    ]);
+    expect(MockExhibits.problems("Figure: notes-figures/equity-lm1-fig1.svg", "Notes")).toEqual([]);
+    expect(MockExhibits.parse("Figure: notes-figures/fig2.svg Valuation in portfolio management")).toEqual([
+      { kind: "figure", name: "notes-figures/fig2.svg", src: "/notes-figures/fig2.svg", alt: "Valuation in portfolio management" },
+    ]);
   });
 });
 

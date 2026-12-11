@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 420 340" role="img" aria-labelledby="t d">
+<title id="t">Perceived mispricing split into valuation error and true mispricing</title>
+<desc id="d">P = 500, V = 600, V_E = 680. Perceived mispricing V_E − P = 180 = valuation error V_E − V = 80 + true mispricing V − P = 100.</desc>
+<style>text{font-family:"Source Sans 3","Source Sans Pro",Helvetica,Arial,sans-serif;font-size:22px;fill:#0b1120}.b{font-weight:600}.m{fill:#475569}.box{fill:#f4f6f9;stroke:#c3ccd9;stroke-width:1.5}.root{fill:#1c2740;stroke:#1c2740}.root+text,.w{fill:#f8fafc}.ln{stroke:#475569;stroke-width:2;fill:none}</style>
+<line class="ln" x1="120" y1="40" x2="120" y2="290"/>
+<g class="ln"><line x1="110" y1="60" x2="130" y2="60"/><line x1="110" y1="158" x2="130" y2="158"/><line x1="110" y1="280" x2="130" y2="280"/></g>
+<text x="100" y="66" text-anchor="end" class="b">V<tspan font-size="17" dy="4">E</tspan><tspan dy="-4"> = 680</tspan></text>
+<text x="100" y="164" text-anchor="end" class="b">V = 600</text>
+<text x="100" y="286" text-anchor="end" class="b">P = 500</text>
+<path class="ln" d="M142 62 h8 v94 h-8 M142 160 h8 v118 h-8"/>
+<text x="160" y="104">Valuation error</text>
+<text x="160" y="128" class="m">V<tspan font-size="17" dy="4">E</tspan><tspan dy="-4"> − V = 80</tspan></text>
+<text x="160" y="214">True mispricing</text>
+<text x="160" y="238" class="m">V − P = 100</text>
+<path class="ln" d="M366 60 h10 v220 h-10"/>
+<text transform="translate(414 170) rotate(-90)" text-anchor="middle" class="b">Perceived mispricing = 180</text>
+</svg>

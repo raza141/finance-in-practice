@@ -37,7 +37,14 @@ export default async function AccountabilityPage() {
 
   return (
     <div className="max-w-7xl">
-      <PageHeader title="Accountability" />
+      <PageHeader
+        title="Accountability"
+        actions={
+          <Link href="/admin/accountability/notes" className={SECONDARY_ACTION}>
+            Reading notes
+          </Link>
+        }
+      />
       <p className="mt-6 flex flex-wrap items-baseline gap-x-2">
         <span className={`font-mono text-3xl font-bold tabular-nums ${flagged ? "text-gold" : ""}`}>{flagged}</span>
         <span className="text-sm text-muted">{`of ${F.count(rows.length, "student")} need you`}</span>

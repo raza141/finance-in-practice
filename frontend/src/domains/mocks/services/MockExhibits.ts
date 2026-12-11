@@ -3,7 +3,7 @@ import { ChartData, CsvText } from "@/domains/journal/services/ChartData";
 /** A run of plain text (the journal's inline markup), a table, a line chart, or a picture, in the order written. */
 export type ExhibitPart =
   | { kind: "text"; text: string }
-  | { kind: "figure"; name: string; src: string }
+  | { kind: "figure"; name: string; src: string; alt?: string }
   | { kind: "table"; title: string; header: string[]; rows: string[][] }
   | { kind: "chart"; title: string; header: string[]; rows: string[][]; csv: string };
 
@@ -13,7 +13,10 @@ const ROW = /^\s*\|/;
 const RULE = /^\s*\|?[\s:|-]*-{2,}[\s:|-]*$/;
 /** "Figure: M1-Q13-fig1.png" on its own line: a picture from public/mock-figures (a tree diagram, say). */
 const FIGURE = /^\s*figure:\s*(\S+)\s*$/i;
-const FIGURE_NAME = /^[\w-][\w.-]*\.(png|jpe?g|webp)$/i;
+/** "Figure: notes-figures/x.svg Alt text": an image name, then the words a screen reader says for it. */
+const FIGURE_ALT = /^\s*figure:\s*(\S+\.(?:png|jpe?g|webp|svg))\s+(.+?)\s*$/i;
+/** A file in public/mock-figures, or "notes-figures/…" for a reading's class notes (which may be SVG). */
+const FIGURE_NAME = /^(notes-figures\/)?[\w-][\w.-]*\.(png|jpe?g|webp|svg)$/i;
 
 /**
  * Exhibits inside a mock's vignette, question or explanation, written as pipe rows so they
@@ -44,10 +47,13 @@ export class MockExhibits {
       plain = [];
     };
     for (let i = 0; i < lines.length; i++) {
-      const figure = FIGURE.exec(lines[i]);
+      const figure = FIGURE.exec(lines[i]) ?? FIGURE_ALT.exec(lines[i]);
       if (figure) {
         flush();
-        parts.push({ kind: "figure", name: figure[1], src: `${MockExhibits.FIGURE_DIR}/${encodeURIComponent(figure[1])}` });
+        const notes = /^notes-figures\/(.+)$/.exec(figure[1]);
+        parts.push({ kind: "figure", name: figure[1], src: notes ? `/notes-figures/${encodeURIComponent(notes[1])}` : `${MockExhibits.FIGURE_DIR}/${encodeURIComponent(figure[1])}`,
+          ...(figure[2] && { alt: figure[2] }),
+        });
         continue;
       }
       if (!ROW.test(lines[i])) {
@@ -74,7 +80,7 @@ export class MockExhibits {
     if (!text.includes("|") && !/figure:/i.test(text)) return [];
     return MockExhibits.parse(text).flatMap((p): string[] => {
       if (p.kind === "text") return [];
-      if (p.kind === "figure") return FIGURE_NAME.test(p.name) ? [] : [`${field} figure "${p.name}" must be a file name ending .png, .jpg or .webp`];
+      if (p.kind === "figure") return FIGURE_NAME.test(p.name) ? [] : [`${field} figure "${p.name}" must be a file name ending .png, .jpg, .webp or .svg`];
       const name = `${field} ${p.kind}${p.title ? ` "${p.title}"` : ""}`;
       if (p.rows.length === 0) return [`${name} has a header but no rows`];
       if (p.rows.length > MockExhibits.MAX_ROWS) return [`${name} has over ${MockExhibits.MAX_ROWS} rows`];

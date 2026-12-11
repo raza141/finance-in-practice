@@ -2086,6 +2086,19 @@ const MIGRATIONS: Migration[] = [
     // A student may set a password in the portal (scrypt, PasswordHasher); null = Google or the emailed link only.
     statements: [`ALTER TABLE clients ADD COLUMN password_hash text`],
   },
+  {
+    id: "098_reading_notes",
+    // The tutor's class notes on one syllabus reading, shown under it in the student's syllabus. One per reading; body is
+    // the mocks' exhibit text (journal markup, $…$ maths, pipe tables, Figure: lines). The tutor's own words, so they can sit
+    // in the database like any other content.
+    statements: [
+      `CREATE TABLE reading_notes (
+        reading_id text PRIMARY KEY CHECK (reading_id ~ '^L[1-3][.][0-9]{4}[.][0-9]{1,2}$'),
+        body       text NOT NULL CHECK (char_length(body) BETWEEN 1 AND 100000),
+        updated_at timestamptz NOT NULL DEFAULT now()
+      )`,
+    ],
+  },
 ];
 
 // Explicit fields, not constructor parameter properties: Node runs this file

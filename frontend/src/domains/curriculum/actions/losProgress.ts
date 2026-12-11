@@ -56,3 +56,18 @@ export async function clearLosAsk(clientId: string, losId: string): Promise<{ ok
   if (ok) revalidatePath("/admin/accountability");
   return { ok };
 }
+
+/** The tutor's notes on one reading, from the admin notes page; an empty box removes them. Owner only. */
+export async function saveReadingNote(_: { ok?: boolean; message?: string }, form: FormData): Promise<{ ok: boolean; message?: string }> {
+  await AdminAuth.requireOwner();
+  const readingId = form.get("readingId");
+  const syllabus = typeof readingId === "string" ? Curriculum.idOf(readingId) : undefined;
+  const repo = CurriculumRepository.fromEnv();
+  const curriculum = syllabus && repo ? await repo.load(syllabus) : null;
+  if (!repo || !curriculum) return { ok: false, message: "The syllabus isn't available." };
+  const parsed = LosProgressContract.readingNote({ readingId, body: form.get("body") }, curriculum);
+  if (!parsed.ok) return { ok: false, message: parsed.error };
+  await repo.saveNote(parsed.value.readingId, parsed.value.body);
+  revalidatePath("/admin/accountability/notes");
+  return { ok: true };
+}

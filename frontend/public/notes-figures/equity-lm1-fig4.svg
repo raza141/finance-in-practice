@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 420 520" role="img" aria-labelledby="t d">
+<title id="t">Types of absolute valuation</title>
+<desc id="d">Absolute valuation: DCF (DDM; FCF, split into FCFF and FCFE; residual income) and asset based (value = sum total of the market value of all the assets, used for firms with natural resources like a mining company or coal blocks).</desc>
+<style>text{font-family:"Source Sans 3","Source Sans Pro",Helvetica,Arial,sans-serif;font-size:22px;fill:#0b1120}.b{font-weight:600}.m{fill:#475569}.box{fill:#f4f6f9;stroke:#c3ccd9;stroke-width:1.5}.root{fill:#1c2740;stroke:#1c2740}.root+text,.w{fill:#f8fafc}.ln{stroke:#475569;stroke-width:2;fill:none}</style>
+<rect class="root" x="10" y="10" width="400" height="44" rx="8"/><text x="210" y="39" text-anchor="middle" class="b w">Absolute valuation: types</text>
+<path class="ln" d="M30 54 V422 M30 102 H50 M30 422 H50"/>
+<rect class="box" x="50" y="80" width="360" height="44" rx="8"/><text x="66" y="109" class="b">DCF</text>
+<path class="ln" d="M70 124 V316 M70 158 H90 M70 210 H90 M70 316 H90 M110 230 V262 H130 M110 262 V262"/>
+<rect class="box" x="90" y="138" width="320" height="40" rx="8"/><text x="106" y="165">DDM</text>
+<rect class="box" x="90" y="190" width="320" height="40" rx="8"/><text x="106" y="217">FCF</text>
+<rect class="box" x="130" y="242" width="130" height="40" rx="8"/><text x="195" y="269" text-anchor="middle">FCFF</text>
+<path class="ln" d="M260 262 H280"/>
+<rect class="box" x="280" y="242" width="130" height="40" rx="8"/><text x="345" y="269" text-anchor="middle">FCFE</text>
+<rect class="box" x="90" y="296" width="320" height="40" rx="8"/><text x="106" y="323">Residual income</text>
+<rect class="box" x="50" y="360" width="360" height="150" rx="8"/><text x="66" y="390" class="b">Asset based</text>
+<text x="66" y="422">Value = sum total of market</text><text x="66" y="448">value of all the assets</text>
+<text x="66" y="478" class="m">Firms with natural resources:</text><text x="66" y="502" class="m">mining company, coal blocks</text>
+</svg>

@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 420 520" role="img" aria-labelledby="t d">
+<title id="t">Valuation in portfolio management</title>
+<desc id="d">Portfolio management has three steps. Planning: objectives and constraints, articulation of strategy; valuation plays a role. Execution: implementation, constructing the portfolio; valuation plays a role. Feedback: monitoring, rebalance and evaluation of performance; valuation doesn't play a role.</desc>
+<style>text{font-family:"Source Sans 3","Source Sans Pro",Helvetica,Arial,sans-serif;font-size:22px;fill:#0b1120}.b{font-weight:600}.m{fill:#475569}.box{fill:#f4f6f9;stroke:#c3ccd9;stroke-width:1.5}.root{fill:#1c2740;stroke:#1c2740}.root+text,.w{fill:#f8fafc}.ln{stroke:#475569;stroke-width:2;fill:none}</style>
+<rect class="root" x="10" y="10" width="400" height="44" rx="8"/><text x="210" y="39" text-anchor="middle" class="b w">Portfolio management</text>
+<path class="ln" d="M30 54 V445 M30 145 H50 M30 295 H50 M30 445 H50"/>
+<rect class="box" x="50" y="80" width="360" height="130" rx="8"/>
+<text x="66" y="110" class="b">Planning</text><text x="66" y="136" class="m">Valuation plays a role</text>
+<text x="66" y="168">O&amp;C (objective &amp; constraint)</text><text x="66" y="194">Articulation of strategy</text>
+<rect class="box" x="50" y="230" width="360" height="130" rx="8"/>
+<text x="66" y="260" class="b">Execution</text><text x="66" y="286" class="m">Valuation plays a role</text>
+<text x="66" y="318">Implementation →</text><text x="66" y="344">constructing the portfolio</text>
+<rect class="box" x="50" y="380" width="360" height="130" rx="8"/>
+<text x="66" y="410" class="b">Feedback</text><text x="66" y="436" class="m">Valuation doesn't play a role</text>
+<text x="66" y="468">Monitoring, rebalance &amp;</text><text x="66" y="494">evaluation of performance</text>
+</svg>

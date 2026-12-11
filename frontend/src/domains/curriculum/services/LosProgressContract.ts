@@ -1,3 +1,5 @@
+import { MockExhibits } from "@/domains/mocks/services/MockExhibits";
+
 import type { Confidence } from "../types";
 import { Curriculum } from "./Curriculum";
 
@@ -14,6 +16,8 @@ export interface MarkInput {
 export class LosProgressContract {
   static readonly MAX_NOTE = 120;
   static readonly MAX_EOC = 999;
+  /** reading_notes' CHECK (098). */
+  static readonly MAX_NOTES = 100_000;
 
   /** A reading's EOC question count from the student's book; empty clears it. */
   static eocTotal(input: { readingId: unknown; total: unknown }, curriculum: Curriculum): Parsed<{ readingId: string; total: number | null }> {
@@ -24,6 +28,18 @@ export class LosProgressContract {
     if (!Number.isInteger(total) || total < 1 || total > LosProgressContract.MAX_EOC)
       return { ok: false, error: `EOC questions: a whole number, 1 to ${LosProgressContract.MAX_EOC}.` };
     return { ok: true, value: { readingId, total } };
+  }
+
+  /** The tutor's notes on one reading (reading_notes, 098): exhibit text, checked like a mock's. Empty removes them. */
+  static readingNote(input: { readingId: unknown; body: unknown }, curriculum: Curriculum): Parsed<{ readingId: string; body: string | null }> {
+    const readingId = typeof input.readingId === "string" ? input.readingId : "";
+    if (!curriculum.reading(readingId)) return { ok: false, error: "That reading isn't in the syllabus." };
+    const body = typeof input.body === "string" ? input.body.replace(/\r\n?/g, "\n").trim() : "";
+    if (!body) return { ok: true, value: { readingId, body: null } };
+    if (body.length > LosProgressContract.MAX_NOTES) return { ok: false, error: `Keep the notes to ${LosProgressContract.MAX_NOTES.toLocaleString("en-GB")} characters.` };
+    const problems = MockExhibits.problems(body, "Notes");
+    if (problems.length) return { ok: false, error: problems.join("; ") };
+    return { ok: true, value: { readingId, body } };
   }
 
   static mark(input: { losId: unknown; confidence: unknown; ask: unknown; note: unknown }, curriculum: Curriculum): Parsed<MarkInput> {

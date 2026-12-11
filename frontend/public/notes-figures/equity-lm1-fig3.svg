@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 420 300" role="img" aria-labelledby="t d">
+<title id="t">Mean-reverting performance</title>
+<desc id="d">Performance against time: good performance falls towards average performance, poor performance rises towards it.</desc>
+<style>text{font-family:"Source Sans 3","Source Sans Pro",Helvetica,Arial,sans-serif;font-size:22px;fill:#0b1120}.b{font-weight:600}.m{fill:#475569}.box{fill:#f4f6f9;stroke:#c3ccd9;stroke-width:1.5}.root{fill:#1c2740;stroke:#1c2740}.root+text,.w{fill:#f8fafc}.ln{stroke:#475569;stroke-width:2;fill:none}</style>
+<path class="ln" d="M50 30 V262 M40 262 H405"/>
+<text x="50" y="22" class="b">Performance</text><text x="405" y="290" text-anchor="end" class="b">Time</text><text x="34" y="284">0</text>
+<line x1="50" y1="150" x2="405" y2="150" stroke="#475569" stroke-width="2" stroke-dasharray="6 5"/>
+<text x="405" y="116" text-anchor="end" class="m">Average</text><text x="405" y="140" text-anchor="end" class="m">performance</text>
+<path d="M62 40 C80 120 160 145 300 148" stroke="#0b1120" stroke-width="3" fill="none"/>
+<path d="M62 252 C80 180 160 155 300 152" stroke="#0b1120" stroke-width="3" fill="none"/>
+<text x="120" y="80">Good performance</text><text x="120" y="232">Poor performance</text>
+</svg>

@@ -163,4 +163,16 @@ describe("LosProgressContract", () => {
     expect(LosProgressContract.mark({ losId: id, confidence: null, ask: "yes", note: null }, c).ok).toBe(false);
     expect(LosProgressContract.mark({ losId: id, confidence: null, ask: true, note: "x".repeat(121) }, c).ok).toBe(false);
   });
+
+  it("takes a reading's notes, removes them when empty, and checks their exhibits", () => {
+    const readingId = "L2.2027.17";
+    expect(LosProgressContract.readingNote({ readingId, body: "  **Class 1**\r\n\n$P_0 = 20$  " }, c)).toEqual({
+      ok: true,
+      value: { readingId, body: "**Class 1**\n\n$P_0 = 20$" },
+    });
+    expect(LosProgressContract.readingNote({ readingId, body: "  " }, c)).toEqual({ ok: true, value: { readingId, body: null } });
+    expect(LosProgressContract.readingNote({ readingId: "L2.2027.99", body: "text" }, c).ok).toBe(false);
+    expect(LosProgressContract.readingNote({ readingId, body: "Figure: ../secret.svg" }, c).ok).toBe(false);
+    expect(LosProgressContract.readingNote({ readingId, body: "x".repeat(LosProgressContract.MAX_NOTES + 1) }, c).ok).toBe(false);
+  });
 });

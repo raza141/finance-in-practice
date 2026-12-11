@@ -15,7 +15,7 @@ export function ExhibitText({ text, className = "" }: { text: string; className?
           // White behind the scan, so a tree diagram reads the same on the dark admin pages.
           <figure key={i} className="max-w-2xl overflow-x-auto rounded-lg border border-line bg-white p-2">
             {/* eslint-disable-next-line @next/next/no-img-element -- static exam figures, dimensions unknown */}
-            <img src={p.src} alt={`Figure ${p.name}`} loading="lazy" className="h-auto max-w-full" />
+            <img src={p.src} alt={p.alt ?? `Figure ${p.name}`} loading="lazy" className={`h-auto max-w-full ${p.src.endsWith(".svg") ? "w-full max-w-md" : ""}`} />
           </figure>
         ) : (
           <figure key={i} className={`rounded-lg border border-line ${p.kind === "chart" ? "max-w-2xl p-3" : "overflow-x-auto"}`}>

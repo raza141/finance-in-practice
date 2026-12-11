@@ -116,6 +116,7 @@ Keep the raised bevel, the glow and the tilt: they are part of the brand. No arr
 | Ask in session (an LOS for the next 1-on-1) | message circle with a question mark |
 | Start a study session (timer, syllabus reading) | play |
 | Start EOC questions on a syllabus reading | list checks |
+| Tutor's class notes on a syllabus reading | file text |
 | Download a file you take away (syllabus CSV) | download |
 | Hours & payments, invoices | receipt |
 | Location, in person | map pin |
