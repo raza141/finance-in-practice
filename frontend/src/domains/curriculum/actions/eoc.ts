@@ -57,3 +57,49 @@ export async function openEocSet(form: FormData): Promise<void> {
   const attemptId = mockId ? await repo.start(me.id, mockId) : null;
   redirect(attemptId ? `/student/mocks/${attemptId}` : back);
 }
+
+/** Cases in a mixed set: one each from that many of the readings the student has practised. */
+const MIXED_CASES = 3;
+
+/**
+ * A mixed set: cases picked at random from the readings where the student has finished at least one case, one per
+ * reading, so they meet the readings side by side as the exam does. A new private set each time (EOC, no reading), kept
+ * out of mock history like every case.
+ */
+export async function openMixedSet(form: FormData): Promise<void> {
+  const from = String(form.get("reading") ?? "");
+  const me = await StudentAuth.current();
+  if (!me) redirect("/student");
+  const repo = MockRepository.fromEnv();
+  const syllabus = NotesAccess.syllabus(me.courses, from);
+  if (!repo || !syllabus) redirect("/student/study");
+  const curriculum = await CurriculumRepository.fromEnv()?.load(syllabus);
+  if (!curriculum) redirect("/student/study");
+  const back = EocSets.practiceHref(from);
+  const practised = Object.entries(await repo.eocSummary(me.id, syllabus))
+    .filter(([, p]) => p.done > 0)
+    .map(([id]) => id);
+  const shuffle = <T,>(xs: T[]) => xs.map((x) => [Math.random(), x] as const).sort((a, b) => a[0] - b[0]).map(([, x]) => x);
+  const picked = await Promise.all(
+    shuffle(practised)
+      .slice(0, MIXED_CASES)
+      .map(async (id) => ({ id, set: shuffle(EocSets.group(await repo.eocQuestions(id)))[0] })),
+  );
+  const cases = picked.filter((p) => p.set);
+  if (cases.length < 2) redirect(back);
+  const readings = cases.map((c) => curriculum.reading(c.id)?.n).filter((n) => n !== undefined).sort((a, b) => a - b);
+  const ids = cases.flatMap((c) => c.set.questions.map((q) => q.id));
+  const mockId = await repo.drill(
+    me.id,
+    {
+      title: `EOC · Mixed · Readings ${readings.join(", ")}`,
+      mockType: "chapter",
+      source: EocSets.SOURCE,
+      level: curriculum.level,
+      durationMinutes: MockContract.minutes(ids.length, "chapter", curriculum.level),
+    },
+    { quotas: [], ids, avoid: [] },
+  );
+  const attemptId = mockId ? await repo.start(me.id, mockId) : null;
+  redirect(attemptId ? `/student/mocks/${attemptId}` : back);
+}

@@ -27,7 +27,7 @@ export default async function MockAttemptPage({ params }: PageProps<"/student/mo
   const mock = await repo.byId(attempt.mockId);
   if (!mock) notFound();
   // An end-of-chapter case is tagged EOC, never as a mock.
-  const tag = mock.readingId
+  const tag = mock.source === EocSets.SOURCE
     ? `${MockContract.LEVELS[mock.level]} · EOC`
     : [...new Set([MockContract.LEVELS[mock.level], MockContract.TYPES[mock.mockType], mock.source].filter(Boolean))].join(" · ");
   // An end-of-chapter case leads back to its reading's Practice list, not the portal's Mocks tab.

@@ -27,6 +27,8 @@ export default async function NotebookPage({ searchParams }: PageProps<"/student
   const [student, { notice }] = await Promise.all([StudentAuth.current(), searchParams]);
   if (!student) redirect("/student");
   const book = MockNotebook.build(await MockSession.repo().notebookRows(student.id));
+  const now = new Date();
+  const due = book.filter((e) => MockNotebook.isDue(e, now)).length;
   const shown = book.slice(0, SHOWN);
   const asked = new Set(await MockSession.repo().asked(student.id, shown.map((e) => e.id)));
   const topics = [...new Set(shown.map((e) => e.topic.trim()))];
@@ -49,7 +51,8 @@ export default async function NotebookPage({ searchParams }: PageProps<"/student
             {book.length > 0 && (
               <form action={practiceNotebook}>
                 <button type="submit" className="h-10 rounded-btn bg-gold px-5 text-sm font-semibold text-canvas hover:bg-gold-bright">
-                  Practise {practice === book.length ? "all" : `the newest ${practice}`} ({practice})
+                  Practise {practice}
+                  {due > 0 && ` · ${Math.min(due, practice)} due`}
                 </button>
               </form>
             )}
@@ -72,7 +75,7 @@ export default async function NotebookPage({ searchParams }: PageProps<"/student
               {shown
                 .filter((e) => e.topic.trim() === topic)
                 .map((e) => (
-                  <Entry key={e.id} e={e} asked={asked.has(e.id)} />
+                  <Entry key={e.id} e={e} asked={asked.has(e.id)} due={MockNotebook.isDue(e, now)} />
                 ))}
             </section>
           ))
@@ -85,7 +88,7 @@ export default async function NotebookPage({ searchParams }: PageProps<"/student
 }
 
 /** One question, folded: the question and where it stands; open for the case, the options, why their pick tempts, and the explanation. */
-function Entry({ e, asked }: { e: NotebookEntry; asked: boolean }) {
+function Entry({ e, asked, due }: { e: NotebookEntry; asked: boolean; due: boolean }) {
   const toClear = MockNotebook.RIGHT_TO_CLEAR - e.streak;
   return (
     <details className="group rounded-2xl border border-line bg-surface/60 open:border-quant/40">
@@ -96,7 +99,7 @@ function Entry({ e, asked }: { e: NotebookEntry; asked: boolean }) {
         <span className="shrink-0 text-right text-xs text-muted">
           {[e.timesWrong && `Wrong ${e.timesWrong}×`, e.timesFlagged && `Flagged ${e.timesFlagged}×`].filter(Boolean).join(" · ")}
           <span className="block">{toClear === 1 ? "1 more right to clear" : `${toClear} right to clear`}</span>
-          <span className="block">{DAY.format(new Date(e.at))}</span>
+          <span className="block">{due ? "Due today" : `Due ${DAY.format(MockNotebook.dueAt(e))}`}</span>
         </span>
       </summary>
       <div className="grid gap-3 border-t border-line p-4">

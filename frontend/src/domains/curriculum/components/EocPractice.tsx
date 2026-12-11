@@ -2,7 +2,7 @@ import { ChevronRight } from "lucide-react";
 
 import { PendingButton } from "@/domains/admin/components/PendingButton";
 
-import { openEocSet } from "../actions/eoc";
+import { openEocSet, openMixedSet } from "../actions/eoc";
 
 export type EocSetView = {
   name: string;
@@ -41,11 +41,14 @@ function row(i: number, s: EocSetView, detail: string) {
 export function EocPractice({
   readingId,
   sets,
+  mixed = false,
 }: {
   readingId: string;
   sets: EocSetView[];
+  mixed?: boolean;
 }) {
   return (
+    <>
     <ul className="mt-8 grid gap-2">
       {sets.map((s, i) => (
         <li key={s.name}>
@@ -59,5 +62,14 @@ export function EocPractice({
         </li>
       ))}
     </ul>
+    {mixed && (
+      <form action={openMixedSet} className="mt-4">
+        <input type="hidden" name="reading" value={readingId} />
+        <PendingButton pendingLabel="Opening…" className="h-11 rounded-btn border border-line px-5 text-sm font-semibold hover:border-quant/60">
+          Mixed set from readings you&apos;ve practised
+        </PendingButton>
+      </form>
+    )}
+    </>
   );
 }

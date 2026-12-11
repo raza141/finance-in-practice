@@ -33,9 +33,27 @@ export class MockNotebook {
     return [...seen.values()].filter((e) => e.timesWrong + e.timesFlagged > 0 && e.streak < MockNotebook.RIGHT_TO_CLEAR).sort((a, b) => b.at.localeCompare(a.at));
   }
 
-  /** A notebook practice run: the newest `max`, then grouped by topic and case so an item set's questions sit together. */
-  static practice(book: readonly NotebookEntry[], max = MockNotebook.PRACTICE_MAX): NotebookEntry[] {
-    return book.slice(0, max).sort((a, b) => a.topic.localeCompare(b.topic) || a.vignette.localeCompare(b.vignette));
+  /** Days until a question comes back, by how many times in a row it has been right and sure since the last miss. */
+  static readonly INTERVALS = [1, 3, 7, 21];
+
+  /** When the question is due again: the last time it was met plus the interval its streak has reached. */
+  static dueAt(e: Pick<NotebookEntry, "at" | "streak">): Date {
+    const days = MockNotebook.INTERVALS[Math.min(e.streak, MockNotebook.INTERVALS.length - 1)];
+    return new Date(Date.parse(e.at) + days * 86_400_000);
+  }
+
+  static isDue(e: Pick<NotebookEntry, "at" | "streak">, now: Date): boolean {
+    return MockNotebook.dueAt(e) <= now;
+  }
+
+  /**
+   * A notebook practice run: the questions due again first (longest overdue first), then the newest, up to `max`; then
+   * grouped by topic and case so an item set's questions sit together.
+   */
+  static practice(book: readonly NotebookEntry[], max = MockNotebook.PRACTICE_MAX, now = new Date()): NotebookEntry[] {
+    const due = book.filter((e) => MockNotebook.isDue(e, now)).sort((a, b) => MockNotebook.dueAt(a).getTime() - MockNotebook.dueAt(b).getTime());
+    const rest = book.filter((e) => !MockNotebook.isDue(e, now));
+    return [...due, ...rest].slice(0, max).sort((a, b) => a.topic.localeCompare(b.topic) || a.vignette.localeCompare(b.vignette));
   }
 
   static readonly PRACTICE_MAX = 30;

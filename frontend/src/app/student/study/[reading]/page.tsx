@@ -95,6 +95,7 @@ export default async function StudyReadingPage({
       noted={ids}
       reader={student.name}
       progress={progress}
+      mixed={Object.values(summary).filter((p) => p.done > 0).length >= 2}
       los={
         los.length > 0 && (
           <ReadingLos

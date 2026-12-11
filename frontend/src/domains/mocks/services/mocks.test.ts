@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import type { MockQuestion, MockResponse } from "../types";
+import type { MockQuestion, MockResponse, NotebookEntry } from "../types";
 import { MockContract } from "./MockContract";
 import { MockGrader } from "./MockGrader";
 import { MockNotebook, type NotebookRow } from "./MockNotebook";
@@ -764,5 +764,23 @@ describe("Written answers (Level III)", () => {
     const id = "11111111-1111-4111-8111-111111111111";
     const [x] = MockContract.parseResponses([{ questionId: id, selected: null, answer: "x".repeat(MockContract.MAX_ANSWER + 5) }]);
     expect(x.answer).toHaveLength(MockContract.MAX_ANSWER);
+  });
+});
+
+describe("MockNotebook due again", () => {
+  const at = "2026-12-01T10:00:00.000Z";
+  const day = (n: number) => new Date(Date.parse(at) + n * 86_400_000);
+  it("comes back 1, 3, 7 then 21 days after it was last met, by its streak", () => {
+    expect(MockNotebook.dueAt({ at, streak: 0 })).toEqual(day(1));
+    expect(MockNotebook.dueAt({ at, streak: 1 })).toEqual(day(3));
+    expect(MockNotebook.dueAt({ at, streak: 3 })).toEqual(day(21));
+    expect(MockNotebook.dueAt({ at, streak: 9 })).toEqual(day(21));
+    expect(MockNotebook.isDue({ at, streak: 1 }, day(2))).toBe(false);
+    expect(MockNotebook.isDue({ at, streak: 1 }, day(3))).toBe(true);
+  });
+  it("puts due questions first in a practice run", () => {
+    const e = (id: string, when: string, streak: number) => ({ id, at: when, streak, topic: "Equity", vignette: "" }) as unknown as NotebookEntry;
+    const book = [e("new", "2026-12-10T10:00:00.000Z", 0), e("old", "2026-12-01T10:00:00.000Z", 0)];
+    expect(MockNotebook.practice(book, 1, day(5)).map((x) => x.id)).toEqual(["old"]);
   });
 });

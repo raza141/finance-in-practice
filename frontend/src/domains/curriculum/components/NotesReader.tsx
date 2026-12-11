@@ -183,7 +183,10 @@ export function NotesReader({
   reader,
   los,
   progress = {},
+  mixed = false,
 }: {
+  /** The student has finished cases in two or more readings: the Practice list offers a mixed set. */
+  mixed?: boolean;
   /** Per listed reading id: "Practice 2/5 · LOS 6/9", shown under All readings. */
   progress?: Record<string, string>;
   /** The learning-outcomes box (ReadingLos), above the notes. */
@@ -326,7 +329,7 @@ export function NotesReader({
             )}
           </>
         ) : (
-          <EocPractice readingId={readingId} sets={practice} />
+          <EocPractice readingId={readingId} sets={practice} mixed={mixed} />
         )}
 
         <nav
