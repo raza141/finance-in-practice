@@ -82,7 +82,12 @@ export class NotesLayout {
           blocks: own,
         };
         nodes.push(callout);
-        if (RUNS.includes(tone)) run = callout;
+        // A Solution that is a full sentence is the answer; one that ends pointing on ("**Solution** ⇒") takes the working after it.
+        if (
+          RUNS.includes(tone) &&
+          (tone !== "solution" || !text || /(⇒|→|:|=)\**\s*$/.test(text))
+        )
+          run = callout;
         else if (
           tone !== "book" &&
           (!text || /:\**$/.test(text) || heading) &&
