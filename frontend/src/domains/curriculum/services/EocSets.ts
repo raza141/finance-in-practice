@@ -4,7 +4,7 @@ import type { MockQuestion } from "@/domains/mocks/types";
 export type EocSet = { name: string; questions: MockQuestion[] };
 
 /**
- * A reading's end-of-chapter practice: the bank's practice cases whose chapter is the reading's title, grouped by vignette.
+ * A reading's end-of-chapter practice: the bank's practice cases on that reading (reading_id, 099), grouped by vignette.
  * A finished set is saved as a private "chapter" attempt titled `EOC · Reading 19 · Leila Saadeh`, so its score finds its
  * case again by name, whatever order the bank returns. Pure.
  */
@@ -43,10 +43,21 @@ export class EocSets {
     return `/student/study/${readingId}?part=practice`;
   }
 
-  /** "EOC · Reading 19 · Leila Saadeh" → 19, or null for any other title. */
-  static readingN(title: string): number | null {
-    const m = /^EOC · Reading (\d+) · /.exec(title);
-    return m ? Number(m[1]) : null;
+  /**
+   * Upload check: practice cases (practice use, with a vignette) whose chapter is not a reading title of the syllabus in use.
+   * The database files a question under its reading by that title (099), so one that matches nothing would never show.
+   */
+  static unplaced(
+    rows: readonly { chapter: string; usage: string; vignette: string }[],
+    titles: readonly string[],
+    syllabusId: string,
+  ): string[] {
+    const known = new Set(titles.map((t) => t.trim().toLowerCase()));
+    return rows.flatMap((r, i) =>
+      r.usage !== "mock" && r.vignette.trim() && !known.has(r.chapter.trim().toLowerCase())
+        ? [`Question ${i + 1}: chapter "${r.chapter}" is not a reading title in ${syllabusId}.`]
+        : [],
+    );
   }
 
   /** The case name of a saved attempt's title for this reading, or null. */

@@ -656,6 +656,7 @@ describe("MockNotebook.build", () => {
     correct: "A",
     explanation: "",
     why: ["", "", ""],
+    readingId: null,
     selected,
     flagged,
     at: new Date(Date.UTC(2026, 9, ++day)),

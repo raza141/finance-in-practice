@@ -4,6 +4,9 @@ import { refresh, revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 
 import { AdminAuth } from "@/domains/admin/server/AdminAuth";
+import { CurriculumRepository } from "@/domains/curriculum/server/CurriculumRepository";
+import { Curriculum } from "@/domains/curriculum/services/Curriculum";
+import { EocSets } from "@/domains/curriculum/services/EocSets";
 import { StudentAuth } from "@/domains/students/server/StudentAuth";
 import { StudyDays } from "@/domains/students/services/StudyDays";
 import { WhatsAppOutbox } from "@/domains/whatsapp/server/WhatsAppOutbox";
@@ -194,6 +197,13 @@ export async function uploadBankQuestions(_prev: MockActionState, form: FormData
   const level = Number(form.get("level"));
   const sheet = MockContract.parseSheet(text, MockContract.isUsage(usage) ? usage : "mock", MockContract.isLevel(level) ? level : 1);
   if (!sheet.ok) return { ok: false, message: "Nothing was saved. Fix these rows and upload again:", errors: sheet.errors };
+  // Practice cases must name their reading exactly, or they'd never reach a reading's Practice (099).
+  if (level === 2 || level === 3) {
+    const syllabusId = Curriculum.CURRENT[level];
+    const curriculum = await CurriculumRepository.fromEnv()?.load(syllabusId);
+    const unplaced = curriculum ? EocSets.unplaced(sheet.questions, curriculum.readings.map((r) => r.title), syllabusId) : [];
+    if (unplaced.length) return { ok: false, message: "Nothing was saved. Use the reading's exact title as the chapter:", errors: unplaced };
+  }
   const { added, skipped } = await MockSession.repo().importQuestions(sheet.questions);
   refresh();
   return { ok: true, message: `Added ${added} question${added === 1 ? "" : "s"}.${skipped ? ` ${skipped} already in the bank, skipped.` : ""}` };
@@ -229,7 +239,7 @@ export async function updateBankQuestions(form: FormData): Promise<void> {
   const op = form.get("op");
   const repo = MockSession.repo();
   if (ids.length && (op === "retire" || op === "restore")) await repo.setRetired(ids, op === "retire");
-  else if (ids.length && op === "chapter") await repo.setTag(ids, "chapter", String(form.get("chapter") ?? "").trim().slice(0, 80));
+  else if (ids.length && op === "chapter") await repo.setTag(ids, "chapter", String(form.get("chapter") ?? "").trim().slice(0, 200));
   else if (ids.length && op === "tags") {
     // A tag box left blank changes nothing; "none" clears it.
     const raw = (k: string) => String(form.get(`set_${k}`) ?? "");

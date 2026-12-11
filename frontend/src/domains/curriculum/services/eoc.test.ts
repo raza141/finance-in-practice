@@ -33,11 +33,20 @@ describe("EocSets", () => {
     ]);
   });
 
+  it("flags practice cases whose chapter is no reading title", () => {
+    const titles = ["Free Cash Flow Valuation"];
+    const rows = [
+      { chapter: "free cash flow valuation ", usage: "practice", vignette: "Leila Saadeh is…" },
+      { chapter: "Free Cash Flow", usage: "both", vignette: "Rekha Pillai…" },
+      { chapter: "Anything", usage: "mock", vignette: "A past paper case" },
+      { chapter: "Anything", usage: "practice", vignette: "" },
+    ];
+    expect(EocSets.unplaced(rows, titles, "L2.2027")).toEqual(['Question 2: chapter "Free Cash Flow" is not a reading title in L2.2027.']);
+  });
+
   it("round-trips a saved title to its case for that reading only", () => {
     const t = EocSets.title(19, "Leila Saadeh");
     expect(EocSets.nameOf(t, 19)).toBe("Leila Saadeh");
     expect(EocSets.nameOf(t, 1)).toBeNull();
-    expect(EocSets.readingN(t)).toBe(19);
-    expect(EocSets.readingN("FIP L2 MOCK 1 - Session 1")).toBeNull();
   });
 });

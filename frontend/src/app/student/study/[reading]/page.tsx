@@ -39,8 +39,7 @@ export default async function StudyReadingPage({
   ]);
   if (!student) redirect("/student");
   const syllabusId = NotesAccess.syllabus(student.courses, readingId);
-  const level = syllabusId?.startsWith("L3") ? 3 : 2;
-  const found = syllabusId ? await studyReadings(syllabusId, level) : null;
+  const found = syllabusId ? await studyReadings(syllabusId) : null;
   if (!syllabusId || !found) return NOTHING_YET;
   const { curriculum, noted, ids } = found;
   const reading = curriculum.reading(readingId);
@@ -53,13 +52,9 @@ export default async function StudyReadingPage({
     noted.includes(readingId)
       ? CurriculumRepository.fromEnv()!.note(readingId)
       : null,
-    mocks.eocQuestions(level, reading.title).then(EocSets.group),
+    mocks.eocQuestions(readingId).then(EocSets.group),
     asked === "practice"
-      ? mocks.eocScores(
-          student.id,
-          EocSets.SOURCE,
-          EocSets.title(reading.n, ""),
-        )
+      ? mocks.eocScores(student.id, readingId)
       : [],
   ]);
   // A part the reading hasn't got opens the other one.

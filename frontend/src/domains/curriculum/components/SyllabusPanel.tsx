@@ -9,7 +9,9 @@ import {
   MessageCircleQuestion,
   Play,
 } from "lucide-react";
-import { useMemo, useState } from "react";
+import Link from "next/link";
+import { useSearchParams } from "next/navigation";
+import { useEffect, useMemo, useState } from "react";
 
 import {
   readTimer,
@@ -149,7 +151,11 @@ export interface SyllabusProps {
   timer: { storageKey: string; target: number } | null;
   /** Reading ids with the tutor's notes (reading_notes, 098); each opens on its own page. */
   noted: readonly string[];
+  /** Per reading id with FIP end-of-chapter cases: how many, how many the student finished, and their latest marks. */
+  practice: Record<string, PracticeSummary>;
 }
+
+export type PracticeSummary = { cases: number; done: number; score: number; total: number };
 
 /** The Level II or III syllabus under Plan: subject, reading, LOS, each LOS marked by the student. */
 export function SyllabusPanel({
@@ -160,8 +166,14 @@ export function SyllabusPanel({
   canMark,
   timer,
   noted,
+  practice,
 }: SyllabusProps) {
   const c = useMemo(() => new Curriculum(data), [data]);
+  // ?reading=L2.2027.19 (Open in syllabus): that reading opens and comes into view.
+  const focus = useSearchParams().get("reading");
+  useEffect(() => {
+    if (focus) document.getElementById(`reading-${focus}`)?.scrollIntoView({ block: "start" });
+  }, [focus]);
   const [marks, setMarks] = useState<Record<string, Mark>>(() =>
     Object.fromEntries(initial.map((m) => [m.losId, m])),
   );
@@ -320,11 +332,11 @@ export function SyllabusPanel({
               </div>
               <ul className="divide-y divide-line/60">
                 {readings.map((r) => (
-                  <li key={r.n}>
+                  <li key={r.n} id={`reading-${c.readingId(r)}`} className="scroll-mt-24">
                     <ReadingRow
                       key={filter}
                       reading={r}
-                      open={filter !== "all"}
+                      open={filter !== "all" || focus === c.readingId(r)}
                       minutes={minutes.reading[r.n] ?? 0}
                       strong={
                         r.los.filter(
@@ -351,19 +363,11 @@ export function SyllabusPanel({
                           timer && canMark ? () => start(r, "eoc") : null
                         }
                       />
-                      {noted.includes(c.readingId(r)) && (
-                        <a
-                          href={`/student/study/${c.readingId(r)}`}
-                          className="mb-4 ml-1 inline-flex items-center gap-2 text-sm font-semibold text-ink hover:text-quant sm:ml-[4rem]"
-                        >
-                          <FileText
-                            aria-hidden
-                            strokeWidth={1.75}
-                            className="size-4 text-muted"
-                          />
-                          Read the notes
-                        </a>
-                      )}
+                      <StudyLinks
+                        id={c.readingId(r)}
+                        notes={noted.includes(c.readingId(r))}
+                        practice={practice[c.readingId(r)]}
+                      />
                       <ul className="grid gap-4 pb-4 pl-1">
                         {r.los.filter(shows).map((l) => (
                           <LosRow
@@ -409,6 +413,31 @@ function SubjectFigures({
         <span className="font-semibold text-gold">{`${Math.round(share.percent)}% of your time · ${share.status === "under" ? "under" : "over"} its weight`}</span>
       )}
     </p>
+  );
+}
+
+/** A reading's way into Study: the tutor's notes, and its FIP practice with how far the student is. */
+function StudyLinks({ id, notes, practice }: { id: string; notes: boolean; practice?: PracticeSummary }) {
+  if (!notes && !practice) return null;
+  const LINK = "inline-flex min-h-11 items-center gap-2 text-sm font-semibold text-ink hover:text-quant sm:min-h-0";
+  return (
+    <div className="mb-4 ml-1 flex flex-wrap gap-x-6 gap-y-1 sm:ml-[4rem]">
+      {notes && (
+        <Link href={`/student/study/${id}`} className={LINK}>
+          <FileText aria-hidden strokeWidth={1.75} className="size-4 text-muted" />
+          Read the notes
+        </Link>
+      )}
+      {practice && (
+        <Link href={`/student/study/${id}?part=practice`} className={LINK}>
+          <ListChecks aria-hidden strokeWidth={1.75} className="size-4 text-muted" />
+          Practice
+          <span className="font-normal text-muted">
+            {practice.done ? `${practice.done} of ${practice.cases} cases · ${practice.score}/${practice.total}` : `${practice.cases} ${practice.cases === 1 ? "case" : "cases"}`}
+          </span>
+        </Link>
+      )}
+    </div>
   );
 }
 

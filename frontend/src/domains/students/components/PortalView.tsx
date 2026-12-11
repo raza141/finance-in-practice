@@ -114,13 +114,14 @@ async function syllabusData(student: Student, study: Awaited<ReturnType<typeof s
   if (!hasSyllabus(level)) return null;
   const progress = LosProgressRepository.fromEnv();
   const syllabi = CurriculumRepository.fromEnv();
-  const [curriculum, marks, eocTotals, notes] = await Promise.all([
+  const [curriculum, marks, eocTotals, notes, practice] = await Promise.all([
     syllabi?.load(Curriculum.CURRENT[level]),
     progress?.marks(student.id),
     progress?.eocTotals(student.id),
     syllabi?.notedReadings(Curriculum.CURRENT[level]),
+    MockRepository.fromEnv()?.eocSummary(student.id, Curriculum.CURRENT[level]),
   ]);
-  return curriculum ? { curriculum, marks: marks ?? [], eocTotals: eocTotals ?? {}, noted: notes ?? [] } : null;
+  return curriculum ? { curriculum, marks: marks ?? [], eocTotals: eocTotals ?? {}, noted: notes ?? [], practice: practice ?? {} } : null;
 }
 
 async function portalData(student: Student) {
@@ -175,7 +176,7 @@ async function portalData(student: Student) {
     safely("package", async () => (await PackageRepository.fromEnv()?.ofClient(student.id)) ?? null),
     safely("packages", async () => (await PackageRepository.fromEnv()?.active()) ?? []),
     safely("mock exams", async () => (await MockRepository.fromEnv()?.published(student.id)) ?? []),
-    safely("mock attempts", async () => (await MockRepository.fromEnv()?.history(student.id)) ?? []),
+    safely("mock attempts", async () => (await MockRepository.fromEnv()?.history(student.id, false)) ?? []),
     safely("mock marks", async () => (await MockRepository.fromEnv()?.topicMarks(student.id)) ?? []),
     safely("chapter marks", async () => (await MockRepository.fromEnv()?.chapterMarks(student.id)) ?? []),
     safely("next exam", async () => (await StudyPlanRepository.fromEnv()?.nextExam(student.id)) ?? null),
@@ -277,6 +278,7 @@ export async function Portal({ student, readOnly = false }: { student: Student; 
       marks={syllabus.marks}
       eocTotals={syllabus.eocTotals}
       noted={syllabus.noted}
+      practice={syllabus.practice}
       minutes={syllabus.curriculum.rollup(study?.entries ?? [])}
       canMark={canMark}
       timer={

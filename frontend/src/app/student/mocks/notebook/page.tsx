@@ -1,6 +1,8 @@
 import "katex/dist/katex.min.css";
 
 import type { Metadata } from "next";
+import { BookOpen } from "lucide-react";
+import Link from "next/link";
 import { redirect } from "next/navigation";
 
 import { Inline } from "@/domains/journal/components/RichText";
@@ -129,6 +131,12 @@ function Entry({ e }: { e: NotebookEntry }) {
               <ExhibitText text={e.explanation} />
             </div>
           </section>
+        )}
+        {e.readingId && (
+          <Link href={`/student/study/${e.readingId}`} className="inline-flex min-h-11 w-fit items-center gap-2 text-sm font-semibold text-ink hover:text-quant sm:min-h-0">
+            <BookOpen aria-hidden strokeWidth={1.75} className="size-4 text-muted" />
+            Study this reading
+          </Link>
         )}
       </div>
     </details>

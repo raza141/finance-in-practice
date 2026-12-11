@@ -73,6 +73,8 @@ export interface MockExam extends MockExamInput {
   /** Any attempts: the questions are then fixed and the mock can't be deleted. */
   attempted: boolean;
   createdAt: Date;
+  /** An end-of-chapter case's syllabus reading ("L2.2027.19"); null for every other mock. */
+  readingId: string | null;
 }
 
 /** One row of the uploaded sheet. Text fields use the journal's inline markup: $…$ and $$…$$ for maths. */
@@ -119,6 +121,8 @@ export interface MockQuestion extends ActiveQuestion {
   correct: OptionLetter | null;
   explanation: string;
   why: [string, string, string];
+  /** The syllabus reading the question teaches (099), when the bank knows it: results link back to it. */
+  readingId?: string | null;
 }
 
 /** A question in the bank. */
@@ -259,6 +263,8 @@ export interface NotebookEntry {
   correct: OptionLetter;
   explanation: string;
   why: [string, string, string];
+  /** The syllabus reading that teaches it (099), when known. */
+  readingId: string | null;
   /** Their pick the last time they got it wrong (null: left blank). */
   lastWrong: OptionLetter | null;
   timesWrong: number;

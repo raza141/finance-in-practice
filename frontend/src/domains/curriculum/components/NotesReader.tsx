@@ -267,7 +267,7 @@ export function NotesReader({
         )}
         <div className="mt-6 flex items-center justify-between gap-3 border-y border-line py-1.5 print:hidden">
           <div className="flex items-center gap-1">
-            <Link href="/student?tab=syllabus" className={ACTION}>
+            <Link href={`/student?tab=syllabus&reading=${readingId}`} className={ACTION}>
               <ListTree aria-hidden strokeWidth={1.75} className="size-4" />
               <span className="hidden sm:inline">Open in syllabus</span>
               <span className="sm:hidden">Syllabus</span>

@@ -14,14 +14,25 @@ export class CurriculumRepository {
     return sql ? new CurriculumRepository(sql) : null;
   }
 
-  /** "L2.2027" → that syllabus, or null until it's uploaded. */
+  /**
+   * "L2.2027" → that syllabus, or null until it's uploaded. Kept in memory for an hour: it's ~70 KB, read on every reading
+   * page, and changes only when the upload script runs.
+   * ponytail: per server instance, so a fresh upload shows within the hour; key on updated_at if that ever matters.
+   */
   async load(id: string): Promise<Curriculum | null> {
+    const kept = CurriculumRepository.kept.get(id);
+    if (kept && kept.until > Date.now()) return kept.curriculum;
     const [row] = (await this
       .sql`SELECT data FROM curricula WHERE id = ${id}`) as {
       data: CurriculumData;
     }[];
-    return row ? new Curriculum(row.data) : null;
+    if (!row) return null;
+    const curriculum = new Curriculum(row.data);
+    CurriculumRepository.kept.set(id, { curriculum, until: Date.now() + 60 * 60 * 1000 });
+    return curriculum;
   }
+
+  private static readonly kept = new Map<string, { curriculum: Curriculum; until: number }>();
 
   /** "L2.2027" → the reading ids that have the tutor's notes (reading_notes, 098), without the bodies. */
   async notedReadings(id: string): Promise<string[]> {

@@ -885,7 +885,7 @@ export function MockQuestionForm({
           <Field label="Chapter (optional)">
             <input
               name="chapter"
-              maxLength={80}
+              maxLength={200}
               list="mock-chapters"
               value={f.chapter}
               onChange={set("chapter")}

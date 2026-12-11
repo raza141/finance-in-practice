@@ -2099,6 +2099,36 @@ const MIGRATIONS: Migration[] = [
       )`,
     ],
   },
+  {
+    id: "099_reading_links",
+    // Questions and a student's end-of-chapter cases carry their syllabus reading ("L2.2027.19"), not just its title:
+    // practice finds its reading by key, a later syllabus year doesn't move old cases, and long reading titles (ESG,
+    // Ethics) fit (chapter was capped at 80). A question's reading follows its chapter, set by the database on every
+    // insert or edit against the syllabus years the portal uses now; a chapter that matches no reading leaves it null.
+    statements: [
+      `ALTER TABLE mock_questions DROP CONSTRAINT IF EXISTS mock_questions_chapter_check`,
+      `ALTER TABLE mock_questions ADD CONSTRAINT mock_questions_chapter_check CHECK (char_length(chapter) <= 200)`,
+      `ALTER TABLE mock_questions ADD COLUMN reading_id text CHECK (reading_id ~ '^L[1-3][.][0-9]{4}[.][0-9]{1,2}$')`,
+      `ALTER TABLE mock_exams ADD COLUMN reading_id text CHECK (reading_id ~ '^L[1-3][.][0-9]{4}[.][0-9]{1,2}$')`,
+      `CREATE INDEX mock_questions_reading ON mock_questions (reading_id) WHERE reading_id IS NOT NULL AND NOT retired`,
+      `CREATE INDEX mock_exams_owner_reading ON mock_exams (owner_client, reading_id) WHERE reading_id IS NOT NULL`,
+      `CREATE FUNCTION mock_question_reading() RETURNS trigger LANGUAGE plpgsql AS $fn$
+       BEGIN
+         NEW.reading_id := (
+           SELECT c.id || '.' || (r ->> 'n')
+           FROM curricula c CROSS JOIN LATERAL jsonb_array_elements(c.data -> 'readings') r
+           WHERE c.id IN ('L2.2027', 'L3.2027') AND c.id LIKE 'L' || NEW.level || '.%'
+             AND NEW.chapter <> '' AND lower(trim(r ->> 'title')) = lower(trim(NEW.chapter))
+           LIMIT 1);
+         RETURN NEW;
+       END $fn$`,
+      `CREATE TRIGGER mock_question_reading BEFORE INSERT OR UPDATE OF chapter, level ON mock_questions
+       FOR EACH ROW EXECUTE FUNCTION mock_question_reading()`,
+      `UPDATE mock_questions SET chapter = chapter WHERE chapter <> ''`,
+      `UPDATE mock_exams SET reading_id = 'L' || level || '.2027.' || substring(title FROM '^EOC · Reading ([0-9]{1,2}) · ')
+       WHERE source = 'End of chapter' AND owner_client IS NOT NULL AND level IN (2, 3) AND title ~ '^EOC · Reading [0-9]{1,2} · '`,
+    ],
+  },
 ];
 
 // Explicit fields, not constructor parameter properties: Node runs this file

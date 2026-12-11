@@ -31,10 +31,10 @@ export async function openEocSet(form: FormData): Promise<void> {
   const back = EocSets.practiceHref(readingId);
 
   const title = EocSets.title(reading.n, name);
-  let mockId = await repo.ownExam(me.id, EocSets.SOURCE, title);
+  let mockId = await repo.ownExam(me.id, readingId, title);
   if (!mockId) {
     const set = EocSets.group(
-      await repo.eocQuestions(curriculum.level, reading.title),
+      await repo.eocQuestions(readingId),
     ).find((s) => s.name === name);
     if (!set) redirect(back);
     mockId = await repo.drill(
@@ -51,6 +51,7 @@ export async function openEocSet(form: FormData): Promise<void> {
         ),
       },
       { quotas: [], ids: set.questions.map((q) => q.id), avoid: [] },
+      readingId,
     );
   }
   const attemptId = mockId ? await repo.start(me.id, mockId) : null;

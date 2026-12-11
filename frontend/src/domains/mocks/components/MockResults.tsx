@@ -1,6 +1,6 @@
 "use client";
 
-import { Check, Copy, Flag, Share2, X } from "lucide-react";
+import { BookOpen, Check, Copy, Flag, Share2, X } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 
@@ -41,6 +41,8 @@ export interface ReviewQuestion {
   awarded: number | null;
   /** The marker's reasons, once released. */
   feedback: ReactNode | null;
+  /** The syllabus reading that teaches it ("L2.2027.19"), when known. */
+  reading?: string | null;
 }
 
 type Status = "correct" | "incorrect" | "blank" | "written";
@@ -438,6 +440,15 @@ export function MockResults({
               </section>
             )}
             </>
+            )}
+            {q.reading && !readOnly && (
+              <Link
+                href={`/student/study/${q.reading}`}
+                className="mt-4 inline-flex min-h-11 items-center gap-2 text-sm font-semibold text-ink hover:text-quant sm:min-h-0"
+              >
+                <BookOpen aria-hidden strokeWidth={1.75} className="size-4 text-muted" />
+                Study this reading
+              </Link>
             )}
             {readOnly ? (
               notes[q.id]?.trim() && (

@@ -54,6 +54,7 @@ interface ExamRow {
   created_at: Date;
   question_count: number;
   attempted: boolean;
+  reading_id: string | null;
 }
 
 interface ActiveRow {
@@ -71,7 +72,7 @@ interface ActiveRow {
   template?: string;
 }
 
-type QuestionRow = ActiveRow & { correct: OptionLetter | null; explanation: string; why_a: string; why_b: string; why_c: string };
+type QuestionRow = ActiveRow & { correct: OptionLetter | null; explanation: string; why_a: string; why_b: string; why_c: string; reading_id?: string | null };
 
 type BankRow = QuestionRow & QuestionTags & { chapter: string; usage: QuestionUsage; level: CfaLevel; retired: boolean; locked: boolean; used_in: string[] };
 
@@ -663,10 +664,10 @@ export class MockRepository {
    * has already answered in a closed attempt (the notebook's). `m.durationMinutes` is for all that was asked;
    * it's scaled to what went in. Null, and nothing left behind, when none go in.
    */
-  async drill(clientId: string, m: MockExamInput, from: PoolPick | string[]): Promise<string | null> {
+  async drill(clientId: string, m: MockExamInput, from: PoolPick | string[], readingId: string | null = null): Promise<string | null> {
     const [{ id }] = (await this.sql`
-      INSERT INTO mock_exams (title, mock_type, source, duration_minutes, level, published, audience, owner_client)
-      VALUES (${m.title}, ${m.mockType}, ${m.source}, ${m.durationMinutes}, ${m.level}, true, 'clients', ${clientId})
+      INSERT INTO mock_exams (title, mock_type, source, duration_minutes, level, published, audience, owner_client, reading_id)
+      VALUES (${m.title}, ${m.mockType}, ${m.source}, ${m.durationMinutes}, ${m.level}, true, 'clients', ${clientId}, ${readingId})
       RETURNING id
     `) as { id: string }[];
     const added = Array.isArray(from)
@@ -695,7 +696,7 @@ export class MockRepository {
   async notebookRows(clientId: string): Promise<NotebookRow[]> {
     const rows = (await this.sql`
       SELECT q.content_key AS key, q.id, q.topic, q.level, q.vignette, q.question, q.option_a, q.option_b, q.option_c, q.correct, q.explanation,
-        q.why_a, q.why_b, q.why_c, r.selected, COALESCE(r.flagged, false) AS flagged, a.submitted_at AS at
+        q.why_a, q.why_b, q.why_c, q.reading_id, r.selected, COALESCE(r.flagged, false) AS flagged, a.submitted_at AS at
       FROM mock_attempts a
       JOIN mock_items i ON i.mock_id = a.mock_id AND (a.question_ids IS NULL OR i.question_id = ANY(a.question_ids))
       JOIN mock_questions q ON q.id = i.question_id
@@ -714,6 +715,7 @@ export class MockRepository {
       correct: r.correct as OptionLetter, // the query keeps to multiple choice
       explanation: r.explanation,
       why: [r.why_a, r.why_b, r.why_c],
+      readingId: r.reading_id ?? null,
       selected: r.selected,
       flagged: r.flagged,
       at: r.at,
@@ -740,10 +742,10 @@ export class MockRepository {
   async questions(mockId: string): Promise<MockQuestion[]> {
     const rows = (await this.sql`
       SELECT q.id, i.number, q.topic, q.vignette, q.question, q.option_a, q.option_b, q.option_c, q.correct, q.explanation, q.why_a, q.why_b, q.why_c, q.kind,
-        q.format, q.points, q.template
+        q.format, q.points, q.template, q.reading_id
       FROM mock_items i JOIN mock_questions q ON q.id = i.question_id WHERE i.mock_id = ${mockId} ORDER BY i.number
     `) as QuestionRow[];
-    return rows.map((r) => ({ ...MockRepository.toActive(r), correct: r.correct, explanation: r.explanation, why: [r.why_a, r.why_b, r.why_c] }));
+    return rows.map((r) => ({ ...MockRepository.toActive(r), correct: r.correct, explanation: r.explanation, why: [r.why_a, r.why_b, r.why_c], readingId: r.reading_id ?? null }));
   }
 
   // --- Students ---
@@ -778,12 +780,12 @@ export class MockRepository {
     return rows.map((r) => (r.score / r.total) * 100);
   }
 
-  /** Mock and drill attempts, newest first; end-of-chapter practice lives on its reading, not here. */
-  async history(clientId: string): Promise<AttemptSummary[]> {
+  /** Every attempt, newest first. `practice: false` leaves out end-of-chapter cases (the student's Mocks pages: those live on their reading). */
+  async history(clientId: string, practice = true): Promise<AttemptSummary[]> {
     const rows = (await this.sql`
       SELECT a.id, a.mock_id, e.title, a.started_at, a.submitted_at, a.score, a.total, a.status, a.question_ids IS NOT NULL AS mistakes
       FROM mock_attempts a JOIN mock_exams e ON e.id = a.mock_id
-      WHERE a.client_id = ${clientId} AND e.source IS DISTINCT FROM ${EocSets.SOURCE} ORDER BY a.started_at DESC
+      WHERE a.client_id = ${clientId} AND (${practice} OR e.source IS DISTINCT FROM ${EocSets.SOURCE}) ORDER BY a.started_at DESC
     `) as (Pick<AttemptRow, "id" | "mock_id" | "started_at" | "submitted_at" | "score" | "total" | "status"> & { title: string; mistakes: boolean })[];
     return rows.map((r) => ({
       id: r.id,
@@ -837,46 +839,74 @@ export class MockRepository {
     return rows.map((r) => ({ attemptId: r.id, title: r.title, at: r.submitted_at.toISOString(), topic: r.topic, chapter: r.chapter, correct: r.correct, total: r.total }));
   }
 
-  /** A reading's end-of-chapter cases: practice questions with a vignette whose chapter is the reading's title, in bank order (EocSets.group). */
-  async eocQuestions(level: CfaLevel, chapter: string): Promise<MockQuestion[]> {
+  /** A reading's end-of-chapter cases: practice questions with a vignette on that reading (099), in bank order (EocSets.group). */
+  async eocQuestions(readingId: string): Promise<MockQuestion[]> {
     const rows = (await this.sql`
       SELECT * FROM (
         SELECT DISTINCT ON (content_key) id, COALESCE(number, 0) AS number, topic, vignette, question, option_a, option_b, option_c, correct, explanation,
           why_a, why_b, why_c, kind, format, points, template
         FROM mock_questions
-        WHERE NOT retired AND usage IN ('practice', 'both') AND level = ${level}::smallint AND format = 'mc' AND vignette <> ''
-          AND lower(trim(chapter)) = lower(trim(${chapter}))
+        WHERE reading_id = ${readingId} AND NOT retired AND usage IN ('practice', 'both') AND format = 'mc' AND vignette <> ''
         ORDER BY content_key, id
       ) q ORDER BY number, vignette, id
     `) as QuestionRow[];
     return rows.map((r) => ({ ...MockRepository.toActive(r), correct: r.correct, explanation: r.explanation, why: [r.why_a, r.why_b, r.why_c] }));
   }
 
-  /** The chapters (lower-cased) that have end-of-chapter cases at this level: which readings get a Practice part. */
-  async eocChapters(level: CfaLevel): Promise<string[]> {
+  /** The readings of one syllabus ("L2.2027") that have end-of-chapter cases: which readings get a Practice part. */
+  async eocReadings(syllabusId: string): Promise<string[]> {
     const rows = (await this.sql`
-      SELECT DISTINCT lower(trim(chapter)) AS chapter FROM mock_questions
-      WHERE NOT retired AND usage IN ('practice', 'both') AND level = ${level}::smallint AND format = 'mc' AND vignette <> '' AND chapter <> ''
-    `) as { chapter: string }[];
-    return rows.map((r) => r.chapter);
+      SELECT DISTINCT reading_id FROM mock_questions
+      WHERE starts_with(reading_id, ${`${syllabusId}.`}) AND NOT retired AND usage IN ('practice', 'both') AND format = 'mc' AND vignette <> ''
+    `) as { reading_id: string }[];
+    return rows.map((r) => r.reading_id);
   }
 
-  /** The student's latest finished end-of-chapter attempt per title starting with `prefix` (EocSets.title). */
-  async eocScores(clientId: string, source: string, prefix: string): Promise<{ title: string; score: number; total: number; at: string }[]> {
+  /** The student's latest finished end-of-chapter attempt per case (title) on one reading. */
+  async eocScores(clientId: string, readingId: string): Promise<{ title: string; score: number; total: number; at: string }[]> {
     const rows = (await this.sql`
       SELECT DISTINCT ON (e.title) e.title, a.score, a.total, a.submitted_at
       FROM mock_attempts a JOIN mock_exams e ON e.id = a.mock_id
-      WHERE a.client_id = ${clientId} AND e.owner_client = ${clientId} AND e.mock_type = 'chapter' AND e.source = ${source}
-        AND a.status = 'completed' AND starts_with(e.title, ${prefix})
+      WHERE a.client_id = ${clientId} AND e.owner_client = ${clientId} AND e.reading_id = ${readingId} AND e.source = ${EocSets.SOURCE}
+        AND a.status = 'completed'
       ORDER BY e.title, a.submitted_at DESC
     `) as { title: string; score: number; total: number; submitted_at: Date }[];
     return rows.map((r) => ({ title: r.title, score: r.score, total: r.total, at: r.submitted_at.toISOString() }));
   }
 
-  /** The student's own private mock with this source and title (an end-of-chapter case), newest first; null if none yet. */
-  async ownExam(clientId: string, source: string, title: string): Promise<string | null> {
+  /**
+   * Per reading of one syllabus with FIP end-of-chapter cases: the number of cases, how many the student has finished, and
+   * the marks of each finished case's latest attempt summed. What the syllabus shows beside "Read the notes".
+   */
+  async eocSummary(clientId: string, syllabusId: string): Promise<Record<string, { cases: number; done: number; score: number; total: number }>> {
+    const prefix = `${syllabusId}.`;
+    const [cases, latest] = (await Promise.all([
+      this.sql`
+        SELECT reading_id, count(DISTINCT vignette)::int AS n FROM mock_questions
+        WHERE starts_with(reading_id, ${prefix}) AND NOT retired AND usage IN ('practice', 'both') AND format = 'mc' AND vignette <> ''
+        GROUP BY reading_id
+      `,
+      this.sql`
+        SELECT DISTINCT ON (e.reading_id, e.title) e.reading_id, a.score, a.total
+        FROM mock_attempts a JOIN mock_exams e ON e.id = a.mock_id
+        WHERE a.client_id = ${clientId} AND e.owner_client = ${clientId} AND starts_with(e.reading_id, ${prefix})
+          AND e.source = ${EocSets.SOURCE} AND a.status = 'completed'
+        ORDER BY e.reading_id, e.title, a.submitted_at DESC
+      `,
+    ])) as [{ reading_id: string; n: number }[], { reading_id: string; score: number; total: number }[]];
+    const out: Record<string, { cases: number; done: number; score: number; total: number }> = {};
+    for (const c of cases) out[c.reading_id] = { cases: c.n, done: 0, score: 0, total: 0 };
+    for (const l of latest) {
+      const o = out[l.reading_id];
+      if (o) Object.assign(o, { done: o.done + 1, score: o.score + l.score, total: o.total + l.total });
+    }
+    return out;
+  }
+
+  /** The student's own private mock for one end-of-chapter case (reading and title), newest first; null if none yet. */
+  async ownExam(clientId: string, readingId: string, title: string): Promise<string | null> {
     const [row] = (await this.sql`
-      SELECT id FROM mock_exams WHERE owner_client = ${clientId} AND source = ${source} AND title = ${title}
+      SELECT id FROM mock_exams WHERE owner_client = ${clientId} AND reading_id = ${readingId} AND source = ${EocSets.SOURCE} AND title = ${title}
       ORDER BY created_at DESC LIMIT 1
     `) as { id: string }[];
     return row?.id ?? null;
@@ -1157,6 +1187,7 @@ export class MockRepository {
       questionCount: r.question_count,
       attempted: r.attempted,
       createdAt: r.created_at,
+      readingId: r.reading_id,
     };
   }
 

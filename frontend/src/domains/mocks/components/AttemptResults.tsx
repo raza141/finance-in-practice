@@ -92,6 +92,7 @@ export async function AttemptResults({ repo, attempt, title, readOnly = false }:
         awarded: marked.get(q.id)?.awarded ?? null,
         feedback: feedbackOf(marked.get(q.id)),
         markPrompt: markPrompts.get(q.id) ?? null,
+        reading: q.readingId ?? null,
       }))}
     />
   );

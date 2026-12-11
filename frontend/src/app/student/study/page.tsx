@@ -14,7 +14,7 @@ export default async function StudyPage() {
   if (!student) redirect("/student");
   const syllabusId = NotesAccess.syllabus(student.courses, "");
   const found = syllabusId
-    ? await studyReadings(syllabusId, syllabusId.startsWith("L3") ? 3 : 2)
+    ? await studyReadings(syllabusId)
     : null;
   if (found?.ids[0]) redirect(studyHref(found.ids[0]));
   return NOTHING_YET;

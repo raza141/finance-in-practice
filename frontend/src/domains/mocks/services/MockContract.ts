@@ -179,7 +179,7 @@ export class MockContract {
     const difficulty = v("difficulty").toLowerCase();
     const kind = v("kind").toLowerCase();
     return {
-      chapter: v("chapter").slice(0, 80),
+      chapter: v("chapter").slice(0, 200),
       source: v("source").slice(0, 120),
       session: MockContract.SESSION.test(v("session").toUpperCase()) ? v("session").toUpperCase() : "",
       difficulty: difficulty in MockContract.DIFFICULTIES ? (difficulty as QuestionDifficulty) : "",
@@ -327,7 +327,7 @@ export class MockContract {
     if (at("template").length > 10000) problems.push("Template is over 10000 characters");
     const limits: [Column, string, number][] = [
       ["topic", "Topic", 80],
-      ["chapter", "Chapter", 80],
+      ["chapter", "Chapter", 200],
       ["question", "Question", 5000],
       ...(written ? [] : ([["a", "Option_A", 2000], ["b", "Option_B", 2000], ["c", "Option_C", 2000]] as [Column, string, number][])),
     ];

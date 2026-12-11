@@ -11,7 +11,6 @@ import { AttemptResults, renderQuestion } from "@/domains/mocks/components/Attem
 import { MockSession } from "@/domains/mocks/server/MockSession";
 import { MockContract } from "@/domains/mocks/services/MockContract";
 import { MockGrader } from "@/domains/mocks/services/MockGrader";
-import { Curriculum } from "@/domains/curriculum/services/Curriculum";
 import { EocSets } from "@/domains/curriculum/services/EocSets";
 import { StudentAuth } from "@/domains/students/server/StudentAuth";
 
@@ -27,10 +26,12 @@ export default async function MockAttemptPage({ params }: PageProps<"/student/mo
   if (!attempt) notFound();
   const mock = await repo.byId(attempt.mockId);
   if (!mock) notFound();
-  const tag = [...new Set([MockContract.LEVELS[mock.level], MockContract.TYPES[mock.mockType], mock.source].filter(Boolean))].join(" · ");
+  // An end-of-chapter case is tagged EOC, never as a mock.
+  const tag = mock.readingId
+    ? `${MockContract.LEVELS[mock.level]} · EOC`
+    : [...new Set([MockContract.LEVELS[mock.level], MockContract.TYPES[mock.mockType], mock.source].filter(Boolean))].join(" · ");
   // An end-of-chapter case leads back to its reading's Practice list, not the portal's Mocks tab.
-  const n = mock.source === EocSets.SOURCE && mock.level !== 1 ? EocSets.readingN(mock.title) : null;
-  const back = n ? { href: EocSets.practiceHref(`${Curriculum.CURRENT[mock.level as 2 | 3]}.${n}`), label: "Back to reading" } : undefined;
+  const back = mock.readingId ? { href: EocSets.practiceHref(mock.readingId), label: "Back to reading" } : undefined;
 
   if (MockSession.onBreak(attempt)) {
     return (
