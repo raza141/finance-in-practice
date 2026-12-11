@@ -1,6 +1,7 @@
 import Image from "next/image";
 
 import logo from "../../../../public/brand/fip-logo.png";
+import logoDark from "../../../../public/brand/fip-logo-dark.png";
 
 interface LogoProps {
   /** Rendered height in px; width follows the artwork's aspect ratio. */
@@ -10,20 +11,34 @@ interface LogoProps {
 }
 
 /**
- * The FiP brand lockup (monogram, wordmark and tagline) from
- * public/brand/fip-logo.png. Light artwork: render on dark surfaces only; in the portal's
- * light theme it sits on a navy chip (never recoloured).
+ * The FiP brand lockup (monogram, wordmark and tagline). White lettering (public/brand/fip-logo.png) on dark surfaces; on light ones
+ * (the mocks' light theme, the notes' paper) the same artwork with navy lettering (fip-logo-dark.png: the white pixels made #0b1120,
+ * the gold mark untouched). Never re-typeset.
  */
-export function Logo({ height = 32, className = "", priority = false }: LogoProps) {
+export function Logo({
+  height = 32,
+  className = "",
+  priority = false,
+}: LogoProps) {
   const width = Math.round((height * logo.width) / logo.height);
   return (
-    <Image
-      src={logo}
-      alt="Finance in Practice"
-      width={width}
-      height={height}
-      priority={priority}
-      className={`light:box-content light:rounded-lg light:bg-navy light:px-2 light:py-1 ${className}`}
-    />
+    <>
+      <Image
+        src={logo}
+        alt="Finance in Practice"
+        width={width}
+        height={height}
+        priority={priority}
+        className={`light:hidden ${className}`}
+      />
+      <Image
+        src={logoDark}
+        alt="Finance in Practice"
+        width={width}
+        height={height}
+        priority={priority}
+        className={`hidden light:block ${className}`}
+      />
+    </>
   );
 }
