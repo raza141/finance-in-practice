@@ -57,7 +57,7 @@ function Node({ node }: { node: NoteNode }) {
       return (
         <h2
           id={node.id}
-          className="!mt-14 scroll-mt-24 border-t border-line pt-5 font-sans text-sm font-semibold text-muted first:!mt-0 first:border-0 first:pt-0"
+          className="!mt-14 border-t border-line pt-5 font-sans text-sm font-semibold text-muted first:!mt-0 first:border-0 first:pt-0"
         >
           <Inline text={node.text} />
         </h2>
@@ -66,7 +66,7 @@ function Node({ node }: { node: NoteNode }) {
       return (
         <h3
           id={node.id}
-          className="!mt-10 scroll-mt-24 text-[1.15em] leading-snug font-semibold text-(--reading-heading)"
+          className="!mt-10 text-[1.15em] leading-snug font-semibold text-(--reading-heading)"
         >
           <Inline text={node.text} />
         </h3>
