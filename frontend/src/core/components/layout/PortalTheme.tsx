@@ -5,27 +5,26 @@ import { usePathname } from "next/navigation";
 import { useEffect } from "react";
 
 /**
- * The mocks' light/dark switch (docs/brand.md §0). Only mock and topic-test pages (/student/mocks/…) ever go light;
- * the rest of the portal and the website stay dark.
- * The choice lives on the device; with none, the device's own setting decides.
+ * The portal's light/dark switch (docs/brand.md §0). The student portal (/student/…) is light unless the student picks dark;
+ * the website and admin stay dark. The choice lives on the device.
  */
-const KEY = "fip-theme";
+// A new key (Dec 2026): the portal went light by default, so a dark choice made for the mocks alone does not carry over.
+const KEY = "fip-portal-theme";
 /** The portal palette a student can pick (docs/brand.md §3): "oxford", or nothing for the house navy and gold. Portal pages only. */
 const PALETTE_KEY = "fip-palette";
 const inPortal = (pathname: string) => pathname === "/student" || pathname.startsWith("/student/");
 
 /** Runs before first paint (root layout), so a light-theme student never sees a dark flash. Same rule as `apply`. */
-export const THEME_PREPAINT = `(function(){try{var t=localStorage.getItem("${KEY}")||(matchMedia("(prefers-color-scheme: light)").matches?"light":"dark");if(location.pathname.indexOf("/student/mocks/")===0&&t==="light")document.documentElement.dataset.theme="light";var p=location.pathname;if((p==="/student"||p.indexOf("/student/")===0)&&localStorage.getItem("${PALETTE_KEY}")==="oxford")document.documentElement.dataset.palette="oxford"}catch(e){}})();`;
+export const THEME_PREPAINT = `(function(){try{var p=location.pathname;if((p==="/student"||p.indexOf("/student/")===0)&&localStorage.getItem("${KEY}")!=="dark")document.documentElement.dataset.theme="light";if((p==="/student"||p.indexOf("/student/")===0)&&localStorage.getItem("${PALETTE_KEY}")==="oxford")document.documentElement.dataset.palette="oxford"}catch(e){}})();`;
 
 function apply(pathname: string) {
-  const choice = localStorage.getItem(KEY) ?? (matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark");
-  if (pathname.startsWith("/student/mocks/") && choice === "light") document.documentElement.dataset.theme = "light";
+  if (inPortal(pathname) && localStorage.getItem(KEY) !== "dark") document.documentElement.dataset.theme = "light";
   else delete document.documentElement.dataset.theme;
   if (inPortal(pathname) && localStorage.getItem(PALETTE_KEY) === "oxford") document.documentElement.dataset.palette = "oxford";
   else delete document.documentElement.dataset.palette;
 }
 
-/** Keeps the theme and palette right on client-side navigation: leaving a mock turns it dark, leaving the portal drops Oxford. */
+/** Keeps the theme and palette right on client-side navigation: leaving the portal turns it dark and drops Oxford. */
 export function PortalThemeSync() {
   const pathname = usePathname();
   useEffect(() => apply(pathname), [pathname]);
@@ -62,6 +61,22 @@ export function PaletteToggle({ className = "" }: { className?: string }) {
       <Palette aria-hidden className="size-4 text-muted" />
       <span className="[[data-palette=oxford]_&]:hidden">Oxford colours</span>
       <span className="hidden [[data-palette=oxford]_&]:inline">House colours</span>
+    </button>
+  );
+}
+
+/** Me-menu item: switches the portal between light (the default) and dark. Saved on the device. */
+export function ThemeMenuItem({ className = "" }: { className?: string }) {
+  const toggle = () => {
+    localStorage.setItem(KEY, document.documentElement.dataset.theme === "light" ? "dark" : "light");
+    apply(location.pathname);
+  };
+  return (
+    <button type="button" onClick={toggle} className={className}>
+      <Sun aria-hidden className="size-4 text-muted light:hidden" />
+      <Moon aria-hidden className="hidden size-4 text-muted light:block" />
+      <span className="light:hidden">Light theme</span>
+      <span className="hidden light:inline">Dark theme</span>
     </button>
   );
 }

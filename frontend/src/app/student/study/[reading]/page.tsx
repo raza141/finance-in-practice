@@ -11,7 +11,6 @@ import {
 import { practiceViews } from "@/domains/curriculum/components/practiceViews";
 import {
   NOTHING_YET,
-  StudyFrame,
   studyReadings,
 } from "@/domains/curriculum/components/StudyFrame";
 import { CurriculumRepository } from "@/domains/curriculum/server/CurriculumRepository";
@@ -39,20 +38,14 @@ export default async function StudyReadingPage({
     searchParams,
   ]);
   if (!student) redirect("/student");
-  const me = { name: student.name, email: student.email };
   const syllabusId = NotesAccess.syllabus(student.courses, readingId);
   const level = syllabusId?.startsWith("L3") ? 3 : 2;
   const found = syllabusId ? await studyReadings(syllabusId, level) : null;
-  if (!syllabusId || !found)
-    return <StudyFrame me={me}>{NOTHING_YET}</StudyFrame>;
+  if (!syllabusId || !found) return NOTHING_YET;
   const { curriculum, noted, ids } = found;
   const reading = curriculum.reading(readingId);
   if (!reading || !ids.includes(readingId))
-    return ids[0] ? (
-      redirect(studyHref(ids[0]))
-    ) : (
-      <StudyFrame me={me}>{NOTHING_YET}</StudyFrame>
-    );
+    return ids[0] ? redirect(studyHref(ids[0])) : NOTHING_YET;
 
   const mocks = MockRepository.fromEnv()!;
   const asked: ReadingPart = query.part === "practice" ? "practice" : "notes";
@@ -80,16 +73,14 @@ export default async function StudyReadingPage({
         : "practice";
   if (part !== asked) redirect(studyHref(readingId, part));
   return (
-    <StudyFrame me={me}>
-      <NotesReader
-        curriculum={curriculum}
-        readingId={readingId}
-        body={note?.body ?? null}
-        practice={practiceViews(sets, reading.n, scores)}
-        part={part}
-        noted={ids}
-        reader={student.name}
-      />
-    </StudyFrame>
+    <NotesReader
+      curriculum={curriculum}
+      readingId={readingId}
+      body={note?.body ?? null}
+      practice={practiceViews(sets, reading.n, scores)}
+      part={part}
+      noted={ids}
+      reader={student.name}
+    />
   );
 }

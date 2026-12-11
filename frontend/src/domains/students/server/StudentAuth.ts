@@ -1,6 +1,7 @@
 import "server-only";
 
 import { cookies } from "next/headers";
+import { cache } from "react";
 
 import { PasswordHasher } from "@/domains/admin/server/PasswordHasher";
 import { SessionToken } from "@/domains/admin/server/SessionToken";
@@ -16,12 +17,13 @@ export class StudentAuth {
   static readonly COOKIE = "fip_student_session";
   static readonly TTL_MS = 30 * 24 * 60 * 60 * 1000;
 
-  static async current(): Promise<Student | null> {
+  /** Once per request: a layout and its page both ask without a second lookup. */
+  static readonly current = cache(async (): Promise<Student | null> => {
     const token = (await cookies()).get(StudentAuth.COOKIE)?.value;
     if (!SessionToken.isWellFormed(token)) return null;
     const repo = StudentRepository.fromEnv();
     return repo ? repo.studentBySession(SessionToken.hash(token)) : null;
-  }
+  });
 
   static async startSession(clientId: string, repo: StudentRepository): Promise<void> {
     const token = SessionToken.generate();

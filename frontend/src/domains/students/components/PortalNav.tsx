@@ -20,7 +20,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import Link from "next/link";
 
 import { Logo } from "@/core/components/layout/Logo";
-import { PaletteToggle } from "@/core/components/layout/PortalTheme";
+import { PaletteToggle, ThemeMenuItem } from "@/core/components/layout/PortalTheme";
 import { InstagramGlyph, LINKEDIN_GLYPH } from "@/core/components/ui/LinkedInFollow";
 import { siteConfig } from "@/core/config/site";
 
@@ -150,7 +150,7 @@ export function SubTabs({ item, active, onGo }: { item: NavItem; active: Tab; on
   }, [active, labels]);
   if (!item.subs) return null;
   const pill = (on: boolean) =>
-    `relative z-10 rounded-lg px-4 py-2 text-sm whitespace-nowrap transition-colors duration-300 focus-visible:outline-2 focus-visible:outline-quant ${on ? "font-semibold text-canvas" : "text-muted hover:text-ink"}`;
+    `relative z-10 rounded-lg px-4 py-2 text-sm whitespace-nowrap transition-colors duration-300 focus-visible:outline-2 focus-visible:outline-quant ${on ? `font-semibold text-canvas ${mark ? "" : "bg-gold"}` : "text-muted hover:text-ink"}`; // gold of its own until the slider has measured
   return (
     <nav
       ref={box}
@@ -318,7 +318,8 @@ export function PortalBar({
                 Password
               </a>
             )}
-            <PaletteToggle className={MENU_ITEM} />
+            <ThemeMenuItem className={MENU_ITEM} />
+            <PaletteToggle className={`${MENU_ITEM} light:hidden`} />
             <a href={siteConfig.contact.linkedinUrl} target="_blank" rel="noreferrer" className={MENU_ITEM}>
               <svg aria-hidden viewBox="0 0 24 24" className="size-4 fill-linkedin">
                 <path d={LINKEDIN_GLYPH} />

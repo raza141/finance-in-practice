@@ -103,7 +103,7 @@ export function FinanceBackdrop({
 
   return (
     <div aria-hidden className={`pointer-events-none overflow-hidden bg-canvas bg-grid-lines ${className}`}>
-      <canvas ref={canvas} className={`absolute inset-0 h-full w-full ${dim ? "opacity-55" : ""}`} />
+      <canvas ref={canvas} className={`absolute inset-0 h-full w-full light:hidden ${dim ? "opacity-55" : ""}`} />
       {/* Keep the content readable: a soft glow top left, fading into the page at the bottom. */}
       {glow && <div className="absolute inset-0 bg-[radial-gradient(circle_at_15%_10%,rgb(248_250_252/0.04),transparent_55%)]" />}
       <div className="absolute inset-0 bg-linear-to-b from-canvas/20 via-transparent via-40% to-canvas/70" />
