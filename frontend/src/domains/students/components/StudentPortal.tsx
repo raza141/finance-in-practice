@@ -94,7 +94,7 @@ export function StudentPortal({
   plan: ReactNode;
   /** Plan's second page: the Level II or III syllabus; null hides it (no Level II or III course or goal). */
   syllabus?: ReactNode | null;
-  /** The tutor has notes on the student's syllabus: Notes is a tab of its own, opening the reader (/student/notes). */
+  /** The tutor has notes on the student's syllabus: Notes is a tab of its own, opening the reader (/student/study). */
   hasNotes?: boolean;
   /** Hours studied, money paid and owed, next month: rendered on the server. */
   account: ReactNode;
@@ -187,7 +187,7 @@ export function StudentPortal({
 
   function go(next: Tab, prefill?: string) {
     // The notes reader is a page of its own: one reading per request, rendered on the server.
-    if (next === "notes") return router.push("/student/notes");
+    if (next === "notes") return router.push("/student/study");
     // Native pushState: Next keeps useSearchParams in step without asking the server again.
     window.history.pushState(null, "", next === "home" ? window.location.pathname : `?tab=${next}`);
     if (prefill) setNotes(prefill);

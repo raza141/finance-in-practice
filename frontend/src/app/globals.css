@@ -130,6 +130,12 @@ html[data-theme="light"],
   --reading-rule: #8c8474;
   --reading-callout: #f5f1e8;
 }
+/* Practice on paper or sepia: the state hues take their dark shades, as on the light theme (§3). */
+[data-reading="paper"],
+[data-reading="sepia"] {
+  --color-emerald-300: #047857;
+  --color-red-300: #b91c1c;
+}
 [data-reading="sepia"] {
   --color-canvas: #f8f1e3;
   --color-surface: #f8f1e3;

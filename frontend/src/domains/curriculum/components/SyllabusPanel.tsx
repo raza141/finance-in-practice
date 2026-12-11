@@ -353,7 +353,7 @@ export function SyllabusPanel({
                       />
                       {noted.includes(c.readingId(r)) && (
                         <a
-                          href={`/student/notes?reading=${c.readingId(r)}`}
+                          href={`/student/study/${c.readingId(r)}`}
                           className="mb-4 ml-1 inline-flex items-center gap-2 text-sm font-semibold text-ink hover:text-quant sm:ml-[4rem]"
                         >
                           <FileText

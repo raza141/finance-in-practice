@@ -835,6 +835,42 @@ export class MockRepository {
     return rows.map((r) => ({ attemptId: r.id, title: r.title, at: r.submitted_at.toISOString(), topic: r.topic, chapter: r.chapter, correct: r.correct, total: r.total }));
   }
 
+  /** A reading's end-of-chapter cases: practice questions with a vignette whose chapter is the reading's title, in bank order (EocSets.group). */
+  async eocQuestions(level: CfaLevel, chapter: string): Promise<MockQuestion[]> {
+    const rows = (await this.sql`
+      SELECT * FROM (
+        SELECT DISTINCT ON (content_key) id, COALESCE(number, 0) AS number, topic, vignette, question, option_a, option_b, option_c, correct, explanation,
+          why_a, why_b, why_c, kind, format, points, template
+        FROM mock_questions
+        WHERE NOT retired AND usage IN ('practice', 'both') AND level = ${level}::smallint AND format = 'mc' AND vignette <> ''
+          AND lower(trim(chapter)) = lower(trim(${chapter}))
+        ORDER BY content_key, id
+      ) q ORDER BY number, vignette, id
+    `) as QuestionRow[];
+    return rows.map((r) => ({ ...MockRepository.toActive(r), correct: r.correct, explanation: r.explanation, why: [r.why_a, r.why_b, r.why_c] }));
+  }
+
+  /** The chapters (lower-cased) that have end-of-chapter cases at this level: which readings get a Practice part. */
+  async eocChapters(level: CfaLevel): Promise<string[]> {
+    const rows = (await this.sql`
+      SELECT DISTINCT lower(trim(chapter)) AS chapter FROM mock_questions
+      WHERE NOT retired AND usage IN ('practice', 'both') AND level = ${level}::smallint AND format = 'mc' AND vignette <> '' AND chapter <> ''
+    `) as { chapter: string }[];
+    return rows.map((r) => r.chapter);
+  }
+
+  /** The student's latest finished end-of-chapter attempt per title starting with `prefix` (EocSets.title). */
+  async eocScores(clientId: string, source: string, prefix: string): Promise<{ title: string; score: number; total: number; at: string }[]> {
+    const rows = (await this.sql`
+      SELECT DISTINCT ON (e.title) e.title, a.score, a.total, a.submitted_at
+      FROM mock_attempts a JOIN mock_exams e ON e.id = a.mock_id
+      WHERE a.client_id = ${clientId} AND e.owner_client = ${clientId} AND e.mock_type = 'chapter' AND e.source = ${source}
+        AND a.status = 'completed' AND starts_with(e.title, ${prefix})
+      ORDER BY e.title, a.submitted_at DESC
+    `) as { title: string; score: number; total: number; submitted_at: Date }[];
+    return rows.map((r) => ({ title: r.title, score: r.score, total: r.total, at: r.submitted_at.toISOString() }));
+  }
+
   /**
    * Starts the mock, or returns the student's open attempt at it (of either kind). Null: not published, no
    * questions, or not open to this student (same rule as `published`). An attempt already open can be finished.

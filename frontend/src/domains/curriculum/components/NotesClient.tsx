@@ -11,6 +11,7 @@ import {
 import {
   type ReactNode,
   useEffect,
+  useRef,
   useState,
   useSyncExternalStore,
 } from "react";
@@ -61,20 +62,41 @@ const DEFAULT_LOOK: Look = { theme: "paper", size: 18 };
 const TOOL =
   "grid size-9 place-items-center rounded-md text-muted hover:bg-ink/5 hover:text-ink disabled:opacity-35 disabled:hover:bg-transparent";
 
-/** The reading tools: text size −/+, page colour, and contents shown or hidden. Kept on this device. */
-export function ReadingTools({ children }: { children?: ReactNode }) {
+function paint(look: Look) {
+  const el = document.getElementById("reading");
+  if (!el) return;
+  el.dataset.reading = look.theme;
+  el.style.setProperty("--reading-size", `${look.size}px`);
+  if (look.focus) el.dataset.focus = "";
+  else delete el.dataset.focus;
+}
+
+/** The reading tools: text size −/+, page colour, and contents shown or hidden (contents: the page has a contents list). Kept on this device. */
+export function ReadingTools({
+  children,
+  contents = true,
+}: {
+  children?: ReactNode;
+  contents?: boolean;
+}) {
   const stored = useStored(LOOK_KEY);
   const look: Look = stored ? readJson(LOOK_KEY, DEFAULT_LOOK) : DEFAULT_LOOK;
+  // The prepaint script only runs on a full load; arriving by an in-app link needs the saved look applied here.
+  useEffect(() => paint(readJson(LOOK_KEY, DEFAULT_LOOK)), []);
+  const colours = useRef<HTMLDetailsElement>(null);
+  useEffect(() => {
+    const close = (e: PointerEvent) => {
+      if (!colours.current?.contains(e.target as Node))
+        colours.current?.removeAttribute("open");
+    };
+    document.addEventListener("pointerdown", close);
+    return () => document.removeEventListener("pointerdown", close);
+  }, []);
   function apply(change: Partial<Look>) {
     const next = { ...readJson(LOOK_KEY, DEFAULT_LOOK), ...change };
     localStorage.setItem(LOOK_KEY, JSON.stringify(next));
     window.dispatchEvent(new Event("fip-stored"));
-    const el = document.getElementById("reading");
-    if (!el) return;
-    el.dataset.reading = next.theme;
-    el.style.setProperty("--reading-size", `${next.size}px`);
-    if (next.focus) el.dataset.focus = "";
-    else delete el.dataset.focus;
+    paint(next);
   }
   const at = SIZES.indexOf(look.size);
   const Contents = look.focus ? PanelRightOpen : PanelRightClose;
@@ -104,7 +126,7 @@ export function ReadingTools({ children }: { children?: ReactNode }) {
       >
         <AArrowUp aria-hidden strokeWidth={1.75} className="size-5" />
       </button>
-      <details className="relative">
+      <details ref={colours} className="relative">
         <summary
           title="Page colour"
           aria-label="Page colour"
@@ -123,7 +145,10 @@ export function ReadingTools({ children }: { children?: ReactNode }) {
               type="button"
               role="radio"
               aria-checked={look.theme === t.id}
-              onClick={() => apply({ theme: t.id })}
+              onClick={() => {
+                apply({ theme: t.id });
+                colours.current?.removeAttribute("open");
+              }}
               className={`h-9 rounded-md border text-sm ${look.theme === t.id ? "border-ink font-semibold" : "border-line hover:border-muted"}`}
             >
               {t.label}
@@ -131,16 +156,18 @@ export function ReadingTools({ children }: { children?: ReactNode }) {
           ))}
         </div>
       </details>
-      <button
-        type="button"
-        title={look.focus ? "Show contents" : "Hide contents"}
-        aria-label={look.focus ? "Show contents" : "Hide contents"}
-        aria-pressed={!!look.focus}
-        onClick={() => apply({ focus: !look.focus })}
-        className={`${TOOL} hidden lg:grid`}
-      >
-        <Contents aria-hidden strokeWidth={1.75} className="size-5" />
-      </button>
+      {contents && (
+        <button
+          type="button"
+          title={look.focus ? "Show contents" : "Hide contents"}
+          aria-label={look.focus ? "Show contents" : "Hide contents"}
+          aria-pressed={!!look.focus}
+          onClick={() => apply({ focus: !look.focus })}
+          className={`${TOOL} hidden lg:grid`}
+        >
+          <Contents aria-hidden strokeWidth={1.75} className="size-5" />
+        </button>
+      )}
       {children && <span aria-hidden className="mx-1.5 h-5 w-px bg-line" />}
       {children}
     </div>

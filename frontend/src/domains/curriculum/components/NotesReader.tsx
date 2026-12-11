@@ -17,6 +17,7 @@ import { Inline, RichBlock } from "@/domains/journal/components/RichText";
 import { siteConfig } from "@/core/config/site";
 import { PrintButton } from "@/domains/invoices/components/PrintButton";
 import { ExhibitBlock } from "@/domains/mocks/components/ExhibitText";
+import type { ReactNode } from "react";
 
 import type { Curriculum } from "../services/Curriculum";
 import {
@@ -31,6 +32,13 @@ import {
   OpenAnswersForPrint,
   ReadingTools,
 } from "./NotesClient";
+import { EocPractice, type EocSetView } from "./EocPractice";
+
+export type ReadingPart = "notes" | "practice";
+
+/** A reading's page: /student/study/L2.2027.19, and ?part=practice for its end-of-chapter cases. */
+export const studyHref = (readingId: string, part: ReadingPart = "notes") =>
+  `/student/study/${readingId}${part === "notes" ? "" : `?part=${part}`}`;
 
 const ACTION =
   "inline-flex h-9 cursor-pointer items-center gap-2 rounded-md px-2.5 text-sm text-muted hover:bg-ink/5 hover:text-ink";
@@ -159,11 +167,16 @@ function Node({ node }: { node: NoteNode }) {
   }
 }
 
-/** One reading's notes on a paper sheet: Class dividers, callouts from the tutor's markers, contents beside it, the other readings below. */
+/**
+ * One reading on a paper sheet, in parts: its notes (Class dividers, callouts from the tutor's markers, contents beside it) and its
+ * end-of-chapter practice. A part the reading hasn't got is left out. The other readings below.
+ */
 export function NotesReader({
   curriculum,
   readingId,
   body: raw,
+  practice,
+  part,
   noted,
   reader,
 }: {
@@ -171,14 +184,25 @@ export function NotesReader({
   reader: string;
   curriculum: Curriculum;
   readingId: string;
-  body: string;
+  /** null: no notes for this reading yet. */
+  body: string | null;
+  practice: EocSetView[];
+  part: ReadingPart;
+  /** Readings with notes or practice, in syllabus order. */
   noted: readonly string[];
 }) {
   // The notes open with the module's name in bold ("**Equity Investments, Learning Module 1: …**"): the page title already says it.
-  const body = raw.replace(
+  const body = (raw ?? "").replace(
     /^\s*\*\*[^*\n]*Learning Module[^*\n]*\*\*\s*\n/,
     "",
   );
+  const parts = (
+    [
+      ["notes", "Notes", raw !== null],
+      ["practice", "Practice", practice.length > 0],
+    ] as const
+  ).filter(([, , has]) => has);
+  const notes = part === "notes" && raw !== null;
   const nodes = NotesLayout.build(body);
   const sections = NotesLayout.contents(nodes);
   const reading = curriculum.reading(readingId)!;
@@ -201,7 +225,9 @@ export function NotesReader({
   const printCss = `@page{margin:20mm 16mm 18mm;@top-left{content:${cssText(siteConfig.name)};font:600 9pt sans-serif;color:#0b1120;border-bottom:.5pt solid #cbd5e1;vertical-align:bottom;padding-bottom:3mm}@top-right{content:${cssText(`${subject?.name ?? ""} · Reading ${reading.n}`)};font:9pt sans-serif;color:#475569;border-bottom:.5pt solid #cbd5e1;vertical-align:bottom;padding-bottom:3mm}@bottom-left{content:${cssText(`© ${new Date().getFullYear()} ${owner} · ${siteConfig.domain} · Prepared for ${reader}`)};font:8pt sans-serif;color:#475569;border-top:.5pt solid #cbd5e1;vertical-align:top;padding-top:3mm}@bottom-right{content:"Page " counter(page) " of " counter(pages);font:8pt sans-serif;color:#475569;border-top:.5pt solid #cbd5e1;vertical-align:top;padding-top:3mm}}`;
 
   return (
-    <div className="notes-grid mx-auto grid justify-center gap-x-16 text-(length:--reading-size) lg:grid-cols-[minmax(0,68ch)_15rem]">
+    <div
+      className={`notes-grid mx-auto grid justify-center gap-x-16 text-(length:--reading-size) lg:grid-cols-[minmax(0,68ch)_15rem]`}
+    >
       <style dangerouslySetInnerHTML={{ __html: printCss }} />
       <OpenAnswersForPrint />
       <p aria-hidden className="notes-watermark hidden print:block">
@@ -213,12 +239,31 @@ export function NotesReader({
           Prepared for {reader}. For your own study; please don&apos;t share.
         </p>
         <p className="text-sm text-muted print:mt-4">
-          {subject?.name} · Reading {reading.n} · {NotesLayout.minutes(body)}{" "}
-          min read
+          {subject?.name} · Reading {reading.n} ·{" "}
+          {notes
+            ? `${NotesLayout.minutes(body)} min read`
+            : `${practice.length} ${practice.length === 1 ? "case" : "cases"}`}
         </p>
         <h1 className="mt-2 text-[1.75rem] leading-tight font-normal text-(--reading-heading) italic [text-wrap:pretty] sm:text-[2.5rem]">
           {reading.title}
         </h1>
+        {parts.length > 1 && (
+          <nav
+            aria-label="Parts of this reading"
+            className="mt-5 flex gap-6 print:hidden"
+          >
+            {parts.map(([id, label]) => (
+              <a
+                key={id}
+                href={studyHref(readingId, id)}
+                aria-current={part === id ? "page" : undefined}
+                className={`border-b-2 pb-1.5 text-sm font-semibold ${part === id ? "border-gold text-ink" : "border-transparent text-muted hover:text-ink"}`}
+              >
+                {label}
+              </a>
+            ))}
+          </nav>
+        )}
         <div className="mt-6 flex items-center justify-between gap-3 border-y border-line py-1.5 print:hidden">
           <div className="flex items-center gap-1">
             <a href="/student?tab=syllabus" className={ACTION}>
@@ -226,36 +271,54 @@ export function NotesReader({
               <span className="hidden sm:inline">Open in syllabus</span>
               <span className="sm:hidden">Syllabus</span>
             </a>
-            <PrintButton className={ACTION}>
-              <Printer aria-hidden strokeWidth={1.75} className="size-4" />
-              <span className="hidden sm:inline">Print / Save as PDF</span>
-              <span className="sm:hidden">Print</span>
-            </PrintButton>
+            {notes && (
+              <PrintButton className={ACTION}>
+                <Printer aria-hidden strokeWidth={1.75} className="size-4" />
+                <span className="hidden sm:inline">Print / Save as PDF</span>
+                <span className="sm:hidden">Print</span>
+              </PrintButton>
+            )}
           </div>
-          <ReadingTools />
+          <ReadingTools contents={notes} />
         </div>
-        <ContinueReading
-          sections={sections}
-          readingId={readingId}
-          className="mt-3 flex w-full items-center gap-2 rounded-md bg-ink/5 px-3 py-2 text-sm text-ink hover:bg-ink/10"
-        />
+        {notes && (
+          <ContinueReading
+            sections={sections}
+            readingId={readingId}
+            className="mt-3 flex w-full items-center gap-2 rounded-md bg-ink/5 px-3 py-2 text-sm text-ink hover:bg-ink/10"
+          />
+        )}
       </header>
 
       <article className="min-w-0 leading-[1.7] break-words">
-        <details className="mt-6 rounded-lg border border-line px-4 py-3 lg:hidden print:hidden">
-          <summary className="cursor-pointer text-sm font-semibold">
-            Contents
-          </summary>
-          <div className="mt-2">
-            <NotesContents sections={sections} readingId={readingId} />
-          </div>
-        </details>
+        {notes ? (
+          <>
+            <details className="mt-6 rounded-lg border border-line px-4 py-3 lg:hidden print:hidden">
+              <summary className="cursor-pointer text-sm font-semibold">
+                Contents
+              </summary>
+              <div className="mt-2">
+                <NotesContents sections={sections} readingId={readingId} />
+              </div>
+            </details>
 
-        <div className="mt-10 space-y-[0.9em]">
-          {nodes.map((n, i) => (
-            <Node key={i} node={n} />
-          ))}
-        </div>
+            <div className="mt-10 space-y-[0.9em]">
+              {nodes.map((n, i) => (
+                <Node key={i} node={n} />
+              ))}
+            </div>
+
+            {practice.length > 0 && (
+              <PartLink
+                href={studyHref(readingId, "practice")}
+                label="Practice this reading"
+                detail={`${practice.length} ${practice.length === 1 ? "case" : "cases"} · ${practice.reduce((n, s) => n + s.questions.length, 0)} questions`}
+              />
+            )}
+          </>
+        ) : (
+          <EocPractice readingId={readingId} sets={practice} />
+        )}
 
         <nav
           aria-label="Previous and next reading"
@@ -263,7 +326,7 @@ export function NotesReader({
         >
           {prev ? (
             <a
-              href={`/student/notes?reading=${prev.id}`}
+              href={studyHref(prev.id, part)}
               className="group flex items-center gap-3 rounded-xl border border-line p-4 hover:border-muted"
             >
               <ChevronLeft
@@ -285,7 +348,7 @@ export function NotesReader({
           )}
           {next && (
             <a
-              href={`/student/notes?reading=${next.id}`}
+              href={studyHref(next.id, part)}
               className="group flex items-center justify-end gap-3 rounded-xl border border-line p-4 text-right hover:border-muted"
             >
               <span className="min-w-0">
@@ -310,7 +373,7 @@ export function NotesReader({
             id="all-readings"
             className="font-sans text-sm font-semibold text-muted"
           >
-            All readings with notes
+            All readings
           </h2>
           {bySubject.map(({ s, ids }) => (
             <div key={s.code} className="mt-4">
@@ -322,7 +385,7 @@ export function NotesReader({
                   return (
                     <li key={id}>
                       <a
-                        href={`/student/notes?reading=${id}`}
+                        href={studyHref(id, part)}
                         aria-current={current ? "page" : undefined}
                         className={`flex gap-3 rounded-md px-2 py-1.5 hover:bg-ink/5 ${current ? "bg-ink/5 font-semibold" : ""}`}
                       >
@@ -340,17 +403,48 @@ export function NotesReader({
         </section>
       </article>
 
-      <aside className="notes-aside hidden pt-10 lg:block print:hidden">
-        <nav
-          aria-label="Contents"
-          className="sticky top-24 max-h-[calc(100svh-7rem)] overflow-y-auto pb-6"
-        >
-          <p className="pl-3 text-sm font-semibold text-(--reading-heading)">
-            Contents
-          </p>
-          <NotesContents sections={sections} readingId={readingId} />
-        </nav>
-      </aside>
+      {notes && (
+        <aside className="notes-aside hidden pt-10 lg:block print:hidden">
+          <nav
+            aria-label="Contents"
+            className="sticky top-24 max-h-[calc(100svh-7rem)] overflow-y-auto pb-6"
+          >
+            <p className="pl-3 text-sm font-semibold text-(--reading-heading)">
+              Contents
+            </p>
+            <NotesContents sections={sections} readingId={readingId} />
+          </nav>
+        </aside>
+      )}
     </div>
+  );
+}
+
+/** The notes' last stop before the next reading (as a lesson ends in its practice). */
+function PartLink({
+  href,
+  label,
+  detail,
+}: {
+  href: string;
+  label: ReactNode;
+  detail: string;
+}) {
+  return (
+    <a
+      href={href}
+      className="group mt-14 flex items-center gap-4 rounded-xl border border-ink/30 p-5 hover:border-ink print:hidden"
+    >
+      <ListChecks aria-hidden strokeWidth={1.75} className="size-6 shrink-0" />
+      <span className="min-w-0 flex-1">
+        <span className="block font-semibold">{label}</span>
+        <span className="block text-sm text-muted">{detail}</span>
+      </span>
+      <ChevronRight
+        aria-hidden
+        strokeWidth={1.75}
+        className="size-5 shrink-0 text-muted transition-transform group-hover:translate-x-0.5"
+      />
+    </a>
   );
 }

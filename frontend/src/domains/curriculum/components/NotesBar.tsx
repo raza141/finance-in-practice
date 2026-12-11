@@ -20,7 +20,7 @@ const go = (tab: Tab) =>
     tab === "home"
       ? "/student"
       : tab === "notes"
-        ? "/student/notes"
+        ? "/student/study"
         : `/student?tab=${tab}`,
   );
 
