@@ -312,7 +312,7 @@ export function NotesReader({
               <PartLink
                 href={studyHref(readingId, "practice")}
                 label="Practice this reading"
-                detail={`${practice.length} ${practice.length === 1 ? "case" : "cases"} · ${practice.reduce((n, s) => n + s.questions.length, 0)} questions`}
+                detail={`${practice.length} ${practice.length === 1 ? "case" : "cases"} · ${practice.reduce((n, s) => n + s.count, 0)} questions`}
               />
             )}
           </>

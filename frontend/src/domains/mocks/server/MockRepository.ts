@@ -871,6 +871,15 @@ export class MockRepository {
     return rows.map((r) => ({ title: r.title, score: r.score, total: r.total, at: r.submitted_at.toISOString() }));
   }
 
+  /** The student's own private mock with this source and title (an end-of-chapter case), newest first; null if none yet. */
+  async ownExam(clientId: string, source: string, title: string): Promise<string | null> {
+    const [row] = (await this.sql`
+      SELECT id FROM mock_exams WHERE owner_client = ${clientId} AND source = ${source} AND title = ${title}
+      ORDER BY created_at DESC LIMIT 1
+    `) as { id: string }[];
+    return row?.id ?? null;
+  }
+
   /**
    * Starts the mock, or returns the student's open attempt at it (of either kind). Null: not published, no
    * questions, or not open to this student (same rule as `published`). An attempt already open can be finished.

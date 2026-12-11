@@ -82,6 +82,7 @@ export function MockPlayer({
   paused: pausedAtStart = false,
   answerKey,
   exitHref = "/student?tab=mocks",
+  exitLabel = "Back to portal",
 }: {
   attemptId: string;
   studentName: string;
@@ -99,6 +100,7 @@ export function MockPlayer({
   answerKey?: Record<string, OptionLetter | null>;
   /** Where the try-out's Exit goes. */
   exitHref?: string;
+  exitLabel?: string;
 }) {
   const preview = answerKey !== undefined;
   const [checked, setChecked] = useState(false);
@@ -441,7 +443,7 @@ export function MockPlayer({
               </p>
             )}
             <div className="btn-group justify-center">
-              <BackToPortal href={exitHref} label="Back to portal" />
+              <BackToPortal href={exitHref} label={exitLabel} />
               <button type="button" onClick={() => window.location.reload()} className={`h-10 px-4 text-sm font-semibold ${RAISED_GOLD}`}>
                 Use this screen
               </button>
@@ -506,7 +508,7 @@ export function MockPlayer({
             </button>
           )}
           {paused && (
-            <BackToPortal href={exitHref} label={preview ? "Exit" : "Back to portal"} />
+            <BackToPortal href={exitHref} label={preview ? "Exit" : exitLabel} />
           )}
           {paused ? (
             <button

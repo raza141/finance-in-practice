@@ -5,8 +5,8 @@ import { Logo } from "@/core/components/layout/Logo";
 import { ThemeToggle } from "@/core/components/layout/PortalTheme";
 import { BackToPortal } from "@/domains/students/components/BackToPortal";
 
-/** The frame of a mock's revision pages (results, notebook, notes): the logo, Back to portal, and the still grid. Prints as plain paper. */
-export function MockPageShell({ children }: { children: ReactNode }) {
+/** The frame of a mock's revision pages (results, notebook, notes): the logo, the way back (back: elsewhere than the portal), and the still grid. Prints as plain paper. */
+export function MockPageShell({ children, back }: { children: ReactNode; back?: { href: string; label: string } }) {
   return (
     <div className="relative -mt-20 min-h-screen overflow-clip print:mt-0 print:bg-white print:text-black">
       {/* The page's grid, still: no animation behind a mock's results. */}
@@ -18,7 +18,7 @@ export function MockPageShell({ children }: { children: ReactNode }) {
           </Link>
           <div className="flex items-center gap-2">
             <ThemeToggle />
-            <BackToPortal />
+            <BackToPortal {...back} />
           </div>
         </div>
       </header>

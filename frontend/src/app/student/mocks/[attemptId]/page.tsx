@@ -11,6 +11,8 @@ import { AttemptResults, renderQuestion } from "@/domains/mocks/components/Attem
 import { MockSession } from "@/domains/mocks/server/MockSession";
 import { MockContract } from "@/domains/mocks/services/MockContract";
 import { MockGrader } from "@/domains/mocks/services/MockGrader";
+import { Curriculum } from "@/domains/curriculum/services/Curriculum";
+import { EocSets } from "@/domains/curriculum/services/EocSets";
 import { StudentAuth } from "@/domains/students/server/StudentAuth";
 
 export const metadata: Metadata = { title: "Mock exam", robots: { index: false, follow: false } };
@@ -25,7 +27,10 @@ export default async function MockAttemptPage({ params }: PageProps<"/student/mo
   if (!attempt) notFound();
   const mock = await repo.byId(attempt.mockId);
   if (!mock) notFound();
-  const tag = [MockContract.LEVELS[mock.level], MockContract.TYPES[mock.mockType], mock.source].filter(Boolean).join(" · ");
+  const tag = [...new Set([MockContract.LEVELS[mock.level], MockContract.TYPES[mock.mockType], mock.source].filter(Boolean))].join(" · ");
+  // An end-of-chapter case leads back to its reading's Practice list, not the portal's Mocks tab.
+  const n = mock.source === EocSets.SOURCE && mock.level !== 1 ? EocSets.readingN(mock.title) : null;
+  const back = n ? { href: EocSets.practiceHref(`${Curriculum.CURRENT[mock.level as 2 | 3]}.${n}`), label: "Back to reading" } : undefined;
 
   if (MockSession.onBreak(attempt)) {
     return (
@@ -58,13 +63,15 @@ export default async function MockAttemptPage({ params }: PageProps<"/student/mo
           questions={current.map((q) => ({ ...renderQuestion(MockGrader.active(q)), caseId: cases.get(q.id) }))}
           initial={responses.filter((r) => ids.has(r.questionId))}
           session={sessions === 2 ? { index: attempt.session, of: 2 } : null}
+          exitHref={back?.href}
+          exitLabel={back?.label}
         />
       </div>
     );
   }
 
   return (
-    <MockPageShell>
+    <MockPageShell back={back}>
       <AttemptResults repo={repo} attempt={attempt} title={mock.title} />
       <SubmittedNotice attemptId={attempt.id} />
     </MockPageShell>

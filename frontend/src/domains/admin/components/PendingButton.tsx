@@ -11,7 +11,7 @@ export function PendingButton({
   formAction,
 }: {
   children: ReactNode;
-  pendingLabel: string;
+  pendingLabel: ReactNode;
   className?: string;
   /** A different action for this button than its form's, so one form can submit two ways. */
   formAction?: (formData: FormData) => void | Promise<void>;

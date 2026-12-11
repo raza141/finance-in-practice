@@ -1,9 +1,9 @@
 "use server";
 
+import { redirect } from "next/navigation";
+
 import { MockRepository } from "@/domains/mocks/server/MockRepository";
 import { MockContract } from "@/domains/mocks/services/MockContract";
-import { MockGrader } from "@/domains/mocks/services/MockGrader";
-import type { MockResponse, OptionLetter } from "@/domains/mocks/types";
 import { StudentAuth } from "@/domains/students/server/StudentAuth";
 
 import { CurriculumRepository } from "../server/CurriculumRepository";
@@ -11,66 +11,48 @@ import { EocSets } from "../services/EocSets";
 import { NotesAccess } from "../services/NotesAccess";
 
 /**
- * Saves one finished end-of-chapter case: the only write of a practice set (checking each answer happens in the browser).
- * The case and its answers are read again here and marked here, never taken from the browser; it lands as a private
- * "chapter" attempt, so Progress (practice by chapter) and the Mistakes notebook pick it up.
- * ponytail: a new private mock per save (a retake too); reuse the student's mock for the case if these rows ever matter.
+ * Opens one end-of-chapter case in the mock player (case on the left, questions on the right, results with every why).
+ * The student's private "chapter" mock titled `EOC · Reading 19 · Leila Saadeh` is made on the first open and reused after,
+ * and an open attempt resumes; a finished case is a private chapter attempt, so Progress and the Mistakes notebook pick it up.
+ * ponytail: a reused mock keeps the questions it was made with; a case reworded in the bank reaches only new students.
  */
-export async function saveEocSet(input: {
-  readingId: string;
-  name: string;
-  picks: Record<string, string | null>;
-}): Promise<{ ok: true; score: number; total: number } | { ok: false }> {
+export async function openEocSet(form: FormData): Promise<void> {
+  const readingId = String(form.get("reading") ?? "");
+  const name = String(form.get("name") ?? "");
   const me = await StudentAuth.current();
+  if (!me) redirect("/student");
   const repo = MockRepository.fromEnv();
-  const readingId = String(input?.readingId ?? "");
-  const syllabus = me ? NotesAccess.syllabus(me.courses, readingId) : undefined;
-  if (!me || !repo || !syllabus || !readingId.startsWith(`${syllabus}.`))
-    return { ok: false };
+  const syllabus = NotesAccess.syllabus(me.courses, readingId);
+  if (!repo || !syllabus || !readingId.startsWith(`${syllabus}.`))
+    redirect("/student/study");
   const curriculum = await CurriculumRepository.fromEnv()?.load(syllabus);
   const reading = curriculum?.reading(readingId);
-  if (!curriculum || !reading) return { ok: false };
+  if (!curriculum || !reading) redirect("/student/study");
+  const back = EocSets.practiceHref(readingId);
 
-  const set = EocSets.group(
-    await repo.eocQuestions(curriculum.level, reading.title),
-  ).find((s) => s.name === input.name);
-  if (!set) return { ok: false };
-  const responses: MockResponse[] = set.questions.map((q) => {
-    const picked = input.picks?.[q.id];
-    return {
-      questionId: q.id,
-      selected: MockContract.LETTERS.includes(picked as OptionLetter)
-        ? (picked as OptionLetter)
-        : null,
-      flagged: false,
-      notes: "",
-      seconds: 0,
-      confidence: null,
-      answer: "",
-    };
-  });
-  const grade = MockGrader.grade(set.questions, responses);
-  const exam = {
-    title: EocSets.title(reading.n, set.name),
-    mockType: "chapter" as const,
-    source: EocSets.SOURCE,
-    level: curriculum.level,
-    durationMinutes: MockContract.minutes(
-      set.questions.length,
-      "chapter",
-      curriculum.level,
-    ),
-  };
-  const mockId = await repo.drill(me.id, exam, {
-    quotas: [],
-    ids: set.questions.map((q) => q.id),
-    avoid: [],
-  });
+  const title = EocSets.title(reading.n, name);
+  let mockId = await repo.ownExam(me.id, EocSets.SOURCE, title);
+  if (!mockId) {
+    const set = EocSets.group(
+      await repo.eocQuestions(curriculum.level, reading.title),
+    ).find((s) => s.name === name);
+    if (!set) redirect(back);
+    mockId = await repo.drill(
+      me.id,
+      {
+        title,
+        mockType: "chapter",
+        source: EocSets.SOURCE,
+        level: curriculum.level,
+        durationMinutes: MockContract.minutes(
+          set.questions.length,
+          "chapter",
+          curriculum.level,
+        ),
+      },
+      { quotas: [], ids: set.questions.map((q) => q.id), avoid: [] },
+    );
+  }
   const attemptId = mockId ? await repo.start(me.id, mockId) : null;
-  const saved = attemptId
-    ? await repo.complete(attemptId, me.id, grade, responses)
-    : false;
-  return saved
-    ? { ok: true, score: grade.score, total: grade.total }
-    : { ok: false };
+  redirect(attemptId ? `/student/mocks/${attemptId}` : back);
 }

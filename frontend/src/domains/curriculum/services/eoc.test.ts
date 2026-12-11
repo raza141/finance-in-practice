@@ -37,5 +37,7 @@ describe("EocSets", () => {
     const t = EocSets.title(19, "Leila Saadeh");
     expect(EocSets.nameOf(t, 19)).toBe("Leila Saadeh");
     expect(EocSets.nameOf(t, 1)).toBeNull();
+    expect(EocSets.readingN(t)).toBe(19);
+    expect(EocSets.readingN("FIP L2 MOCK 1 - Session 1")).toBeNull();
   });
 });

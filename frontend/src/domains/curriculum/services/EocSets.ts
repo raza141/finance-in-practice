@@ -38,6 +38,17 @@ export class EocSets {
     return `EOC · Reading ${readingN} · ${name}`;
   }
 
+  /** The reading's Practice list: where a case's player and results lead back to. */
+  static practiceHref(readingId: string): string {
+    return `/student/study/${readingId}?part=practice`;
+  }
+
+  /** "EOC · Reading 19 · Leila Saadeh" → 19, or null for any other title. */
+  static readingN(title: string): number | null {
+    const m = /^EOC · Reading (\d+) · /.exec(title);
+    return m ? Number(m[1]) : null;
+  }
+
   /** The case name of a saved attempt's title for this reading, or null. */
   static nameOf(title: string, readingN: number): string | null {
     const prefix = `EOC · Reading ${readingN} · `;
