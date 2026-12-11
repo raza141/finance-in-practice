@@ -11,13 +11,13 @@ const ID = "7f1d2c3a-0000-4000-8000-000000000001";
 describe("EmailLink", () => {
   it("round-trips kind and id until it expires", () => {
     const token = links.issue("register", ID, NOW);
-    expect(links.read(token, NOW + 60_000)).toEqual({ kind: "register", id: ID });
+    expect(links.read(token, NOW + 60_000)).toEqual({ kind: "register", id: ID, issued: new Date(NOW) });
     expect(links.read(token, NOW + EmailLink.TTL_MS + 1)).toBeNull();
   });
 
   it("unsubscribe links last 60 days", () => {
     const token = links.issue("unsubscribe", ID, NOW);
-    expect(links.read(token, NOW + 59 * 86_400_000)).toEqual({ kind: "unsubscribe", id: ID });
+    expect(links.read(token, NOW + 59 * 86_400_000)).toEqual({ kind: "unsubscribe", id: ID, issued: new Date(NOW) });
     expect(links.read(token, NOW + 61 * 86_400_000)).toBeNull();
   });
 

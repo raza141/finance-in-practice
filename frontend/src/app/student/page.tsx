@@ -27,6 +27,7 @@ const ERRORS: Record<string, string> = {
   google_unavailable: "Student sign-in is not available right now. Please message us on WhatsApp.",
   link_expired: "That email link has expired. Please ask for a new one.",
   link_failed: "That email link didn't work. Please try again.",
+  link_used: "That email link has already been used. Please ask for a new one.",
 };
 
 export default async function StudentPage({ searchParams }: { searchParams: Promise<{ error?: string; view?: string }> }) {

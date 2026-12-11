@@ -863,15 +863,18 @@ export class MockRepository {
   }
 
   /** The student's latest finished end-of-chapter attempt per case (title) on one reading. */
-  async eocScores(clientId: string, readingId: string): Promise<{ title: string; score: number; total: number; at: string }[]> {
+  async eocScores(clientId: string, readingId: string): Promise<{ title: string; score: number | null; total: number | null; open: boolean }[]> {
+    // Per case: the latest finished attempt's marks, and whether an attempt is still open (the list says In progress).
     const rows = (await this.sql`
-      SELECT DISTINCT ON (e.title) e.title, a.score, a.total, a.submitted_at
+      SELECT e.title,
+        (array_agg(a.score ORDER BY a.submitted_at DESC) FILTER (WHERE a.status = 'completed'))[1] AS score,
+        (array_agg(a.total ORDER BY a.submitted_at DESC) FILTER (WHERE a.status = 'completed'))[1] AS total,
+        bool_or(a.status = 'in_progress') AS open
       FROM mock_attempts a JOIN mock_exams e ON e.id = a.mock_id
       WHERE a.client_id = ${clientId} AND e.owner_client = ${clientId} AND e.reading_id = ${readingId} AND e.source = ${EocSets.SOURCE}
-        AND a.status = 'completed'
-      ORDER BY e.title, a.submitted_at DESC
-    `) as { title: string; score: number; total: number; submitted_at: Date }[];
-    return rows.map((r) => ({ title: r.title, score: r.score, total: r.total, at: r.submitted_at.toISOString() }));
+      GROUP BY e.title
+    `) as { title: string; score: number | null; total: number | null; open: boolean }[];
+    return rows;
   }
 
   /**

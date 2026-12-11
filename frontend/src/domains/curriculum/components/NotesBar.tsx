@@ -24,13 +24,13 @@ const go = (tab: Tab) =>
         : `/student?tab=${tab}`,
   );
 
-/** The portal's bar on the notes reader, Notes lit; every other tab goes back into the portal. */
-export function NotesBar({ me }: { me: { name: string; email: string } }) {
+/** The portal's bar on pages outside the portal (notes reader: Notes lit; mistakes notebook: Mocks lit); every other tab goes back into the portal. */
+export function NotesBar({ me, active = "notes" }: { me: { name: string; email: string }; active?: Tab }) {
   return (
     <div className="contents print:hidden">
       <PortalBar
         tabs={TABS}
-        active="notes"
+        active={active}
         badges={{}}
         onGo={go}
         me={me}
@@ -39,7 +39,7 @@ export function NotesBar({ me }: { me: { name: string; email: string } }) {
         onPackage={null}
         onAddCourse={null}
       />
-      <PortalTabBar tabs={TABS} active="notes" badges={{}} onGo={go} />
+      <PortalTabBar tabs={TABS} active={active} badges={{}} onGo={go} />
     </div>
   );
 }

@@ -148,6 +148,12 @@ export class StudentRepository {
     return row ?? null;
   }
 
+  /** Whether the client has signed in since this moment: an email link issued before then has been used. */
+  async signedInSince(clientId: string, since: Date): Promise<boolean> {
+    const rows = (await this.sql`SELECT 1 FROM student_sessions WHERE client_id = ${clientId} AND created_at > ${since} LIMIT 1`) as unknown[];
+    return rows.length > 0;
+  }
+
   async createSession(clientId: string, tokenHash: string, expiresAt: Date): Promise<void> {
     await this.sql.transaction([
       this.sql`DELETE FROM student_sessions WHERE expires_at < now()`,

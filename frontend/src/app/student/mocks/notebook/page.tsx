@@ -5,10 +5,10 @@ import { BookOpen } from "lucide-react";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 
+import { NotesBar } from "@/domains/curriculum/components/NotesBar";
 import { Inline } from "@/domains/journal/components/RichText";
 import { drillWeakestTopic, practiceNotebook } from "@/domains/mocks/actions/mocks";
 import { ExhibitText } from "@/domains/mocks/components/ExhibitText";
-import { MockPageShell } from "@/domains/mocks/components/MockPageShell";
 import { MockSession } from "@/domains/mocks/server/MockSession";
 import { MockContract } from "@/domains/mocks/services/MockContract";
 import { MockNotebook } from "@/domains/mocks/services/MockNotebook";
@@ -31,7 +31,10 @@ export default async function NotebookPage({ searchParams }: PageProps<"/student
   const practice = Math.min(book.length, MockNotebook.PRACTICE_MAX);
 
   return (
-    <MockPageShell>
+    // The portal's own bar, Mocks lit (-mt-20 cancels the layout's navbar padding), so the notebook reads as part of the portal.
+    <div className="relative -mt-20 min-h-screen bg-canvas">
+      <NotesBar me={{ name: student.name, email: student.email }} active="mocks" />
+      <main className="page-container py-8 pb-28 lg:py-10">
       <div className="mx-auto grid max-w-3xl gap-6">
         <section className="rounded-3xl border border-ink/10 bg-canvas/70 p-6 backdrop-blur-md sm:p-8">
           <h1 className="text-3xl font-normal italic">Mistakes notebook</h1>
@@ -74,7 +77,8 @@ export default async function NotebookPage({ searchParams }: PageProps<"/student
         )}
         {book.length > SHOWN && <p className="text-sm text-muted">Showing your newest {SHOWN} of {book.length}. Older ones appear as you clear these.</p>}
       </div>
-    </MockPageShell>
+      </main>
+    </div>
   );
 }
 

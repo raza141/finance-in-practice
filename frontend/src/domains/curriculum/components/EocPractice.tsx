@@ -8,6 +8,7 @@ export type EocSetView = {
   name: string;
   count: number;
   last: { score: number; total: number } | null;
+  open: boolean;
 };
 
 const ROW =
@@ -21,7 +22,8 @@ function row(i: number, s: EocSetView, detail: string) {
         <span className="block font-semibold">{s.name}</span>
         <span className="block text-sm text-muted">{detail}</span>
       </span>
-      {s.last && (
+      {s.open && <span className="text-sm text-muted">In progress</span>}
+      {s.last && !s.open && (
         <span className="text-sm tabular-nums">
           {s.last.score}/{s.last.total}
         </span>

@@ -5,7 +5,7 @@ import type { EocSetView } from "./EocPractice";
 export function practiceViews(
   sets: EocSet[],
   readingN: number,
-  scores: { title: string; score: number; total: number }[],
+  scores: { title: string; score: number | null; total: number | null; open: boolean }[],
 ): EocSetView[] {
   const last = new Map(
     scores.map((s) => [EocSets.nameOf(s.title, readingN), s]),
@@ -15,7 +15,8 @@ export function practiceViews(
     return {
       name: s.name,
       count: s.questions.length,
-      last: l ? { score: l.score, total: l.total } : null,
+      last: l?.score != null && l.total != null ? { score: l.score, total: l.total } : null,
+      open: l?.open ?? false,
     };
   });
 }
