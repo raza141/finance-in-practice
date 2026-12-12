@@ -65,9 +65,10 @@ html[data-palette="oxford"] {
 }
 
 /* The portal's light theme (docs/brand.md §3): the same jobs, darker gold, and navy where dark uses white.
- * Set on <html> by PortalTheme, only on mock and topic-test pages (/student/mocks/…); everything else stays dark.
- * The one exception: the calculator's own Light button lights the calculator box alone ([data-calc]). */
-@custom-variant light (&:where([data-theme="light"], [data-theme="light"] *, [data-reading="paper"] *, [data-reading="sepia"] *));
+ * Set on <html> by PortalTheme on every portal page (/student…) unless the student picks dark; the website and admin stay dark.
+ * The calculator's own Light button lights the calculator box alone ([data-calc]). Paper and sepia reading sheets count as
+ * light; the reader's Dark sheet never does, even inside a light portal (so its logo and greys take their dark forms). */
+@custom-variant light (&:where([data-theme="light"], [data-theme="light"] *, [data-reading="paper"] *, [data-reading="sepia"] *):not(:where([data-reading="dark"], [data-reading="dark"] *)));
 
 html[data-theme="light"],
 [data-calc][data-theme="light"] {
@@ -97,8 +98,9 @@ html[data-theme="light"],
   --grid-lines: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='40' height='40'%3E%3Cpath d='M0 .5H40M.5 0V40' fill='none' stroke='%23475569' stroke-opacity='.08'/%3E%3Cpath d='M0 8.5H40M0 16.5H40M0 24.5H40M0 32.5H40M8.5 0V40M16.5 0V40M24.5 0V40M32.5 0V40' fill='none' stroke='%23475569' stroke-opacity='.03'/%3E%3C/svg%3E");
 }
 
-/* The notes reader's sheet (docs/brand.md §3): warm paper by default, sepia or dark by the student's choice (Aa), set on the
- * reader's wrapper only, so the portal bar stays navy. Body ink is near-black on off-white, never #000 on #fff. */
+/* The notes reader's sheet (docs/brand.md §3): warm paper by default (dark when the portal is dark), sepia or dark by the
+ * student's choice (Aa). Set on the reader's wrapper, which holds the portal bar too, so the bar takes the sheet's colours.
+ * Body ink is near-black on off-white, never #000 on #fff. */
 [data-reading] {
   color-scheme: light;
   color: var(--color-ink);
@@ -150,13 +152,30 @@ html[data-theme="light"],
   --reading-rule: #8f7b5e;
   --reading-callout: #efe5cf;
 }
+/* Dark sheet: every job takes its dark value, also inside a light portal (whose html sets the light ones). */
 [data-reading="dark"] {
   color-scheme: dark;
   --color-canvas: #111a2e;
   --color-surface: #111a2e;
   --color-surface-raised: #1e2b46;
+  --color-line: #24304a;
   --color-ink: #e6e9ef;
+  --color-muted: #aab6c8;
   --color-quant: #e6e9ef;
+  --color-quant-bright: #ffffff;
+  --color-quant-soft: #f8fafc;
+  --color-gold: #d4af37;
+  --color-gold-bright: #e6c65a;
+  --color-emerald-200: #a7f3d0;
+  --color-emerald-300: #6ee7b7;
+  --color-emerald-400: #34d399;
+  --color-red-200: #fecaca;
+  --color-red-300: #fca5a5;
+  --color-red-400: #f87171;
+  --color-violet-100: #ede9fe;
+  --color-violet-400: #a78bfa;
+  --color-indigo-100: #e0e7ff;
+  --color-indigo-400: #818cf8;
   --reading-heading: #f8fafc;
   --reading-rule: #475569;
   --reading-callout: #1a2439;

@@ -17,7 +17,7 @@ import {
 } from "react";
 
 import { Inline } from "@/domains/journal/components/RichText";
-import { LAST_KEY, LOOK_KEY } from "./readingLook";
+import { LAST_KEY, LOOK_KEY, PORTAL_THEME_KEY } from "./readingLook";
 
 /** The reader's look on this device: page colour, text size (px), and contents hidden (focus). */
 type Look = {
@@ -56,7 +56,9 @@ function useStored(key: string): string | null {
   );
 }
 
+// Paper, or Dark when the student keeps the portal dark: no bright page after a dark portal. Read on the device only.
 const DEFAULT_LOOK: Look = { theme: "paper", size: 18 };
+const defaultLook = (): Look => ({ ...DEFAULT_LOOK, theme: localStorage.getItem(PORTAL_THEME_KEY) === "dark" ? "dark" : "paper" });
 
 /** Remembers this reading as the one to continue from Home. */
 export function RememberReading({ id, n, title }: { id: string; n: number; title: string }) {
@@ -85,9 +87,10 @@ export function ReadingTools({
   contents?: boolean;
 }) {
   const stored = useStored(LOOK_KEY);
-  const look: Look = stored ? readJson(LOOK_KEY, DEFAULT_LOOK) : DEFAULT_LOOK;
+  const portal = useStored(PORTAL_THEME_KEY);
+  const look: Look = stored ? readJson(LOOK_KEY, defaultLook()) : { ...DEFAULT_LOOK, theme: portal === "dark" ? "dark" : "paper" };
   // The prepaint script only runs on a full load; arriving by an in-app link needs the saved look applied here.
-  useEffect(() => paint(readJson(LOOK_KEY, DEFAULT_LOOK)), []);
+  useEffect(() => paint({ ...defaultLook(), ...readJson<Partial<Look>>(LOOK_KEY, {}) }), []);
   const colours = useRef<HTMLDetailsElement>(null);
   useEffect(() => {
     const close = (e: PointerEvent) => {
@@ -98,7 +101,7 @@ export function ReadingTools({
     return () => document.removeEventListener("pointerdown", close);
   }, []);
   function apply(change: Partial<Look>) {
-    const next = { ...readJson(LOOK_KEY, DEFAULT_LOOK), ...change };
+    const next = { ...defaultLook(), ...readJson<Partial<Look>>(LOOK_KEY, {}), ...change };
     localStorage.setItem(LOOK_KEY, JSON.stringify(next));
     window.dispatchEvent(new Event("fip-stored"));
     paint(next);
