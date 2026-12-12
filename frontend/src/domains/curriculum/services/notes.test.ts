@@ -65,6 +65,12 @@ describe("NotesLayout", () => {
     ]);
   });
 
+  it("makes a formula sheet's readings the top of its contents", () => {
+    const nodes = NotesLayout.build("**Reading 18 · Discounted Dividend Valuation**\n\n**PVGO**\n\n$$P_0 = \\frac{E_1}{r_e} + PVGO$$");
+    expect(nodes.map((n) => n.kind)).toEqual(["class", "h3", "block"]);
+    expect(NotesLayout.contents(nodes).map((s) => s.top)).toEqual([true, false]);
+  });
+
   it("leaves plain-text labels alone and reads at 230 words a minute", () => {
     expect(NotesLayout.tone("Case 1: NB = Borrowing − Repayment")).toBeNull();
     expect(NotesLayout.tone("**Q10**")).toBe("question");

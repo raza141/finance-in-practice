@@ -2143,6 +2143,20 @@ const MIGRATIONS: Migration[] = [
       )`,
     ],
   },
+  {
+    id: "101_formula_sheets",
+    // The tutor's formula sheet for one book (subject) of a syllabus: the same markup as reading notes, printable as one
+    // sheet. Uploaded like the notes; the tutor's own selection, so it sits in the database like any other content.
+    statements: [
+      `CREATE TABLE formula_sheets (
+        syllabus_id text NOT NULL CHECK (syllabus_id ~ '^L[1-3][.][0-9]{4}$'),
+        subject     text NOT NULL CHECK (subject ~ '^[A-Z]{2,5}$'),
+        body        text NOT NULL CHECK (char_length(body) BETWEEN 1 AND 100000),
+        updated_at  timestamptz NOT NULL DEFAULT now(),
+        PRIMARY KEY (syllabus_id, subject)
+      )`,
+    ],
+  },
 ];
 
 // Explicit fields, not constructor parameter properties: Node runs this file

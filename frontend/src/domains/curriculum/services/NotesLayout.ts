@@ -21,7 +21,8 @@ export type NoteNode =
   | { kind: "callout"; tone: CalloutTone; blocks: NoteBlock[] }
   | { kind: "block"; block: NoteBlock };
 
-const CLASS = /^class\s+\d+$/i;
+// "Class 2" in notes; "Reading 18 · …" in a formula sheet: the top level of the contents.
+const CLASS = /^(class\s+\d+|reading\s+\d+\b.*)$/i;
 const SUBHEAD = /^(case|step|type|method)\s*\d+\b/i;
 const DIVIDER = /^(review|back to the text|additional from class\s*\d+)$/i;
 // Bold labels at the start of a paragraph ("**Note 2:** …", "**Imp: …**", "**Q10**"); plain text never counts.

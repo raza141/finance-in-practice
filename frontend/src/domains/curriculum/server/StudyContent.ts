@@ -14,6 +14,8 @@ export class StudyContent {
   static readonly notedReadings = PortalCache.content("noted", async (syllabusId: string) => (await CurriculumRepository.fromEnv()?.notedReadings(syllabusId)) ?? []);
   static readonly eocReadings = PortalCache.content("eoc-readings", async (syllabusId: string) => (await MockRepository.fromEnv()?.eocReadings(syllabusId)) ?? []);
   static readonly note = PortalCache.content("note", async (readingId: string) => (await CurriculumRepository.fromEnv()?.note(readingId)) ?? null);
+  static readonly formulaSubjects = PortalCache.content("formula-subjects", async (syllabusId: string) => (await CurriculumRepository.fromEnv()?.formulaSubjects(syllabusId)) ?? []);
+  static readonly formulaSheet = PortalCache.content("formula-sheet", async (syllabusId: string, subject: string) => (await CurriculumRepository.fromEnv()?.formulaSheet(syllabusId, subject)) ?? null);
   static readonly eocQuestions = PortalCache.content("eoc-questions", async (readingId: string) => (await MockRepository.fromEnv()?.eocQuestions(readingId)) ?? []);
 
   static async curriculum(id: string): Promise<Curriculum | null> {

@@ -8,6 +8,7 @@ import {
   ListChecks,
   ListTree,
   Printer,
+  Sigma,
   type LucideIcon,
   Star,
   TriangleAlert,
@@ -41,6 +42,17 @@ export type ReadingPart = "notes" | "practice";
 /** A reading's page: /student/study/L2.2027.19, and ?part=practice for its end-of-chapter cases. */
 export const studyHref = (readingId: string, part: ReadingPart = "notes") =>
   `/student/study/${readingId}${part === "notes" ? "" : `?part=${part}`}`;
+
+/** A book's formula sheet: /student/study/formulas/EQ. */
+export const formulasHref = (subject: string) => `/student/study/formulas/${subject}`;
+
+// Printed pages carry the brand: running head and foot (Chrome and Edge draw @page margin boxes). Names go into CSS strings,
+// so quotes and markup are dropped.
+function printCss(head: string, reader: string): string {
+  const cssText = (t: string) => `"${t.replace(/["\\<>\n]/g, "")}"`;
+  const owner = siteConfig.contact.whatsapp.owner;
+  return `@page{margin:20mm 16mm 18mm;@top-left{content:${cssText(siteConfig.name)};font:600 9pt sans-serif;color:#0b1120;border-bottom:.5pt solid #cbd5e1;vertical-align:bottom;padding-bottom:3mm}@top-right{content:${cssText(head)};font:9pt sans-serif;color:#475569;border-bottom:.5pt solid #cbd5e1;vertical-align:bottom;padding-bottom:3mm}@bottom-left{content:${cssText(`© ${new Date().getFullYear()} ${owner} · ${siteConfig.domain} · Prepared for ${reader}`)};font:8pt sans-serif;color:#475569;border-top:.5pt solid #cbd5e1;vertical-align:top;padding-top:3mm}@bottom-right{content:"Page " counter(page) " of " counter(pages);font:8pt sans-serif;color:#475569;border-top:.5pt solid #cbd5e1;vertical-align:top;padding-top:3mm}}`;
+}
 
 const ACTION =
   "inline-flex h-11 sm:h-9 cursor-pointer items-center gap-2 rounded-md px-2.5 text-sm text-muted hover:bg-ink/5 hover:text-ink";
@@ -184,7 +196,10 @@ export function NotesReader({
   los,
   progress = {},
   mixed = false,
+  formulas = null,
 }: {
+  /** The book's formula sheet, when it has one: a toolbar link. */
+  formulas?: string | null;
   /** The student has finished cases in two or more readings: the Practice list offers a mixed set. */
   mixed?: boolean;
   /** Per listed reading id: "Practice 2/5 · LOS 6/9", shown under All readings. */
@@ -229,17 +244,15 @@ export function NotesReader({
     }))
     .filter((g) => g.ids.length > 0);
 
-  // Printed pages carry the brand: running head and foot (Chrome and Edge draw @page margin boxes), a faint mark behind the text,
-  // and the owner and the student's name on the first page for every browser. Names go into CSS strings, so quotes and markup are dropped.
-  const cssText = (t: string) => `"${t.replace(/["\\<>\n]/g, "")}"`;
+  // The owner and the student's name also go on the first page, for browsers without @page margin boxes.
   const owner = siteConfig.contact.whatsapp.owner;
-  const printCss = `@page{margin:20mm 16mm 18mm;@top-left{content:${cssText(siteConfig.name)};font:600 9pt sans-serif;color:#0b1120;border-bottom:.5pt solid #cbd5e1;vertical-align:bottom;padding-bottom:3mm}@top-right{content:${cssText(`${subject?.name ?? ""} · Reading ${reading.n}`)};font:9pt sans-serif;color:#475569;border-bottom:.5pt solid #cbd5e1;vertical-align:bottom;padding-bottom:3mm}@bottom-left{content:${cssText(`© ${new Date().getFullYear()} ${owner} · ${siteConfig.domain} · Prepared for ${reader}`)};font:8pt sans-serif;color:#475569;border-top:.5pt solid #cbd5e1;vertical-align:top;padding-top:3mm}@bottom-right{content:"Page " counter(page) " of " counter(pages);font:8pt sans-serif;color:#475569;border-top:.5pt solid #cbd5e1;vertical-align:top;padding-top:3mm}}`;
+  const css = printCss(`${subject?.name ?? ""} · Reading ${reading.n}`, reader);
 
   return (
     <div
       className={`notes-grid mx-auto grid justify-center gap-x-16 text-(length:--reading-size) grid-cols-[minmax(0,68ch)] lg:grid-cols-[minmax(0,68ch)_15rem]`}
     >
-      <style dangerouslySetInnerHTML={{ __html: printCss }} />
+      <style dangerouslySetInnerHTML={{ __html: css }} />
       <OpenAnswersForPrint />
       <p aria-hidden className="notes-watermark hidden print:block">
         {siteConfig.name}
@@ -288,6 +301,13 @@ export function NotesReader({
                 <span className="hidden sm:inline">Print / Save as PDF</span>
                 <span className="sm:hidden">Print</span>
               </PrintButton>
+            )}
+            {formulas && (
+              <Link href={formulas} className={ACTION}>
+                <Sigma aria-hidden strokeWidth={1.75} className="size-4" />
+                <span className="hidden sm:inline">Formula sheet</span>
+                <span className="sm:hidden">Formulas</span>
+              </Link>
             )}
           </div>
           <ReadingTools contents={notes} />
@@ -462,5 +482,63 @@ function PartLink({
         className="size-5 shrink-0 text-muted transition-transform group-hover:translate-x-0.5"
       />
     </Link>
+  );
+}
+
+/** A book's formula sheet: the tutor's formulas reading by reading, one page to print. */
+export function FormulaSheet({ code, subject, body, reader, back }: { code: string; subject: string; body: string; reader: string; back: string | null }) {
+  const nodes = NotesLayout.build(body);
+  const sections = NotesLayout.contents(nodes);
+  const owner = siteConfig.contact.whatsapp.owner;
+  const key = `formulas-${code}`;
+  return (
+    <div className="notes-grid mx-auto grid justify-center gap-x-16 text-(length:--reading-size) grid-cols-[minmax(0,68ch)] lg:grid-cols-[minmax(0,68ch)_15rem]">
+      <style dangerouslySetInnerHTML={{ __html: printCss(`${subject} · Formula sheet`, reader) }} />
+      <p aria-hidden className="notes-watermark hidden print:block">
+        {siteConfig.name}
+      </p>
+      <header className="col-span-full min-w-0 print:mb-6">
+        <p className="hidden border-b border-line pb-3 text-[9pt] text-muted print:block">
+          Formula sheet by {owner} · {siteConfig.name} · {siteConfig.domain} · Prepared for {reader}. For your own study; please don&apos;t share.
+        </p>
+        <p className="text-sm text-muted print:mt-4">{subject}</p>
+        <h1 className="mt-2 text-[1.75rem] leading-tight font-normal text-(--reading-heading) italic sm:text-[2.5rem]">Formula sheet</h1>
+        <div className="mt-6 flex items-center justify-between gap-3 border-y border-line py-1.5 print:hidden">
+          <div className="flex items-center gap-1">
+            {back && (
+              <Link href={back} className={ACTION}>
+                <ChevronLeft aria-hidden strokeWidth={1.75} className="size-4" />
+                Back to reading
+              </Link>
+            )}
+            <PrintButton className={ACTION}>
+              <Printer aria-hidden strokeWidth={1.75} className="size-4" />
+              <span className="hidden sm:inline">Print / Save as PDF</span>
+              <span className="sm:hidden">Print</span>
+            </PrintButton>
+          </div>
+          <ReadingTools />
+        </div>
+      </header>
+      <article className="min-w-0 leading-[1.7] break-words">
+        <details className="mt-6 rounded-lg border border-line px-4 py-3 lg:hidden print:hidden">
+          <summary className="cursor-pointer text-sm font-semibold">Contents</summary>
+          <div className="mt-2">
+            <NotesContents sections={sections} readingId={key} />
+          </div>
+        </details>
+        <div className="mt-10 space-y-[0.9em]">
+          {nodes.map((n, i) => (
+            <Node key={i} node={n} />
+          ))}
+        </div>
+      </article>
+      <aside className="notes-aside hidden pt-10 lg:block print:hidden">
+        <nav aria-label="Contents" className="sticky top-24 max-h-[calc(100svh-7rem)] overflow-y-auto pb-6">
+          <p className="pl-3 text-sm font-semibold text-(--reading-heading)">Contents</p>
+          <NotesContents sections={sections} readingId={key} />
+        </nav>
+      </aside>
+    </div>
   );
 }

@@ -56,6 +56,17 @@ export class CurriculumRepository {
     return row ?? null;
   }
 
+  /** The books ("EQ") of a syllabus that have a formula sheet. */
+  async formulaSubjects(syllabusId: string): Promise<string[]> {
+    const rows = (await this.sql`SELECT subject FROM formula_sheets WHERE syllabus_id = ${syllabusId}`) as { subject: string }[];
+    return rows.map((r) => r.subject);
+  }
+
+  async formulaSheet(syllabusId: string, subject: string): Promise<string | null> {
+    const [row] = (await this.sql`SELECT body FROM formula_sheets WHERE syllabus_id = ${syllabusId} AND subject = ${subject}`) as { body: string }[];
+    return row?.body ?? null;
+  }
+
   /** Saves a reading's notes; null removes them. The caller checks the owner and the text (LosProgressContract.readingNote). */
   async saveNote(readingId: string, body: string | null): Promise<void> {
     PortalCache.forgetContent();

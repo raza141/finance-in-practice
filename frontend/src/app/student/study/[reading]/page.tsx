@@ -4,6 +4,7 @@ import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 
 import {
+  formulasHref,
   NotesReader,
   type ReadingPart,
   studyHref,
@@ -47,13 +48,14 @@ export default async function StudyReadingPage({
     return ids[0] ? redirect(studyHref(ids[0])) : NOTHING_YET;
 
   const asked: ReadingPart = query.part === "practice" ? "practice" : "notes";
-  const [note, sets, scores, marks, summary, canMark] = await Promise.all([
+  const [note, sets, scores, marks, summary, canMark, sheets] = await Promise.all([
     noted.includes(readingId) ? StudyContent.note(readingId) : null,
     StudyContent.eocQuestions(readingId).then(EocSets.group),
     asked === "practice" ? StudyContent.eocScores(student.id, readingId) : [],
     StudyContent.marks(student.id),
     StudyContent.eocSummary(student.id, syllabusId),
     asked === "notes" && StudyContent.canMark(student.id, curriculum.level),
+    StudyContent.formulaSubjects(syllabusId),
   ]);
   // Each listed reading's line under All readings: practice cases finished, LOS marked.
   const markedLos = new Set(marks.filter((m) => m.confidence).map((m) => m.losId));
@@ -88,6 +90,7 @@ export default async function StudyReadingPage({
       reader={student.name}
       progress={progress}
       mixed={Object.values(summary).filter((p) => p.done > 0).length >= 2}
+      formulas={sheets.includes(reading.subject) ? `${formulasHref(reading.subject)}?from=${readingId}` : null}
       los={
         los.length > 0 && (
           <ReadingLos
