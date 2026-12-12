@@ -50,8 +50,12 @@ export class OnTrack {
       const score = Math.round(100 * hoursRatio);
       return { score, band: OnTrack.band(score), hoursRatio, coverageRatio: 1, accuracy };
     }
-    const factor = accuracy === null ? FACTOR.min : Math.min(FACTOR.max, Math.max(FACTOR.min, accuracy / OnTrack.ACCURACY_TARGET));
-    const raw = Math.round(100 * Math.min(1, w.hours * hoursRatio + w.coverage * coverageRatio + w.accuracy * factor));
+    // No answers yet (week one, before any EOC or half-book test): hours and readings only, nothing taken off for it.
+    const blend =
+      accuracy === null
+        ? (w.hours * hoursRatio + w.coverage * coverageRatio) / (w.hours + w.coverage)
+        : w.hours * hoursRatio + w.coverage * coverageRatio + w.accuracy * Math.min(FACTOR.max, Math.max(FACTOR.min, accuracy / OnTrack.ACCURACY_TARGET));
+    const raw = Math.round(100 * Math.min(1, blend));
     const greenAllowed = accuracy !== null && accuracy >= needs.accuracy && coverageRatio >= needs.coverage;
     const score = greenAllowed ? raw : Math.min(raw, OnTrack.GREEN - 1);
     return { score, band: OnTrack.band(score), hoursRatio, coverageRatio, accuracy };

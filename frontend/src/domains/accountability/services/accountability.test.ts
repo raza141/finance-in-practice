@@ -8,6 +8,7 @@ import { CheckInEmail } from "./CheckInEmail";
 import { LoopMetrics } from "./LoopMetrics";
 import { StudyProgress } from "./StudyProgress";
 import { StudyReminder } from "./StudyReminder";
+import { OnTrack } from "./OnTrack";
 import { TutorBoard } from "./TutorBoard";
 
 const NOW = new Date("2026-11-22T08:00:00Z");
@@ -51,7 +52,21 @@ describe("TutorBoard", () => {
     expect(TutorBoard.flags(student("Three", { studied: [-6, -5, -4] }))).toContain("3 study days missed");
     expect(TutorBoard.flags(student("Two", { studied: [-5, -4, -3] }))).toEqual([]);
   });
-  it("flags a score under 60", () => expect(TutorBoard.flags(student("Low", { hours: 0 }))).toEqual(["Score under 60"]));
+  it("flags a low score by its cause", () => expect(TutorBoard.flags(student("Low", { hours: 0 }))).toEqual([expect.stringMatching(/^Behind plan: [\d.]+ h of [\d.]+ h$/)]));
+  it("gives a new plan time before any flag", () => {
+    const fresh = (startedDaysAgo: number, studied: number[]) =>
+      TutorBoard.flags(student("New", { studied, hours: 0, goal: { startedOn: day(-startedDaysAgo), createdOn: day(-startedDaysAgo) } }));
+    expect(fresh(1, [])).toEqual([]);
+    expect(fresh(4, [])).toEqual(["Not started yet"]);
+    expect(fresh(4, [0])).toEqual([]);
+  });
+  it("takes nothing off the score before any question is answered", () => {
+    // 80% of planned hours, 30% of planned readings: 61 on hours and readings alone (it was 59 with half accuracy credit).
+    const base = { hoursDone: 8, targetHours: 100, elapsed: 10, total: 100, chapters: { touched: 3, total: 100 } };
+    expect(OnTrack.score({ ...base, marks: [] }).score).toBe(61);
+    // Green still needs answers.
+    expect(OnTrack.score({ ...base, hoursDone: 10, chapters: { touched: 10, total: 100 }, marks: [] }).score).toBe(OnTrack.GREEN - 1);
+  });
   it("sorts by risk and leaves out closed and finished plans", () => {
     const rows = TutorBoard.rows([
       student("Fine"),

@@ -105,10 +105,10 @@ function StudentRow({ row: { progress: p, flags } }: { row: BoardRow }) {
         <Cell label="Streak">{F.count(p.streak.current, "day")}</Cell>
         <Cell label="Hours / plan">{planned === null ? F.hours(p.plan.hoursDone) : `${F.hours(p.plan.hoursDone)} / ${F.hours(planned)}`}</Cell>
         <Cell label="Last active">{p.lastActive ? F.day(p.lastActive) : "Never"}</Cell>
-        <Cell label="14-day accuracy">{F.percent(p.accuracy)}</Cell>
-        <Cell label="Mock trend">{p.mockScores.length ? p.mockScores.map((s) => `${s}%`).join(", ") : "No mocks"}</Cell>
+        <Cell label="14-day accuracy">{p.accuracy === null ? "—" : F.percent(p.accuracy)}</Cell>
+        <Cell label="Mock trend">{p.mockScores.length ? p.mockScores.map((s) => `${s}%`).join(", ") : "—"}</Cell>
         <Cell label="Weakest 3" wide>
-          {p.weakest.length ? p.weakest.map((w) => `${w.name} ${F.percent(w.correct / w.total)}`).join(" · ") : "Not enough answers"}
+          {p.weakest.length ? p.weakest.map((w) => `${w.name} ${F.percent(w.correct / w.total)}`).join(" · ") : "—"}
         </Cell>
       </dl>
     </li>
