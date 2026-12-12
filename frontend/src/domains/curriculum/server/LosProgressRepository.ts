@@ -1,5 +1,6 @@
 import "server-only";
 
+import { PortalCache } from "@/core/cache/PortalCache";
 import { Database, type Sql } from "@/core/db/Database";
 
 import { StudyGoalContract } from "@/domains/accountability/services/StudyGoalContract";
@@ -47,6 +48,7 @@ export class LosProgressRepository {
 
   async save(clientId: string, mark: MarkInput): Promise<boolean> {
     if (!UUID.test(clientId)) return false;
+    PortalCache.forgetStudent(clientId);
     if (mark.confidence === null && !mark.ask) {
       await this
         .sql`DELETE FROM student_los_progress WHERE client_id = ${clientId}::uuid AND los_id = ${mark.losId}`;

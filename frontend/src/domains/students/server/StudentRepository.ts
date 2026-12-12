@@ -1,5 +1,6 @@
 import "server-only";
 
+import { PortalCache } from "@/core/cache/PortalCache";
 import { Database, type Sql } from "@/core/db/Database";
 import { ZonedCalendar } from "@/domains/booking/services/ZonedCalendar";
 import { InvoiceContract } from "@/domains/invoices/services/InvoiceContract";
@@ -51,10 +52,11 @@ export class StudentRepository {
 
   /** Saves the password and signs out every other device (`keepTokenHash` = this one). */
   async setPassword(clientId: string, hash: string, keepTokenHash: string): Promise<void> {
-    await this.sql.transaction([
+    const [, gone] = (await this.sql.transaction([
       this.sql`UPDATE clients SET password_hash = ${hash} WHERE id = ${clientId}`,
-      this.sql`DELETE FROM student_sessions WHERE client_id = ${clientId} AND token_hash <> ${keepTokenHash}`,
-    ]);
+      this.sql`DELETE FROM student_sessions WHERE client_id = ${clientId} AND token_hash <> ${keepTokenHash} RETURNING token_hash`,
+    ])) as [unknown, { token_hash: string }[]];
+    PortalCache.forgetSessions(gone.map((r) => r.token_hash));
   }
 
   /** What a student may book: their own courses first, then every published course (title order). */

@@ -1,5 +1,6 @@
 import "server-only";
 
+import { PortalCache } from "@/core/cache/PortalCache";
 import { Database, type Sql } from "@/core/db/Database";
 import { EocSets } from "@/domains/curriculum/services/EocSets";
 
@@ -353,7 +354,8 @@ export class MockRepository {
 
   /** Deletes an open attempt and its answers, so the student can start it again. A submitted attempt is never touched. */
   async cancelAttempt(id: string): Promise<void> {
-    await this.sql`DELETE FROM mock_attempts WHERE id = ${id} AND status = 'in_progress'`;
+    const rows = (await this.sql`DELETE FROM mock_attempts WHERE id = ${id} AND status = 'in_progress' RETURNING client_id`) as { client_id: string }[];
+    for (const r of rows) PortalCache.forgetStudent(r.client_id);
   }
 
   /** Marks finished attempts seen: the ones given, or all when `ids` is null. */
@@ -492,6 +494,7 @@ export class MockRepository {
         format, points, template FROM fresh
       RETURNING id
     `;
+    PortalCache.forgetContent();
     return { added: inserted.length, skipped: questions.length - inserted.length };
   }
 
@@ -501,6 +504,7 @@ export class MockRepository {
    * those words and answer are already another question in the bank.
    */
   async saveQuestion(questionId: string | null, q: MockQuestionInput): Promise<"saved" | "locked" | "duplicate"> {
+    PortalCache.forgetContent();
     const [o1, o2, o3] = q.options;
     const [w1, w2, w3] = q.why;
     const [{ taken }] = (await this.sql`
@@ -537,6 +541,7 @@ export class MockRepository {
 
   /** False while any assessment uses it: take it out first, or retire it. */
   async deleteQuestion(questionId: string): Promise<boolean> {
+    PortalCache.forgetContent();
     const rows = await this.sql`
       DELETE FROM mock_questions t USING mock_questions me
       WHERE me.id = ${questionId} AND t.content_key = me.content_key AND NOT EXISTS (
@@ -549,6 +554,7 @@ export class MockRepository {
 
   /** Retired questions stay in the assessments that use them, and can't be picked again. */
   async setRetired(ids: string[], retired: boolean): Promise<void> {
+    PortalCache.forgetContent();
     await this.sql`
       UPDATE mock_questions SET retired = ${retired}
       WHERE content_key IN (SELECT content_key FROM mock_questions WHERE id = ANY(${ids}::uuid[]))
@@ -556,6 +562,7 @@ export class MockRepository {
   }
 
   async setUsage(ids: string[], usage: QuestionUsage): Promise<void> {
+    PortalCache.forgetContent();
     await this.sql`
       UPDATE mock_questions SET usage = ${usage}
       WHERE content_key IN (SELECT content_key FROM mock_questions WHERE id = ANY(${ids}::uuid[]))
@@ -564,6 +571,7 @@ export class MockRepository {
 
   /** One tag on the ticked questions; tags aren't in content_key, so a sat question takes them too. Values are checked by the caller. */
   async setTag(ids: string[], tag: "chapter" | keyof QuestionTags, value: string): Promise<void> {
+    PortalCache.forgetContent();
     await this.sql`
       UPDATE mock_questions SET
         chapter = CASE WHEN ${tag} = 'chapter' THEN ${value} ELSE chapter END,
@@ -1012,6 +1020,7 @@ export class MockRepository {
       ON CONFLICT (client_id, mock_id) WHERE status = 'in_progress' DO NOTHING
       RETURNING id
     `) as { id: string }[];
+    PortalCache.forgetStudent(clientId);
     return created?.id ?? (await this.openAttempt(clientId, mockId))?.id ?? null;
   }
 
@@ -1165,6 +1174,7 @@ export class MockRepository {
       )
       SELECT count(*)::int AS n FROM done
     `) as { n: number }[];
+    PortalCache.forgetStudent(clientId);
     return row.n > 0;
   }
 

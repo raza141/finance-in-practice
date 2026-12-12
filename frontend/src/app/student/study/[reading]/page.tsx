@@ -14,11 +14,9 @@ import {
   studyReadings,
 } from "@/domains/curriculum/components/StudyFrame";
 import { ReadingLos } from "@/domains/curriculum/components/ReadingLos";
-import { CurriculumRepository } from "@/domains/curriculum/server/CurriculumRepository";
-import { LosProgressRepository } from "@/domains/curriculum/server/LosProgressRepository";
+import { StudyContent } from "@/domains/curriculum/server/StudyContent";
 import { EocSets } from "@/domains/curriculum/services/EocSets";
 import { NotesAccess } from "@/domains/curriculum/services/NotesAccess";
-import { MockRepository } from "@/domains/mocks/server/MockRepository";
 import { StudentAuth } from "@/domains/students/server/StudentAuth";
 
 export const metadata: Metadata = {
@@ -48,20 +46,14 @@ export default async function StudyReadingPage({
   if (!reading || !ids.includes(readingId))
     return ids[0] ? redirect(studyHref(ids[0])) : NOTHING_YET;
 
-  const mocks = MockRepository.fromEnv()!;
   const asked: ReadingPart = query.part === "practice" ? "practice" : "notes";
-  const progressRepo = LosProgressRepository.fromEnv();
   const [note, sets, scores, marks, summary, canMark] = await Promise.all([
-    noted.includes(readingId)
-      ? CurriculumRepository.fromEnv()!.note(readingId)
-      : null,
-    mocks.eocQuestions(readingId).then(EocSets.group),
-    asked === "practice"
-      ? mocks.eocScores(student.id, readingId)
-      : [],
-    progressRepo?.marks(student.id) ?? [],
-    mocks.eocSummary(student.id, syllabusId),
-    asked === "notes" && !!progressRepo && progressRepo.canMark(student.id, curriculum.level),
+    noted.includes(readingId) ? StudyContent.note(readingId) : null,
+    StudyContent.eocQuestions(readingId).then(EocSets.group),
+    asked === "practice" ? StudyContent.eocScores(student.id, readingId) : [],
+    StudyContent.marks(student.id),
+    StudyContent.eocSummary(student.id, syllabusId),
+    asked === "notes" && StudyContent.canMark(student.id, curriculum.level),
   ]);
   // Each listed reading's line under All readings: practice cases finished, LOS marked.
   const markedLos = new Set(marks.filter((m) => m.confidence).map((m) => m.losId));

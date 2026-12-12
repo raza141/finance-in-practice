@@ -3,6 +3,7 @@ import "server-only";
 import { cookies } from "next/headers";
 import { cache } from "react";
 
+import { PortalCache } from "@/core/cache/PortalCache";
 import { PasswordHasher } from "@/domains/admin/server/PasswordHasher";
 import { SessionToken } from "@/domains/admin/server/SessionToken";
 
@@ -22,7 +23,8 @@ export class StudentAuth {
     const token = (await cookies()).get(StudentAuth.COOKIE)?.value;
     if (!SessionToken.isWellFormed(token)) return null;
     const repo = StudentRepository.fromEnv();
-    return repo ? repo.studentBySession(SessionToken.hash(token)) : null;
+    const hash = SessionToken.hash(token);
+    return repo ? PortalCache.session(hash, () => repo.studentBySession(hash)) : null;
   });
 
   static async startSession(clientId: string, repo: StudentRepository): Promise<void> {
@@ -54,7 +56,11 @@ export class StudentAuth {
   static async logout(): Promise<void> {
     const store = await cookies();
     const token = store.get(StudentAuth.COOKIE)?.value;
-    if (SessionToken.isWellFormed(token)) await StudentRepository.fromEnv()?.deleteSession(SessionToken.hash(token));
+    if (SessionToken.isWellFormed(token)) {
+      const hash = SessionToken.hash(token);
+      await StudentRepository.fromEnv()?.deleteSession(hash);
+      PortalCache.forgetSessions([hash]);
+    }
     store.delete({ name: StudentAuth.COOKIE, path: "/" });
   }
 }

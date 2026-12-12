@@ -1,5 +1,6 @@
 import "server-only";
 
+import { PortalCache } from "@/core/cache/PortalCache";
 import { Database, type Sql } from "@/core/db/Database";
 
 import { StudyGoalContract } from "../services/StudyGoalContract";
@@ -271,6 +272,7 @@ export class AccountabilityRepository {
    */
   async saveGoal(clientId: string, level: GoalLevel, g: GoalInput): Promise<boolean> {
     if (!UUID.test(clientId)) return false;
+    PortalCache.forgetStudent(clientId);
     const sql = this.sql;
     const [saved] = await sql.transaction([
       sql`

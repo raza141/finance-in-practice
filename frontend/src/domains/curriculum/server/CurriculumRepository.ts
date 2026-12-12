@@ -1,5 +1,6 @@
 import "server-only";
 
+import { PortalCache } from "@/core/cache/PortalCache";
 import { Database, type Sql } from "@/core/db/Database";
 
 import { Curriculum } from "../services/Curriculum";
@@ -57,6 +58,7 @@ export class CurriculumRepository {
 
   /** Saves a reading's notes; null removes them. The caller checks the owner and the text (LosProgressContract.readingNote). */
   async saveNote(readingId: string, body: string | null): Promise<void> {
+    PortalCache.forgetContent();
     if (body === null)
       await this.sql`DELETE FROM reading_notes WHERE reading_id = ${readingId}`;
     else

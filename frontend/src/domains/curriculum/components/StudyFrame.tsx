@@ -2,21 +2,16 @@ import "server-only";
 
 import type { ReactNode } from "react";
 
-import { MockRepository } from "@/domains/mocks/server/MockRepository";
-
-import { CurriculumRepository } from "../server/CurriculumRepository";
+import { StudyContent } from "../server/StudyContent";
 import { NotesBar } from "./NotesBar";
 import { READING_PREPAINT } from "./readingLook";
 
 /** The readings with notes or end-of-chapter practice, in syllabus order: what /student/study lists and opens first. */
 export async function studyReadings(syllabusId: string) {
-  const curricula = CurriculumRepository.fromEnv();
-  const mocks = MockRepository.fromEnv();
-  if (!curricula || !mocks) return null;
   const [curriculum, noted, eoc] = await Promise.all([
-    curricula.load(syllabusId),
-    curricula.notedReadings(syllabusId),
-    mocks.eocReadings(syllabusId),
+    StudyContent.curriculum(syllabusId),
+    StudyContent.notedReadings(syllabusId),
+    StudyContent.eocReadings(syllabusId),
   ]);
   if (!curriculum) return null;
   const ids = curriculum.readings
