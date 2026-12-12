@@ -5,6 +5,7 @@ import { Suspense } from "react";
 
 import { siteConfig } from "@/core/config/site";
 import { StudyHomeRows } from "@/domains/accountability/components/StudyHomeRows";
+import { NotebookDueRow } from "@/domains/mocks/components/NotebookDueRow";
 import { ContinueRow } from "@/domains/students/components/ContinueRow";
 import { StudyDetails, StudyPanel } from "@/domains/accountability/components/StudyPanel";
 import { AccountabilityRepository } from "@/domains/accountability/server/AccountabilityRepository";
@@ -413,6 +414,9 @@ export async function Portal({ student, readOnly = false }: { student: Student; 
           studyRows={study && (
             <>
               <ContinueRow />
+              <Suspense fallback={null}>
+                <NotebookDueRow clientId={student.id} />
+              </Suspense>
               <StudyHomeRows progress={study.progress} />
             </>
           )}

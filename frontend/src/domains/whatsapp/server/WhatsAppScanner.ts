@@ -7,6 +7,8 @@ import { ResendClient } from "@/core/email/ResendClient";
 import { AccountabilityRepository } from "@/domains/accountability/server/AccountabilityRepository";
 import { StudyProgress } from "@/domains/accountability/services/StudyProgress";
 import { StudyReminder } from "@/domains/accountability/services/StudyReminder";
+import { MockRepository } from "@/domains/mocks/server/MockRepository";
+import { MockNotebook } from "@/domains/mocks/services/MockNotebook";
 import { TutorBoard } from "@/domains/accountability/services/TutorBoard";
 import { CalComClient, type CalBookingDetail } from "@/domains/booking/server/CalComClient";
 import { ClassroomApi } from "@/domains/classroom/server/ClassroomApi";
@@ -271,11 +273,13 @@ export class WhatsAppScanner {
       phone: string;
     }[];
     const phones = new Map(rows.map((r) => [r.id, r.phone]));
+    // The same wake as the nudge itself: one query for every nudged student's mistakes notebook.
+    const books = await new MockRepository(this.sql).notebookRowsOf(due.map((d) => d.goal.clientId));
     let queued = 0;
     for (const { goal, reminder } of due) {
       const phone = phones.get(goal.clientId);
       if (!phone) continue;
-      const body = WhatsAppText.personal(WhatsAppText.study(StudyReminder.text(reminder.note), this.sign), goal.name);
+      const body = WhatsAppText.personal(WhatsAppText.study(StudyReminder.text(reminder.note, MockNotebook.dueCount(MockNotebook.build(books.get(goal.clientId) ?? []), now)), this.sign), goal.name);
       const message = {
         dedupeKey: `study:${goal.clientId}:${reminder.day}`,
         kind: "study" as const,

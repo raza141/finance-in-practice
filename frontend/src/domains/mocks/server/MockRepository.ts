@@ -703,17 +703,26 @@ export class MockRepository {
 
   /** Every answer in the student's closed attempts, oldest first: what `MockNotebook.build` reads. */
   async notebookRows(clientId: string): Promise<NotebookRow[]> {
+    return (await this.notebookRowsOf([clientId])).get(clientId) ?? [];
+  }
+
+  /** Several students' notebook rows in one query (the 20:00 nudge), per student, oldest first. */
+  async notebookRowsOf(clientIds: readonly string[]): Promise<Map<string, NotebookRow[]>> {
     const rows = (await this.sql`
-      SELECT q.content_key AS key, q.id, q.topic, q.level, q.vignette, q.question, q.option_a, q.option_b, q.option_c, q.correct, q.explanation,
+      SELECT a.client_id, q.content_key AS key, q.id, q.topic, q.level, q.vignette, q.question, q.option_a, q.option_b, q.option_c, q.correct, q.explanation,
         q.why_a, q.why_b, q.why_c, q.reading_id, r.selected, COALESCE(r.flagged, false) AS flagged, a.submitted_at AS at
       FROM mock_attempts a
       JOIN mock_items i ON i.mock_id = a.mock_id AND (a.question_ids IS NULL OR i.question_id = ANY(a.question_ids))
       JOIN mock_questions q ON q.id = i.question_id
       LEFT JOIN mock_responses r ON r.attempt_id = a.id AND r.question_id = q.id
-      WHERE a.client_id = ${clientId} AND a.status = 'completed' AND q.format = 'mc'
+      WHERE a.client_id = ANY(${clientIds}::uuid[]) AND a.status = 'completed' AND q.format = 'mc'
       ORDER BY a.submitted_at, i.number
-    `) as (QuestionRow & { key: string; level: CfaLevel; selected: OptionLetter | null; flagged: boolean; at: Date })[];
-    return rows.map((r) => ({
+    `) as (QuestionRow & { client_id: string; key: string; level: CfaLevel; selected: OptionLetter | null; flagged: boolean; at: Date })[];
+    const out = new Map<string, NotebookRow[]>();
+    for (const r of rows) {
+      const list = out.get(r.client_id) ?? [];
+      out.set(r.client_id, list);
+      list.push({
       key: r.key,
       id: r.id,
       topic: r.topic,
@@ -728,7 +737,9 @@ export class MockRepository {
       selected: r.selected,
       flagged: r.flagged,
       at: r.at,
-    }));
+      });
+    }
+    return out;
   }
 
   /** The student's topics by accuracy, weakest first (at least 3 answers, same mocks as Progress). */

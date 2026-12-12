@@ -42,8 +42,13 @@ export class StudyReminder {
     return { note, day: today, expiresAt };
   }
 
-  /** The words, before the greeting and sign-off. */
-  static text(note: ReminderNote): string {
+  /** The words, before the greeting and sign-off; `due`: mistakes-notebook questions due today. */
+  static text(note: ReminderNote, due = 0): string {
+    const extra = due > 0 ? ` ${due} ${due === 1 ? "question in your mistakes notebook is" : "questions in your mistakes notebook are"} due today.` : "";
+    return StudyReminder.main(note) + extra;
+  }
+
+  private static main(note: ReminderNote): string {
     const withQuestions = " with a Questions or Test entry";
     if (note.kind === "earn_back")
       return `Today is the last day to Earn Back your ${note.streak}-day streak: ${F.toDo(note.minutes / 60)}${note.needsQuestions ? withQuestions : ""}.`;

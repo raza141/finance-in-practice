@@ -154,6 +154,10 @@ describe("StudyReminder", () => {
   });
   it("words each case", () => {
     expect(StudyReminder.text({ kind: "keep", streak: 12, bar: 300 })).toBe("Today's study isn't done yet. 5 h with a Questions or Test entry keeps your 12-day streak.");
+    expect(StudyReminder.text({ kind: "start", bar: 300 }, 1)).toBe(
+      "Today's study isn't done yet. 5 h with a Questions or Test entry starts a streak. 1 question in your mistakes notebook is due today.",
+    );
+    expect(StudyReminder.text({ kind: "start", bar: 300 }, 4)).toMatch(/ 4 questions in your mistakes notebook are due today\.$/);
     expect(StudyReminder.text({ kind: "earn_back", streak: 9, minutes: 70, needsQuestions: true })).toBe(
       "Today is the last day to Earn Back your 9-day streak: 1.2 h with a Questions or Test entry.",
     );

@@ -61,4 +61,8 @@ export class MockNotebook {
   }
 
   static readonly PRACTICE_MAX = 30;
+
+  static dueCount(book: readonly Pick<NotebookEntry, "at" | "streak">[], now = new Date()): number {
+    return book.filter((e) => MockNotebook.isDue(e, now)).length;
+  }
 }
