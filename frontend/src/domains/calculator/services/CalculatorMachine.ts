@@ -211,10 +211,12 @@ export class CalculatorMachine {
       case "ans":
         s.x = s.ans;
         s.entry = null;
+        s.afterOp = false;
         return;
       case "rand":
         s.x = Math.random();
         s.entry = null;
+        s.afterOp = false;
         return;
       default:
         return this.unary(key);
@@ -232,6 +234,7 @@ export class CalculatorMachine {
     if (armed === "rcl") {
       s.x = s.mem[Number(d)];
       s.entry = null;
+      s.afterOp = false;
       return;
     }
     const current = s.entry === null || s.entry === "0" ? "" : s.entry === "-0" ? "-" : s.entry;

@@ -13,6 +13,12 @@ const run = (keys: string, setup?: (m: CalculatorMachine) => void) => {
 const dec2 = (m: CalculatorMachine) => m.pressAll("2nd dot 2 enter 2nd cpt");
 
 describe("keystrokes", () => {
+  it("ANS and RCL after an operator are its second number, so the next operator keeps it", () => {
+    expect(run("8 eq 2 mul 2nd eq add 1 eq").view().value).toBe("17.0000");
+    expect(run("8 sto 1 2 mul rcl 1 add 1 eq").view().value).toBe("17.0000");
+    expect(run("6 dot 7 8 8 6 eq div 0 dot 6 2 8 eq").view().value).toBe("10.8099");
+  });
+
   it("→ takes back a mistaken operator, on the display and the tape", () => {
     const m = run("5 sub back mul 3 eq");
     expect(m.view().value).toBe("15.0000");
