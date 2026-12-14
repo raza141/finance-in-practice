@@ -13,6 +13,8 @@ const OPENERS: Record<string, WorksheetId> = { cf: "cf", npv: "npv", irr: "irr",
 const BINARY: Record<string, BinaryOp> = { add: "add", sub: "sub", mul: "mul", div: "div", pow: "pow", npr: "npr", ncr: "ncr" };
 const TAPE_LINES = 50;
 const MAX_DIGITS = 10;
+const MAX_UNDO = 100;
+const isOpen = (o: string | undefined) => o === "(" || o === "[";
 
 /**
  * A BA II Plus-style calculator driven one key at a time. Holds plain-JSON state (see CalcState),
@@ -62,6 +64,7 @@ export class CalculatorMachine {
       ws: null,
       computed: null,
       tape: keep?.tape ?? [],
+      undo: [],
     };
   }
 
@@ -73,12 +76,22 @@ export class CalculatorMachine {
   press(id: string): void {
     const s = this.state;
     if (id === "2nd") {
-      s.second = !s.second;
-      if (s.second) this.tapeKey("2ND");
-      else this.untape("2ND");
+      if (s.second) {
+        s.second = false;
+        this.untape("2ND");
+        s.undo.pop();
+      } else {
+        const before = this.snapshot();
+        s.second = true;
+        this.tapeKey("2ND");
+        s.undo.push(before);
+      }
       return;
     }
+    if (id === "back" && this.undoLast()) return;
     const key = s.second ? Keypad.secondOf(id) : id;
+    // A 2ND function is one step: the snapshot taken at 2ND already covers it.
+    const before = s.second || key === "back" ? null : this.snapshot();
     s.second = false;
     if (Keypad.INERT.has(key)) return;
     if (s.error !== null && key !== "ce" && key !== "onoff" && key !== "quit") return;
@@ -92,6 +105,29 @@ export class CalculatorMachine {
       this.fail(e.code);
     }
     if (!Number.isFinite(s.x)) this.fail(1);
+    // An answer closes the line: it is history, nothing to take back.
+    const last = s.tape.at(-1);
+    if (!last || last.result !== undefined) s.undo = [];
+    else if (before) s.undo = [...s.undo, before].slice(-MAX_UNDO);
+  }
+
+  private snapshot(): CalcState["undo"][number] {
+    // eslint-disable-next-line @typescript-eslint/no-unused-vars -- undo is left out of its own snapshot
+    const { tape, undo, ...state } = this.state;
+    const last = tape.at(-1);
+    return structuredClone({ state, tokens: last && last.result === undefined ? last.tokens : [] });
+  }
+
+  /** → : the last keystroke never happened, on the display, in the pending arithmetic and on the tape. */
+  private undoLast(): boolean {
+    const s = this.state;
+    const step = s.undo.pop();
+    if (!step) return false;
+    Object.assign(s, step.state);
+    const line = this.line();
+    line.tokens = step.tokens;
+    if (!line.tokens.length) s.tape.pop();
+    return true;
   }
 
   pressAll(keys: string): void {
@@ -124,11 +160,14 @@ export class CalculatorMachine {
         Object.assign(s, { error: null, entry: null, vals: [], ops: [], afterOp: false, ws: null, label: null, shown: null });
         return;
       case "lp":
-        if (s.ops.filter((o) => o === "(").length >= 15) throw new CalcError(3);
-        s.ops.push("(");
+      case "lb":
+        if (s.ops.filter(isOpen).length >= 15) throw new CalcError(3);
+        s.ops.push(key === "lp" ? "(" : "[");
         return;
       case "rp":
-        return this.closeParen();
+        return this.close("(");
+      case "rb":
+        return this.close("[");
       case "eq": {
         this.settle();
         this.result(s.x);
@@ -226,13 +265,13 @@ export class CalculatorMachine {
   private binary(op: BinaryOp): void {
     const s = this.state;
     // Two operators in a row: the second replaces the first.
-    if (s.afterOp && s.entry === null && s.ops.length && s.ops.at(-1) !== "(") {
+    if (s.afterOp && s.entry === null && s.ops.length && !isOpen(s.ops.at(-1))) {
       s.ops.pop();
       s.x = s.vals.pop() ?? s.x;
     }
     s.vals.push(this.take());
-    while (s.ops.length && s.ops.at(-1) !== "(" && this.precedence(s.ops.at(-1) as BinaryOp) >= this.precedence(op)) this.reduce();
-    if (s.ops.filter((o) => o !== "(").length >= 8) throw new CalcError(3);
+    while (s.ops.length && !isOpen(s.ops.at(-1)) && this.precedence(s.ops.at(-1) as BinaryOp) >= this.precedence(op)) this.reduce();
+    if (s.ops.filter((o) => !isOpen(o)).length >= 8) throw new CalcError(3);
     s.ops.push(op);
     s.x = s.vals.at(-1) as number;
     s.afterOp = true;
@@ -247,11 +286,17 @@ export class CalculatorMachine {
     s.vals.push(CalculatorMachine.apply(a, op, b));
   }
 
-  private closeParen(): void {
+  /** ")" closes back to its "(", "]" to its "[", finishing any "(" still open inside it. */
+  private close(open: "(" | "["): void {
     const s = this.state;
-    if (!s.ops.includes("(")) return;
+    const at = s.ops.lastIndexOf(open);
+    // ")" cannot reach past a "[".
+    if (at < 0 || (open === "(" && s.ops.lastIndexOf("[") > at)) return;
     s.vals.push(this.take());
-    while (s.ops.at(-1) !== "(") this.reduce();
+    while (s.ops.length > at + 1) {
+      if (s.ops.at(-1) === "(") s.ops.pop();
+      else this.reduce();
+    }
     s.ops.pop();
     s.x = s.vals.pop() as number;
     s.afterOp = false;
@@ -266,7 +311,7 @@ export class CalculatorMachine {
     }
     s.vals.push(this.take());
     while (s.ops.length) {
-      if (s.ops.at(-1) === "(") s.ops.pop();
+      if (isOpen(s.ops.at(-1))) s.ops.pop();
       else this.reduce();
     }
     s.x = s.vals.pop() as number;
@@ -502,6 +547,7 @@ export class CalculatorMachine {
 
   clearTape(): void {
     this.state.tape = [];
+    this.state.undo = [];
   }
 
   // ---- display ----

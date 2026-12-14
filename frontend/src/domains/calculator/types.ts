@@ -26,7 +26,7 @@ export interface CalcState {
   second: boolean;
   inv: boolean;
   vals: number[];
-  ops: (BinaryOp | "(")[];
+  ops: (BinaryOp | "(" | "[")[];
   afterOp: boolean;
   armed: "cpt" | "sto" | "rcl" | null;
   error: ErrorCode | null;
@@ -56,6 +56,8 @@ export interface CalcState {
   /** Worksheet variable last computed: shows the asterisk until an input changes. */
   computed: string | null;
   tape: TapeLine[];
+  /** One snapshot per keystroke on the open tape line, so → can take the last one back. */
+  undo: { state: Omit<CalcState, "tape" | "undo">; tokens: TapeToken[] }[];
 }
 
 /** What the display shows: everything the component needs, no math. */

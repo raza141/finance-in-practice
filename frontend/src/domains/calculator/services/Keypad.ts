@@ -25,7 +25,7 @@ export class Keypad {
     [k("2nd", "2ND", undefined, { kbd: "S" }), k("cf", "CF"), k("npv", "NPV"), k("irr", "IRR"), k("back", "→", undefined, { kbd: "Backspace" })],
     [k("n", "N", ["xpy", "xP/Y"], { kbd: "N" }), k("iy", "I/Y", ["py", "P/Y"], { kbd: "I" }), k("pv", "PV", ["amort", "AMORT"], { kbd: "P" }), k("pmt", "PMT", ["bgn", "BGN"], { kbd: "M" }), k("fv", "FV", ["clrtvm", "CLR TVM"], { kbd: "F" })],
     [k("pct", "%", ["k", "K"], { kbd: "%" }), k("sqrt", "√x"), k("sq", "x²"), k("recip", "1/x"), k("div", "÷", ["rand", "RAND"], { kbd: "/" })],
-    [k("inv", "INV", ["hyp", "HYP"]), k("lp", "(", ["sin", "SIN"], { kbd: "(" }), k("rp", ")", ["cos", "COS"], { kbd: ")" }), k("pow", "yˣ", ["tan", "TAN"], { kbd: "^" }), k("mul", "×", ["fact", "x!"], { kbd: "*" })],
+    [k("inv", "INV", ["hyp", "HYP"]), k("lp", "(", ["lb", "["], { kbd: "(" }), k("rp", ")", ["rb", "]"], { kbd: ")" }), k("pow", "yˣ", ["tan", "TAN"], { kbd: "^" }), k("mul", "×", ["fact", "x!"], { kbd: "*" })],
     [k("ln", "LN", ["exp", "eˣ"]), k("7", "7", ["data", "DATA"]), k("8", "8", ["stat", "STAT"]), k("9", "9", ["bond", "BOND"]), k("sub", "−", ["npr", "nPr"], { kbd: "-" })],
     [k("sto", "STO", ["round", "ROUND"]), k("4", "4", ["depr", "DEPR"]), k("5", "5", ["dpct", "Δ%"]), k("6", "6", ["brkevn", "BRKEVN"]), k("add", "+", ["ncr", "nCr"], { kbd: "+" })],
     [k("rcl", "RCL"), k("1", "1", ["date", "DATE"]), k("2", "2", ["iconv", "ICONV"]), k("3", "3", ["profit", "PROFIT"]), k("eq", "=", ["ans", "ANS"], { kbd: "=" })],
@@ -42,7 +42,7 @@ export class Keypad {
   ] as const;
 
   /** 2ND functions this calculator does not offer yet: the label stays for muscle memory, the key does nothing. */
-  static readonly INERT = new Set(["k", "hyp", "sin", "cos", "tan", "dpct", "brkevn", "profit", "mem"]);
+  static readonly INERT = new Set(["k", "hyp", "tan", "dpct", "brkevn", "profit", "mem"]);
 
   private static readonly byId = new Map(
     Keypad.ROWS.flat()
@@ -77,6 +77,8 @@ export class Keypad {
       "^": "pow",
       "(": "lp",
       ")": "rp",
+      "[": "lb",
+      "]": "rb",
       "%": "pct",
       "=": "eq",
       Enter: inWorksheet ? "enter" : "eq",

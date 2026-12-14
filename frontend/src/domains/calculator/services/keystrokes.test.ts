@@ -13,6 +13,28 @@ const run = (keys: string, setup?: (m: CalculatorMachine) => void) => {
 const dec2 = (m: CalculatorMachine) => m.pressAll("2nd dot 2 enter 2nd cpt");
 
 describe("keystrokes", () => {
+  it("→ takes back a mistaken operator, on the display and the tape", () => {
+    const m = run("5 sub back mul 3 eq");
+    expect(m.view().value).toBe("15.0000");
+    expect(m.tapeText()).toContain("5 [×] 3 [=]");
+    expect(run("2 add 3 mul 4 sub back mul 5 eq", (c) => (c.state.fmt.aos = true)).view().value).toBe("62.0000");
+  });
+
+  it("→ takes back a sign, a 2ND function and digits, down to an empty tape", () => {
+    expect(run("5 neg back").tapeText()).toBe("1. 5");
+    expect(run("5 2nd lp back").tapeText()).toBe("1. 5");
+    const m = run("5 mul back back");
+    expect(m.view().value).toBe("0.0000");
+    expect(m.state.tape).toEqual([]);
+  });
+
+  it("[ ] around ( ): the inner bracket solves first", () => {
+    expect(run("2 mul 2nd lp 3 add lp 4 add 1 rp mul 2 2nd rp eq", (c) => (c.state.fmt.aos = true)).view().value).toBe("26.0000");
+    // ")" does not close a "["; "]" closes a "(" left open inside it.
+    expect(run("2 mul 2nd lp 3 add 1 rp add 1 2nd rp eq").view().value).toBe("10.0000");
+    expect(run("2 mul 2nd lp 1 add lp 3 add 1 2nd rp eq").view().value).toBe("10.0000");
+  });
+
   it("TVM: 10 N 6 I/Y 1000 +|− PV CPT FV", () => {
     const m = run("1 0 n 6 iy 1 0 0 0 neg pv cpt fv", dec2);
     expect(m.view()).toMatchObject({ label: "FV", value: "1,790.85", equals: true, computed: true });
