@@ -16,6 +16,8 @@ const MAX_DIGITS = 10;
 const MAX_UNDO = 100;
 /** Keys that put a worksheet's own value back on the display; STO, RCL and INV leave it as it is. */
 const SHOWS_VARIABLE = new Set([...Object.keys(OPENERS), "enter", "up", "down", "set", "del", "ins", "cpt", "clrwork", "ce", "onoff", "quit"]);
+/** STO then one of these changes a memory by the number on screen (memory arithmetic). */
+const MEMORY_OPS = new Set(["add", "sub", "mul", "div", "pow"]);
 const isOpen = (o: string | undefined) => o === "(" || o === "[";
 
 /**
@@ -114,7 +116,7 @@ export class CalculatorMachine {
         s.loose = false;
         // ENTER and CPT leave their own number behind; the others change which value is on screen.
         if (key !== "enter" && key !== "cpt") this.loadVar();
-      } else if (key !== "sto" && key !== "rcl" && key !== "inv") s.loose = true;
+      } else if (key !== "sto" && key !== "rcl" && key !== "inv" && !String(s.armed).startsWith("sto:")) s.loose = true;
     } catch (e) {
       if (!(e instanceof CalcError)) throw e;
       this.fail(e.code);
@@ -152,6 +154,10 @@ export class CalculatorMachine {
   private dispatch(key: string, armed: CalcState["armed"]): void {
     const s = this.state;
     if (/^[0-9]$/.test(key)) return this.digit(key, armed);
+    if (armed === "sto" && MEMORY_OPS.has(key)) {
+      s.armed = `sto:${BINARY[key]}`;
+      return;
+    }
     if (key in BINARY) return this.binary(BINARY[key]);
     if ((TVM_KEYS as readonly string[]).includes(key)) return this.tvmKey(key as TvmKey, armed);
     if (key in OPENERS) return this.open(OPENERS[key]);
@@ -245,6 +251,11 @@ export class CalculatorMachine {
     const s = this.state;
     if (armed === "sto") {
       s.mem[Number(d)] = this.take();
+      return;
+    }
+    if (armed?.startsWith("sto:")) {
+      const op = armed.slice(4) as BinaryOp;
+      s.mem[Number(d)] = CalculatorMachine.finite(CalculatorMachine.apply(s.mem[Number(d)], op, this.take()));
       return;
     }
     if (armed === "rcl") {

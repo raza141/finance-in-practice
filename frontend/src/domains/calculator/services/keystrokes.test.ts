@@ -13,6 +13,17 @@ const run = (keys: string, setup?: (m: CalculatorMachine) => void) => {
 const dec2 = (m: CalculatorMachine) => m.pressAll("2nd dot 2 enter 2nd cpt");
 
 describe("keystrokes", () => {
+  it("STO + − × ÷ yˣ n works on the memory and leaves the display and pending arithmetic alone", () => {
+    const m = run("1 0 sto 1 5 sto add 1");
+    expect([m.state.mem[1], m.view().value]).toEqual([15, "5.0000"]);
+    expect(m.tapeText()).toBe("1. 10 [STO] 1 5 [STO] [+] 1");
+    m.pressAll("3 sto sub 1 2 sto mul 1 4 sto div 1 2 sto pow 1");
+    expect(m.state.mem[1]).toBe(36);
+    expect(run("8 sto 1 2 mul 3 sto add 1 eq").view().value).toBe("6.0000");
+    expect(run("0 sto div 1").view().value).toBe("Error 1");
+    expect(run("cf 5 sto add 1").view().label).toBe("CF0");
+  });
+
   it("in a worksheet, +|− and x² work on the value on screen, not a leftover number", () => {
     expect(run("cf 7 0 0 0 enter down 3 0 0 0 enter up neg enter").state.cf0).toBe(-7000);
     expect(run("cf 5 enter down 9 enter up sq").view().value).toBe("25.0000");

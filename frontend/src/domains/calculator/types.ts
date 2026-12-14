@@ -28,7 +28,8 @@ export interface CalcState {
   vals: number[];
   ops: (BinaryOp | "(" | "[")[];
   afterOp: boolean;
-  armed: "cpt" | "sto" | "rcl" | null;
+  /** A key waiting for what follows; "sto:add" is STO + waiting for its memory number. */
+  armed: "cpt" | "sto" | "rcl" | `sto:${BinaryOp}` | null;
   error: ErrorCode | null;
   /** Standard-mode label after a TVM key (e.g. "PV"), and whether its value was keyed or computed. */
   label: string | null;
