@@ -13,6 +13,11 @@ const run = (keys: string, setup?: (m: CalculatorMachine) => void) => {
 const dec2 = (m: CalculatorMachine) => m.pressAll("2nd dot 2 enter 2nd cpt");
 
 describe("keystrokes", () => {
+  it("in a worksheet, +|− and x² work on the value on screen, not a leftover number", () => {
+    expect(run("cf 7 0 0 0 enter down 3 0 0 0 enter up neg enter").state.cf0).toBe(-7000);
+    expect(run("cf 5 enter down 9 enter up sq").view().value).toBe("25.0000");
+  });
+
   it("overflow is Error 1, and nothing infinite is stored or written to the tape", () => {
     const m = run("9 pow 7 2 0 eq");
     expect(m.view().value).toBe("Error 1");

@@ -110,8 +110,11 @@ export class CalculatorMachine {
         if (s.entry === entry) return;
         this.recordDigit(key, entry !== null);
       }
-      if (SHOWS_VARIABLE.has(key)) s.loose = false;
-      else if (key !== "sto" && key !== "rcl" && key !== "inv") s.loose = true;
+      if (SHOWS_VARIABLE.has(key)) {
+        s.loose = false;
+        // ENTER and CPT leave their own number behind; the others change which value is on screen.
+        if (key !== "enter" && key !== "cpt") this.loadVar();
+      } else if (key !== "sto" && key !== "rcl" && key !== "inv") s.loose = true;
     } catch (e) {
       if (!(e instanceof CalcError)) throw e;
       this.fail(e.code);
@@ -451,6 +454,20 @@ export class CalculatorMachine {
     if (!s.ws) return null;
     const vars = Worksheets.ALL[s.ws.id].vars(s);
     return vars[Math.min(s.ws.at, vars.length - 1)];
+  }
+
+  /** The number on screen becomes the one +|−, x² and ENTER work on. */
+  private loadVar(): void {
+    const s = this.state;
+    const v = this.currentVar();
+    if (!s.ws || !v || v.kind === "set") return;
+    try {
+      const raw = Worksheets.ALL[s.ws.id].get(s, v.key);
+      s.x = v.kind === "date" ? BondMath.keyDate(raw, s.fmt.eurDate) : raw;
+    } catch (e) {
+      // No value yet (STAT without data): the display says so itself.
+      if (!(e instanceof CalcError)) throw e;
+    }
   }
 
   private enterVar(): void {
