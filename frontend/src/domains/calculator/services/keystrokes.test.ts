@@ -198,6 +198,17 @@ describe("keystrokes", () => {
     expect(run("1 6 sqrt").view().value).toBe("4.0000");
   });
 
+  it("clearing the list drops the unfinished sum, so nothing hidden joins the next one", () => {
+    const sum = "1 6 3 dot 8 div lp 1 6 3 dot 8 sub 3 6 dot 2 rp eq";
+    for (const left of ["1 0 0 0 sub", "6 mul lp 2 add", "9 9"]) {
+      const m = run(`5 sto 1 5 0 pv ${left}`);
+      m.clearTape();
+      m.pressAll(sum);
+      expect(m.view().value).toBe("1.2837");
+      expect([m.state.mem[1], m.state.tvm.pv]).toEqual([5, 50]);
+    }
+  });
+
   it("state survives a save and reload", () => {
     const m = run("1 2 3 pv");
     const again = new CalculatorMachine(JSON.parse(JSON.stringify(m.state)));

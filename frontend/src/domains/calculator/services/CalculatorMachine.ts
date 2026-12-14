@@ -631,9 +631,14 @@ export class CalculatorMachine {
       .join("\n");
   }
 
+  /** Clears the list, and with it anything it showed as unfinished: nothing hidden joins the next sum. */
   clearTape(): void {
-    this.state.tape = [];
-    this.state.undo = [];
+    const s = this.state;
+    if (s.entry !== null) {
+      Object.assign(s, { entry: null, x: 0 });
+      this.loadVar();
+    }
+    Object.assign(s, { tape: [], undo: [], vals: [], ops: [], afterOp: false, armed: null, second: false, inv: false });
   }
 
   // ---- display ----
