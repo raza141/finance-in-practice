@@ -18,6 +18,12 @@ export interface TapeLine {
   result?: string;
 }
 
+export interface UndoStep {
+  state: Partial<Omit<CalcState, "tape" | "undo">>;
+  n: number;
+  last?: TapeToken;
+}
+
 /** Everything the calculator remembers. Plain JSON, so it survives localStorage and moving between views. */
 export interface CalcState {
   v: 1;
@@ -59,8 +65,11 @@ export interface CalcState {
   /** Inside a worksheet: the display holds a calculated or recalled number, not the variable's value. */
   loose: boolean;
   tape: TapeLine[];
-  /** One snapshot per keystroke on the open tape line, so → can take the last one back. */
-  undo: { state: Omit<CalcState, "tape" | "undo">; tokens: TapeToken[] }[];
+  /**
+   * One step per keystroke on the open tape line, so → can take the last one back: only the fields that key changed
+   * (as they were), and the line's length and last keycap. Full copies would run to hundreds of KB, saved on every key.
+   */
+  undo: UndoStep[];
 }
 
 /** What the display shows: everything the component needs, no math. */

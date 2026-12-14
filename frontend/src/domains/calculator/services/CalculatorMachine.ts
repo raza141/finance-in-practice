@@ -1,4 +1,4 @@
-import type { BinaryOp, CalcState, CalcView, WorksheetId } from "../types";
+import type { BinaryOp, CalcState, CalcView, UndoStep, WorksheetId } from "../types";
 import { CalcError, type ErrorCode } from "./CalcError";
 import { BondMath } from "./BondMath";
 import { CashFlows } from "./CashFlows";
@@ -30,6 +30,8 @@ export class CalculatorMachine {
   constructor(saved?: unknown) {
     // Saved before a worksheet existed: its fields start at their defaults.
     this.state = CalculatorMachine.isState(saved) ? structuredClone({ ...CalculatorMachine.fresh(), ...saved }) : CalculatorMachine.fresh();
+    // Steps saved in the first, full-copy shape are dropped.
+    this.state.undo = this.state.undo.filter((u) => typeof u.n === "number");
   }
 
   static fresh(keep?: Pick<CalcState, "tape">): CalcState {
@@ -89,14 +91,15 @@ export class CalculatorMachine {
         const before = this.snapshot();
         s.second = true;
         this.tapeKey("2ND");
-        s.undo.push(before);
+        this.keep(before);
       }
       return;
     }
     if (id === "back" && this.undoLast()) return;
     const key = s.second ? Keypad.secondOf(id) : id;
     // A 2ND function is one step: the snapshot taken at 2ND already covers it.
-    const before = s.second || key === "back" ? null : this.snapshot();
+    const shifted = s.second;
+    const before = key === "back" ? null : this.snapshot();
     s.second = false;
     if (Keypad.INERT.has(key)) return;
     if (s.error !== null && key !== "ce" && key !== "onoff" && key !== "quit") return;
@@ -125,14 +128,30 @@ export class CalculatorMachine {
     // An answer closes the line: it is history, nothing to take back.
     const last = s.tape.at(-1);
     if (!last || last.result !== undefined) s.undo = [];
-    else if (before) s.undo = [...s.undo, before].slice(-MAX_UNDO);
+    else if (before) this.keep(before, shifted);
   }
 
-  private snapshot(): CalcState["undo"][number] {
+  pressAll(keys: string): void {
+    for (const k of keys.trim().split(/\s+/)) this.press(k);
+  }
+
+  private snapshot() {
     // eslint-disable-next-line @typescript-eslint/no-unused-vars -- undo is left out of its own snapshot
     const { tape, undo, ...state } = this.state;
-    const last = tape.at(-1);
-    return structuredClone({ state, tokens: last && last.result === undefined ? last.tokens : [] });
+    const line = tape.at(-1);
+    const tokens = line && line.result === undefined ? line.tokens : [];
+    return structuredClone({ state, n: tokens.length, last: tokens.at(-1) });
+  }
+
+  /** Files what a key changed. A 2ND function joins the step its 2ND opened, so → takes both back. */
+  private keep(before: ReturnType<CalculatorMachine["snapshot"]>, shifted = false): void {
+    const s = this.state;
+    const changed = Object.fromEntries(
+      Object.entries(before.state).filter(([key, value]) => JSON.stringify(value) !== JSON.stringify(s[key as keyof CalcState])),
+    ) as UndoStep["state"];
+    const open = shifted ? s.undo.at(-1) : undefined;
+    if (open) open.state = { ...changed, ...open.state };
+    else s.undo = [...s.undo, { ...before, state: changed }].slice(-MAX_UNDO);
   }
 
   /** → : the last keystroke never happened, on the display, in the pending arithmetic and on the tape. */
@@ -142,13 +161,10 @@ export class CalculatorMachine {
     if (!step) return false;
     Object.assign(s, step.state);
     const line = this.line();
-    line.tokens = step.tokens;
-    if (!line.tokens.length) s.tape.pop();
+    line.tokens.length = step.n;
+    if (step.last) line.tokens[step.n - 1] = step.last;
+    if (!step.n) s.tape.pop();
     return true;
-  }
-
-  pressAll(keys: string): void {
-    for (const k of keys.trim().split(/\s+/)) this.press(k);
   }
 
   private dispatch(key: string, armed: CalcState["armed"]): void {
@@ -471,7 +487,8 @@ export class CalculatorMachine {
   private loadVar(): void {
     const s = this.state;
     const v = this.currentVar();
-    if (!s.ws || !v || v.kind === "set") return;
+    // FORMAT holds settings, not numbers: the answer stays for when you quit.
+    if (!s.ws || s.ws.id === "format" || !v || v.kind === "set") return;
     try {
       const raw = Worksheets.ALL[s.ws.id].get(s, v.key);
       s.x = v.kind === "date" ? BondMath.keyDate(raw, s.fmt.eurDate) : raw;
@@ -503,7 +520,7 @@ export class CalculatorMachine {
     const s = this.state;
     const v = this.currentVar();
     const ws = s.ws && Worksheets.ALL[s.ws.id];
-    if (!ws?.compute || !v || (v.kind !== "compute" && v.kind !== "both" && !v.cpt && !(s.ws?.id === "amort" && (v.key === "p1" || v.key === "p2")))) return;
+    if (!ws?.compute || !v || (v.kind !== "compute" && v.kind !== "both" && !v.cpt && !(s.ws?.id === "amort" && (v.key === "p1" || v.key === "p2")))) return this.loadVar();
     s.entry = null;
     const value = ws.compute(s, v.key);
     s.computed = v.key;

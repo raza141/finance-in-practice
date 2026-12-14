@@ -13,6 +13,21 @@ const run = (keys: string, setup?: (m: CalculatorMachine) => void) => {
 const dec2 = (m: CalculatorMachine) => m.pressAll("2nd dot 2 enter 2nd cpt");
 
 describe("keystrokes", () => {
+  it("a long cash-flow entry stays small to save, and → still walks all the way back", () => {
+    const m = run("cf");
+    for (let i = 0; i < 20; i++) m.pressAll("down 1 2 3 4 5 enter down 2 enter");
+    expect(JSON.stringify(m.state).length).toBeLessThan(40_000);
+    for (let i = 0; i < 200; i++) m.press("back");
+    expect(m.state.undo).toEqual([]);
+    expect(run("1 0 2nd fv back").state.tvm).toEqual(run("1 0").state.tvm);
+    expect(run("5 0 pv 2nd fv back").state.tvm.pv).toBe(50);
+  });
+
+  it("leaving FORMAT keeps the answer on screen; CPT on an entry field leaves its value to work on", () => {
+    expect(run("8 eq 2nd dot 2nd cpt").view().value).toBe("8.0000");
+    expect(run("cf 1 0 0 mul 2 eq cpt neg").view().value).toBe("0.0000");
+  });
+
   it("STO + − × ÷ yˣ n works on the memory and leaves the display and pending arithmetic alone", () => {
     const m = run("1 0 sto 1 5 sto add 1");
     expect([m.state.mem[1], m.view().value]).toEqual([15, "5.0000"]);
