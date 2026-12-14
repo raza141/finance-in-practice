@@ -55,6 +55,8 @@ export interface CalcState {
   ws: { id: WorksheetId; at: number } | null;
   /** Worksheet variable last computed: shows the asterisk until an input changes. */
   computed: string | null;
+  /** Inside a worksheet: the display holds a calculated or recalled number, not the variable's value. */
+  loose: boolean;
   tape: TapeLine[];
   /** One snapshot per keystroke on the open tape line, so → can take the last one back. */
   undo: { state: Omit<CalcState, "tape" | "undo">; tokens: TapeToken[] }[];

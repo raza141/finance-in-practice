@@ -14,6 +14,8 @@ const BINARY: Record<string, BinaryOp> = { add: "add", sub: "sub", mul: "mul", d
 const TAPE_LINES = 50;
 const MAX_DIGITS = 10;
 const MAX_UNDO = 100;
+/** Keys that put a worksheet's own value back on the display; STO, RCL and INV leave it as it is. */
+const SHOWS_VARIABLE = new Set([...Object.keys(OPENERS), "enter", "up", "down", "set", "del", "ins", "cpt", "clrwork", "ce", "onoff", "quit"]);
 const isOpen = (o: string | undefined) => o === "(" || o === "[";
 
 /**
@@ -63,6 +65,7 @@ export class CalculatorMachine {
       fmt: { ...Worksheets.DEFAULT_FORMAT },
       ws: null,
       computed: null,
+      loose: false,
       tape: keep?.tape ?? [],
       undo: [],
     };
@@ -95,11 +98,20 @@ export class CalculatorMachine {
     s.second = false;
     if (Keypad.INERT.has(key)) return;
     if (s.error !== null && key !== "ce" && key !== "onoff" && key !== "quit") return;
-    this.record(key);
+    const typed = s.armed === null && (/^[0-9]$/.test(key) || key === "dot");
+    const entry = s.entry;
+    if (!typed) this.record(key);
     const armed = s.armed;
     s.armed = null;
     try {
       this.dispatch(key, armed);
+      if (typed) {
+        // A digit the display ignored (a second dot, an 11th digit) never happened.
+        if (s.entry === entry) return;
+        this.recordDigit(key, entry !== null);
+      }
+      if (SHOWS_VARIABLE.has(key)) s.loose = false;
+      else if (key !== "sto" && key !== "rcl" && key !== "inv") s.loose = true;
     } catch (e) {
       if (!(e instanceof CalcError)) throw e;
       this.fail(e.code);
@@ -138,7 +150,7 @@ export class CalculatorMachine {
     const s = this.state;
     if (/^[0-9]$/.test(key)) return this.digit(key, armed);
     if (key in BINARY) return this.binary(BINARY[key]);
-    if ((TVM_KEYS as readonly string[]).includes(key)) return this.tvmKey(key as TvmKey, armed === "cpt");
+    if ((TVM_KEYS as readonly string[]).includes(key)) return this.tvmKey(key as TvmKey, armed);
     if (key in OPENERS) return this.open(OPENERS[key]);
     switch (key) {
       case "dot":
@@ -149,7 +161,7 @@ export class CalculatorMachine {
         return;
       case "neg":
         if (s.entry !== null) s.entry = s.entry.startsWith("-") ? s.entry.slice(1) : `-${s.entry}`;
-        else s.x = -s.x;
+        else Object.assign(s, { x: -s.x, afterOp: false });
         return;
       case "ce":
         return this.clearEntry();
@@ -162,6 +174,7 @@ export class CalculatorMachine {
       case "lp":
       case "lb":
         if (s.ops.filter(isOpen).length >= 15) throw new CalcError(3);
+        this.take();
         s.ops.push(key === "lp" ? "(" : "[");
         return;
       case "rp":
@@ -286,7 +299,7 @@ export class CalculatorMachine {
     const op = s.ops.pop() as BinaryOp;
     const b = s.vals.pop() as number;
     const a = s.vals.pop() as number;
-    s.vals.push(CalculatorMachine.apply(a, op, b));
+    s.vals.push(CalculatorMachine.finite(CalculatorMachine.apply(a, op, b)));
   }
 
   /** ")" closes back to its "(", "]" to its "[", finishing any "(" still open inside it. */
@@ -342,6 +355,13 @@ export class CalculatorMachine {
     }
   }
 
+  /** Stops an impossible or overflowing result before it is stored or written to the tape. */
+  private static finite(y: number): number {
+    if (Number.isNaN(y)) throw new CalcError(2);
+    if (!Number.isFinite(y)) throw new CalcError(1);
+    return y;
+  }
+
   private static factorial(n: number): number {
     if (!Number.isInteger(n) || n < 0 || n > 69) throw new CalcError(2);
     let f = 1;
@@ -369,8 +389,7 @@ export class CalculatorMachine {
     const fn = fns[key];
     if (!fn) return;
     const y = fn();
-    if (Number.isNaN(y)) throw new CalcError(2);
-    s.x = y;
+    s.x = CalculatorMachine.finite(y);
     s.afterOp = false;
     s.label = null;
   }
@@ -397,10 +416,17 @@ export class CalculatorMachine {
 
   // ---- TVM keys (standard mode) ----
 
-  private tvmKey(key: TvmKey, compute: boolean): void {
+  private tvmKey(key: TvmKey, armed: CalcState["armed"]): void {
     const s = this.state;
+    // STO / RCL move the number between the display and the key, leaving the pending arithmetic alone.
+    if (armed === "sto" || armed === "rcl") {
+      if (armed === "sto") s.tvm[key] = this.take();
+      else Object.assign(s, { x: s.tvm[key], entry: null, afterOp: false });
+      Object.assign(s, { label: TVM_LABEL[key], shown: "assigned" });
+      return;
+    }
     s.ws = null;
-    if (compute) {
+    if (armed === "cpt") {
       const value = Worksheets.solveTvm(s, key);
       s.tvm[key] = value;
       Object.assign(s, { x: value, label: TVM_LABEL[key], shown: "computed" });
@@ -434,6 +460,11 @@ export class CalculatorMachine {
     if (s.ws.id === "reset") {
       Object.assign(s, CalculatorMachine.fresh({ tape: s.tape }), { label: "RST", shown: "assigned" });
       return;
+    }
+    if (s.entry === null && !s.loose) {
+      // Nothing keyed: the value on screen stays (a date is already as keyed).
+      if (v.kind === "date") return;
+      s.x = Worksheets.ALL[s.ws.id].get(s, v.key);
     }
     this.settle();
     Worksheets.ALL[s.ws.id].set?.(s, v.key, s.x);
@@ -512,14 +543,21 @@ export class CalculatorMachine {
     this.line().result = result;
   }
 
+  /** A digit joins the number being typed, or starts a new one. */
+  private recordDigit(key: string, typing: boolean): void {
+    const tokens = this.line().tokens;
+    const last = tokens.at(-1);
+    const ch = key === "dot" ? "." : key;
+    if (typing && last && !last.key) last.text += ch;
+    else tokens.push({ text: ch, key: false });
+  }
+
   private record(key: string): void {
     const tokens = this.line().tokens;
     const last = tokens.at(-1);
-    if (/^[0-9]$/.test(key) || key === "dot") {
-      const ch = key === "dot" ? "." : key;
-      // STO 3 / RCL 3 name a register: keep the digit as its own number token.
-      if (last && !last.key && this.state.armed === null) last.text += ch;
-      else tokens.push({ text: ch, key: false });
+    // STO 3 / RCL 3 name a register: the digit is its own number.
+    if (/^[0-9]$/.test(key)) {
+      tokens.push({ text: key, key: false });
       return;
     }
     if (key === "back") {
@@ -632,6 +670,7 @@ export class CalculatorMachine {
       });
       if (v.kind === "set") return { ...base, label: v.label, value: "", equals: false, computed: false, error: null };
       if (s.entry !== null) return { ...base, label: v.label, value: this.formatEntry(s.entry), equals: false, computed: false, error: null };
+      if (s.loose) return { ...base, label: v.label, value: this.format(s.x), equals: false, computed: false, error: null };
       try {
         const raw = ws.get(s, v.key);
         const value = v.kind === "date" ? this.formatDate(raw) : this.format(raw);

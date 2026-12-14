@@ -13,6 +13,40 @@ const run = (keys: string, setup?: (m: CalculatorMachine) => void) => {
 const dec2 = (m: CalculatorMachine) => m.pressAll("2nd dot 2 enter 2nd cpt");
 
 describe("keystrokes", () => {
+  it("overflow is Error 1, and nothing infinite is stored or written to the tape", () => {
+    const m = run("9 pow 7 2 0 eq");
+    expect(m.view().value).toBe("Error 1");
+    expect(m.tapeText()).not.toMatch(/Infinity|NaN/);
+    expect(run("9 pow 7 2 0 pv").state.tvm.pv).toBe(0);
+    expect(run("8 neg pow 0 dot 5 eq").view().value).toBe("Error 2");
+  });
+
+  it("RCL recalls a TVM value without overwriting it; STO stores one mid-calculation", () => {
+    const m = run("1 0 0 pv 7 rcl pv");
+    expect([m.state.tvm.pv, m.view().value]).toEqual([100, "100.0000"]);
+    expect(run("4 pv 2 mul rcl pv add 1 eq").view().value).toBe("9.0000");
+    const s = run("2 mul 5 sto n add 1 eq");
+    expect([s.state.tvm.n, s.view().value]).toEqual([5, "11.0000"]);
+  });
+
+  it("( ends the number before it", () => {
+    expect(run("2 lp 3 rp eq").view().value).toBe("3.0000");
+  });
+
+  it("inside a worksheet, arithmetic and recalls show on the display, and ENTER stores what is shown", () => {
+    expect(run("cf 1 0 0 mul 2 eq").view().value).toBe("200.0000");
+    expect(run("5 sto 1 cf rcl 1").view().value).toBe("5.0000");
+    expect(run("cf 1 0 0 mul 2 eq enter down").view().label).toBe("C01");
+    // ENTER without keying anything keeps the value on screen, not a number left over from before.
+    expect(run("cf 1 0 0 enter down enter").state.flows).toEqual([{ amount: 0, count: 1 }]);
+  });
+
+  it("the tape shows only digits the display took", () => {
+    expect(run("5 sto 1 5").tapeText()).toBe("1. 5 [STO] 1 5");
+    expect(run("1 dot dot 5").tapeText()).toBe("1. 1.5");
+    expect(run("1 2 3 4 5 6 7 8 9 0 1").tapeText()).toBe("1. 1234567890");
+  });
+
   it("ANS and RCL after an operator are its second number, so the next operator keeps it", () => {
     expect(run("8 eq 2 mul 2nd eq add 1 eq").view().value).toBe("17.0000");
     expect(run("8 sto 1 2 mul rcl 1 add 1 eq").view().value).toBe("17.0000");
