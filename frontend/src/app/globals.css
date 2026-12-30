@@ -252,7 +252,8 @@ html[data-theme="light"],
     color-scheme: light !important;
     background: #ffffff !important;
   }
-  html {
+  /* Not for billing documents ([data-invoice]): their navy bands and white logo print as on screen. */
+  html:where(:not(:has([data-invoice]))) {
     --color-canvas: #ffffff;
     --color-surface: #ffffff;
     --color-surface-raised: #f1f5f9;

@@ -2,11 +2,21 @@ import "server-only";
 
 import { Database, type Sql } from "@/core/db/Database";
 
+import { StatementRepository } from "@/domains/accounting/server/StatementRepository";
+import { Ledger } from "@/domains/invoices/services/Ledger";
+import { StatementLink } from "@/domains/invoices/services/StatementLink";
 import { SettingsRepository } from "@/domains/settings/server/SettingsRepository";
 
 import { type ChoiceGroup, WhatsAppChoices } from "../services/WhatsAppChoices";
 import { WhatsAppText } from "../services/WhatsAppText";
-import type { GatewayMessage, GatewayReport, MessageRow, OutgoingMessage, Recipient, WhatsAppLink } from "../types";
+import type {
+  GatewayMessage,
+  GatewayReport,
+  MessageRow,
+  OutgoingMessage,
+  Recipient,
+  WhatsAppLink,
+} from "../types";
 
 /** A student a message can go to; the phone never leaves the server (`Recipient` is what the browser gets). */
 export type Reachable = Recipient & { phone: string };
@@ -77,20 +87,44 @@ export class WhatsAppOutbox {
     const [client] = (await this.sql`
       SELECT c.name, c.whatsapp_intro_phone, c.whatsapp_off, c.whatsapp_muted, coalesce(c.created_at < l.enabled_at, true) AS known
       FROM clients c LEFT JOIN whatsapp_link l ON l.id = 1 WHERE c.id = ${message.clientId}
-    `) as { name: string; whatsapp_intro_phone: string | null; whatsapp_off: boolean; whatsapp_muted: string[]; known: boolean }[];
-    if (!client || client.whatsapp_off || WhatsAppChoices.muted(message.kind, client.whatsapp_muted)) return false;
+    `) as {
+      name: string;
+      whatsapp_intro_phone: string | null;
+      whatsapp_off: boolean;
+      whatsapp_muted: string[];
+      known: boolean;
+    }[];
+    if (
+      !client ||
+      client.whatsapp_off ||
+      WhatsAppChoices.muted(message.kind, client.whatsapp_muted)
+    )
+      return false;
     const queued = await this.insert({ ...message, phone });
     // Only with a message actually queued (claim sends the intro first): the scan re-offers the same booking on
     // every poll, and in test mode the intro never marks the student introduced, so it would go out each time.
-    if (queued && client.whatsapp_intro_phone !== phone && message.kind !== "intro" && message.kind !== "number") {
+    if (
+      queued &&
+      client.whatsapp_intro_phone !== phone &&
+      message.kind !== "intro" &&
+      message.kind !== "number"
+    ) {
       if (client.known) {
         // No "save this number" for them: they're marked introduced (which lets their messages go out) instead.
-        await this.sql`UPDATE clients SET whatsapp_intro_phone = ${phone} WHERE id = ${message.clientId}`;
-        await this.sql`UPDATE whatsapp_messages SET status = 'cancelled' WHERE client_id = ${message.clientId} AND kind = 'intro' AND status = 'queued'`;
+        await this
+          .sql`UPDATE clients SET whatsapp_intro_phone = ${phone} WHERE id = ${message.clientId}`;
+        await this
+          .sql`UPDATE whatsapp_messages SET status = 'cancelled' WHERE client_id = ${message.clientId} AND kind = 'intro' AND status = 'queued'`;
         return queued;
       }
       await this.insert(
-        { dedupeKey: `intro:${message.clientId}:${phone}`, kind: "intro", clientId: message.clientId, phone, body: WhatsAppText.intro(client.name, sender) },
+        {
+          dedupeKey: `intro:${message.clientId}:${phone}`,
+          kind: "intro",
+          clientId: message.clientId,
+          phone,
+          body: WhatsAppText.intro(client.name, sender),
+        },
         true,
       );
     }
@@ -130,12 +164,18 @@ export class WhatsAppOutbox {
 
   /** Is this event's message already queued (or sent)? */
   async has(dedupeKey: string): Promise<boolean> {
-    return ((await this.sql`SELECT 1 FROM whatsapp_messages WHERE dedupe_key = ${dedupeKey}`) as unknown[]).length > 0;
+    return (
+      (
+        (await this
+          .sql`SELECT 1 FROM whatsapp_messages WHERE dedupe_key = ${dedupeKey}`) as unknown[]
+      ).length > 0
+    );
   }
 
   /** Queued messages about something that no longer happens (a cancelled booking). */
   async cancelFor(ref: string): Promise<void> {
-    await this.sql`UPDATE whatsapp_messages SET status = 'cancelled' WHERE ref = ${ref} AND status = 'queued'`;
+    await this
+      .sql`UPDATE whatsapp_messages SET status = 'cancelled' WHERE ref = ${ref} AND status = 'queued'`;
   }
 
   /** A moved booking: queued messages for its old time are dropped (keys carry the start time). */
@@ -149,7 +189,12 @@ export class WhatsAppOutbox {
   /** Records the gateway's heartbeat and what it reports. Returns the state as it was before. */
   async heartbeat(report: GatewayReport): Promise<WhatsAppLink> {
     const before = await this.link();
-    const phone = report.state === "connected" && report.phone && /^[0-9]{8,15}$/.test(report.phone) ? report.phone : null;
+    const phone =
+      report.state === "connected" &&
+      report.phone &&
+      /^[0-9]{8,15}$/.test(report.phone)
+        ? report.phone
+        : null;
     await this.sql`
       UPDATE whatsapp_link SET
         state = ${report.state},
@@ -182,7 +227,8 @@ export class WhatsAppOutbox {
 
   /** A reminder is ready to go: scan again first, in case its session was cancelled or moved. */
   async reminderDue(): Promise<boolean> {
-    const rows = await this.sql`SELECT 1 FROM whatsapp_messages WHERE status = 'queued' AND kind = 'reminder' AND not_before <= now() LIMIT 1`;
+    const rows = await this
+      .sql`SELECT 1 FROM whatsapp_messages WHERE status = 'queued' AND kind = 'reminder' AND not_before <= now() LIMIT 1`;
     return rows.length > 0;
   }
 
@@ -191,13 +237,17 @@ export class WhatsAppOutbox {
    * still waits (quiet hours, no intro yet) is left out: counting it would have the gateway polling non-stop.
    */
   async nextDue(since: Date): Promise<Date | null> {
-    const [row] = (await this.sql`SELECT min(not_before) AS due FROM whatsapp_messages WHERE status = 'queued' AND not_before > ${since}`) as {
+    const [row] = (await this
+      .sql`SELECT min(not_before) AS due FROM whatsapp_messages WHERE status = 'queued' AND not_before > ${since}`) as {
       due: Date | null;
     }[];
     return row?.due ?? null;
   }
 
-  async applyResults(results: GatewayReport["results"], live: boolean): Promise<void> {
+  async applyResults(
+    results: GatewayReport["results"],
+    live: boolean,
+  ): Promise<void> {
     for (const r of results) {
       if (!UUID.test(r.id)) continue;
       if (r.ok) {
@@ -207,8 +257,12 @@ export class WhatsAppOutbox {
         `) as { kind: string; client_id: string; phone: string }[];
         if (row && (row.kind === "intro" || row.kind === "number")) {
           // Only a live intro counts. In test mode it went to the owner: free its key so the real one is sent once live.
-          if (live) await this.sql`UPDATE clients SET whatsapp_intro_phone = ${row.phone} WHERE id = ${row.client_id}`;
-          else await this.sql`UPDATE whatsapp_messages SET dedupe_key = 'test:' || id || ':' || dedupe_key WHERE id = ${r.id}`;
+          if (live)
+            await this
+              .sql`UPDATE clients SET whatsapp_intro_phone = ${row.phone} WHERE id = ${row.client_id}`;
+          else
+            await this
+              .sql`UPDATE whatsapp_messages SET dedupe_key = 'test:' || id || ':' || dedupe_key WHERE id = ${r.id}`;
         }
       } else {
         await this.sql`
@@ -225,7 +279,11 @@ export class WhatsAppOutbox {
    * owner's test number, marked with who it was for. Quiet hours hold all but
    * quietOk messages; stale ones expire instead of going out late.
    */
-  async claim(link: WhatsAppLink, origin: string, now = new Date()): Promise<GatewayMessage[]> {
+  async claim(
+    link: WhatsAppLink,
+    origin: string,
+    now = new Date(),
+  ): Promise<GatewayMessage[]> {
     await this.sql`
       UPDATE whatsapp_messages SET status = 'expired'
       WHERE status = 'queued' AND (expires_at < now() OR created_at < now() - interval '7 days')
@@ -240,8 +298,10 @@ export class WhatsAppOutbox {
       FROM invoices d
       WHERE m.status = 'queued' AND m.ref = 'doc:' || d.id AND (d.status = 'void' OR (m.kind = 'overdue' AND d.status <> 'sent'))
     `;
+    await this.cancelStaleStatements();
     const test = link.live ? null : link.testPhone;
-    if (link.state !== "connected" || !link.gatewayOn || (!link.live && !test)) return [];
+    if (link.state !== "connected" || !link.gatewayOn || (!link.live && !test))
+      return [];
     const quiet = WhatsAppText.isQuiet(now);
     const rows = (await this.sql`
       WITH next AS (
@@ -255,42 +315,106 @@ export class WhatsAppOutbox {
       )
       UPDATE whatsapp_messages m SET status = 'sending', claimed_at = now()
       FROM next, clients c WHERE m.id = next.id AND c.id = m.client_id
-      RETURNING m.id, m.phone, m.body, m.document_token, m.attachment_name, c.name
-    `) as { id: string; phone: string; body: string; document_token: string | null; attachment_name: string | null; name: string }[];
-    return rows.map((r) => ({
-      id: r.id,
-      to: test ?? r.phone,
-      text: test ? `[TEST: for ${r.name}, +${r.phone}]\n\n${r.body}` : r.body,
-      pdfUrl: r.document_token ? `${origin}/invoice/${r.document_token}` : null,
-      fileName: r.document_token ? (r.attachment_name ?? "document.pdf") : null,
-    }));
+      RETURNING m.id, m.phone, m.body, m.ref, m.document_token, m.attachment_name, c.name
+    `) as {
+      id: string;
+      phone: string;
+      body: string;
+      ref: string | null;
+      document_token: string | null;
+      attachment_name: string | null;
+      name: string;
+    }[];
+    return rows.map((r) => {
+      const pdfUrl = WhatsAppOutbox.pdfUrl(origin, r.ref, r.document_token);
+      return {
+        id: r.id,
+        to: test ?? r.phone,
+        text: test ? `[TEST: for ${r.name}, +${r.phone}]\n\n${r.body}` : r.body,
+        pdfUrl,
+        fileName: pdfUrl ? (r.attachment_name ?? "document.pdf") : null,
+      };
+    });
+  }
+
+  /** The total is written when queued, the PDF drawn when sent: cancel a statement whose balance has moved in between. */
+  private async cancelStaleStatements(): Promise<void> {
+    const rows = (await this.sql`
+      SELECT id, ref, body FROM whatsapp_messages WHERE status = 'queued' AND ref LIKE 'statement:%'
+    `) as { id: string; ref: string; body: string }[];
+    for (const row of rows) {
+      const [, clientId, from, to] = row.ref.split(":");
+      const owed = Ledger.owed(
+        await StatementRepository.entries(clientId),
+        from || null,
+        to,
+      );
+      if (owed && row.body.includes(`balance is ${owed}.`)) continue;
+      await this.sql`
+        UPDATE whatsapp_messages SET status = 'cancelled', error = 'The balance changed before this went out.'
+        WHERE id = ${row.id} AND status = 'queued'
+      `;
+    }
+  }
+
+  /** The page the gateway prints and attaches: an invoice by its token, or a statement (ref "statement:id:from:to") by a link signed now. */
+  private static pdfUrl(
+    origin: string,
+    ref: string | null,
+    documentToken: string | null,
+  ): string | null {
+    if (documentToken) return `${origin}/invoice/${documentToken}`;
+    const secret = process.env.WHATSAPP_GATEWAY_SECRET?.trim();
+    const [type, clientId, from, to] = ref?.split(":") ?? [];
+    return type === "statement" && secret
+      ? `${origin}/statement/${StatementLink.token({ clientId, from, to }, secret)}`
+      : null;
   }
 
   /** A STOP or START reply from a student's number. */
   async optOut(phone: string, off: boolean): Promise<void> {
-    const clients = (await this.sql`SELECT id, phone FROM clients WHERE phone <> ''`) as { id: string; phone: string }[];
-    const ids = clients.filter((c) => WhatsAppText.phone(c.phone) === phone).map((c) => c.id);
+    const clients = (await this
+      .sql`SELECT id, phone FROM clients WHERE phone <> ''`) as {
+      id: string;
+      phone: string;
+    }[];
+    const ids = clients
+      .filter((c) => WhatsAppText.phone(c.phone) === phone)
+      .map((c) => c.id);
     if (ids.length === 0) return;
-    await this.sql`UPDATE clients SET whatsapp_off = ${off} WHERE id = ANY(${ids}::uuid[])`;
-    if (off) await this.sql`UPDATE whatsapp_messages SET status = 'cancelled' WHERE client_id = ANY(${ids}::uuid[]) AND status = 'queued'`;
+    await this
+      .sql`UPDATE clients SET whatsapp_off = ${off} WHERE id = ANY(${ids}::uuid[])`;
+    if (off)
+      await this
+        .sql`UPDATE whatsapp_messages SET status = 'cancelled' WHERE client_id = ANY(${ids}::uuid[]) AND status = 'queued'`;
   }
 
   /** The groups a student turned off in the portal. */
   async muted(clientId: string): Promise<ChoiceGroup[]> {
-    const [row] = (await this.sql`SELECT whatsapp_muted FROM clients WHERE id = ${clientId}`) as { whatsapp_muted: ChoiceGroup[] }[];
+    const [row] = (await this
+      .sql`SELECT whatsapp_muted FROM clients WHERE id = ${clientId}`) as {
+      whatsapp_muted: ChoiceGroup[];
+    }[];
     return row?.whatsapp_muted ?? [];
   }
 
   /** Saves the student's choice and drops what's already queued in the groups they turned off. */
-  async setMuted(clientId: string, muted: readonly ChoiceGroup[]): Promise<void> {
-    await this.sql`UPDATE clients SET whatsapp_muted = ${muted as ChoiceGroup[]}::text[] WHERE id = ${clientId}`;
+  async setMuted(
+    clientId: string,
+    muted: readonly ChoiceGroup[],
+  ): Promise<void> {
+    await this
+      .sql`UPDATE clients SET whatsapp_muted = ${muted as ChoiceGroup[]}::text[] WHERE id = ${clientId}`;
     const kinds = WhatsAppChoices.kindsOf(muted);
     if (kinds.length)
-      await this.sql`UPDATE whatsapp_messages SET status = 'cancelled' WHERE client_id = ${clientId} AND status = 'queued' AND kind = ANY(${kinds}::text[])`;
+      await this
+        .sql`UPDATE whatsapp_messages SET status = 'cancelled' WHERE client_id = ${clientId} AND status = 'queued' AND kind = ANY(${kinds}::text[])`;
   }
 
   /** Clients who have had the intro on their current number (they get "new number" messages). */
-  async introduced(): Promise<{ id: string; name: string; email: string; phone: string }[]> {
+  async introduced(): Promise<
+    { id: string; name: string; email: string; phone: string }[]
+  > {
     return (await this.sql`
       SELECT id, name, email, phone FROM clients WHERE whatsapp_intro_phone IS NOT NULL AND NOT whatsapp_off AND phone <> ''
     `) as { id: string; name: string; email: string; phone: string }[];
@@ -300,8 +424,10 @@ export class WhatsAppOutbox {
   async claimStudyRun(job: "nudge" | "digest", day: string): Promise<boolean> {
     const rows =
       job === "nudge"
-        ? await this.sql`UPDATE whatsapp_link SET study_nudge_on = ${day}::date WHERE id = 1 AND study_nudge_on IS DISTINCT FROM ${day}::date RETURNING 1`
-        : await this.sql`UPDATE whatsapp_link SET study_digest_on = ${day}::date WHERE id = 1 AND study_digest_on IS DISTINCT FROM ${day}::date RETURNING 1`;
+        ? await this
+            .sql`UPDATE whatsapp_link SET study_nudge_on = ${day}::date WHERE id = 1 AND study_nudge_on IS DISTINCT FROM ${day}::date RETURNING 1`
+        : await this
+            .sql`UPDATE whatsapp_link SET study_digest_on = ${day}::date WHERE id = 1 AND study_digest_on IS DISTINCT FROM ${day}::date RETURNING 1`;
     return rows.length > 0;
   }
 
@@ -316,11 +442,13 @@ export class WhatsAppOutbox {
   // Owner actions.
 
   async requestLink(): Promise<void> {
-    await this.sql`UPDATE whatsapp_link SET command = 'link', pairing_qr = NULL, gateway_on = true, updated_at = now() WHERE id = 1`;
+    await this
+      .sql`UPDATE whatsapp_link SET command = 'link', pairing_qr = NULL, gateway_on = true, updated_at = now() WHERE id = 1`;
   }
 
   async requestUnlink(): Promise<void> {
-    await this.sql`UPDATE whatsapp_link SET command = 'unlink', pairing_qr = NULL, updated_at = now() WHERE id = 1`;
+    await this
+      .sql`UPDATE whatsapp_link SET command = 'unlink', pairing_qr = NULL, updated_at = now() WHERE id = 1`;
   }
 
   /** Off also drops a pending link, so the gateway doesn't go back to showing QR codes when switched on. */
@@ -334,7 +462,8 @@ export class WhatsAppOutbox {
   }
 
   async setMode(live: boolean, testPhone: string | null): Promise<void> {
-    await this.sql`UPDATE whatsapp_link SET live = ${live}, test_phone = ${testPhone}, updated_at = now() WHERE id = 1`;
+    await this
+      .sql`UPDATE whatsapp_link SET live = ${live}, test_phone = ${testPhone}, updated_at = now() WHERE id = 1`;
   }
 
   async recent(limit = 60): Promise<MessageRow[]> {
@@ -386,13 +515,20 @@ export class WhatsAppOutbox {
    * first linked. `key` makes a repeat of the same save queue nothing. `quietOk`: the owner sent it by hand.
    * Returns how many were queued. Never throws: giving access must not fail on WhatsApp.
    */
-  async mockGiven(clientIds: readonly string[], what: string, from: Date | null, key: string, quietOk = false): Promise<number> {
+  async mockGiven(
+    clientIds: readonly string[],
+    what: string,
+    from: Date | null,
+    key: string,
+    quietOk = false,
+  ): Promise<number> {
     let queued = 0;
     try {
       if (clientIds.length === 0 || !(await this.link()).enabledAt) return 0;
       const { business, whatsapp } = await SettingsRepository.load();
       const sign = { sender: business.sender, business: business.name };
-      const clients = (await this.sql`SELECT id, name, phone FROM clients WHERE id = ANY(${clientIds as string[]}::uuid[]) AND phone <> ''`) as {
+      const clients = (await this
+        .sql`SELECT id, name, phone FROM clients WHERE id = ANY(${clientIds as string[]}::uuid[]) AND phone <> ''`) as {
         id: string;
         name: string;
         phone: string;
@@ -404,7 +540,13 @@ export class WhatsAppOutbox {
             kind: "mock",
             clientId: c.id,
             phone: c.phone,
-            body: WhatsAppText.mockGiven(c.name, what, from, sign, whatsapp.mock),
+            body: WhatsAppText.mockGiven(
+              c.name,
+              what,
+              from,
+              sign,
+              whatsapp.mock,
+            ),
             quietOk,
           },
           business.sender,
@@ -418,11 +560,22 @@ export class WhatsAppOutbox {
   }
 
   /** A portal session request the owner declined. Best effort: never throws. */
-  async requestDeclined(clientId: string, requestId: string, start: Date, timeZone: string, reason: string): Promise<boolean> {
+  async requestDeclined(
+    clientId: string,
+    requestId: string,
+    start: Date,
+    timeZone: string,
+    reason: string,
+  ): Promise<boolean> {
     try {
       if (!(await this.link()).enabledAt) return false;
       const { business, whatsapp } = await SettingsRepository.load();
-      const [c] = (await this.sql`SELECT id, name, phone FROM clients WHERE id = ${clientId} AND phone <> ''`) as { id: string; name: string; phone: string }[];
+      const [c] = (await this
+        .sql`SELECT id, name, phone FROM clients WHERE id = ${clientId} AND phone <> ''`) as {
+        id: string;
+        name: string;
+        phone: string;
+      }[];
       if (!c) return false;
       return await this.enqueue(
         {
@@ -431,7 +584,14 @@ export class WhatsAppOutbox {
           clientId: c.id,
           phone: c.phone,
           ref: `request:${requestId}`,
-          body: WhatsAppText.requestDeclined(c.name, start, timeZone, reason, { sender: business.sender, business: business.name }, whatsapp.declined),
+          body: WhatsAppText.requestDeclined(
+            c.name,
+            start,
+            timeZone,
+            reason,
+            { sender: business.sender, business: business.name },
+            whatsapp.declined,
+          ),
         },
         business.sender,
       );
@@ -454,10 +614,15 @@ export class WhatsAppOutbox {
 
   async cancel(id: string): Promise<void> {
     if (!UUID.test(id)) return;
-    await this.sql`UPDATE whatsapp_messages SET status = 'cancelled' WHERE id = ${id} AND status = 'queued'`;
+    await this
+      .sql`UPDATE whatsapp_messages SET status = 'cancelled' WHERE id = ${id} AND status = 'queued'`;
   }
 
   async optedOut(): Promise<{ id: string; name: string }[]> {
-    return (await this.sql`SELECT id, name FROM clients WHERE whatsapp_off ORDER BY name`) as { id: string; name: string }[];
+    return (await this
+      .sql`SELECT id, name FROM clients WHERE whatsapp_off ORDER BY name`) as {
+      id: string;
+      name: string;
+    }[];
   }
 }
