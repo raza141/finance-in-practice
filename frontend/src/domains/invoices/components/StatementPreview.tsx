@@ -13,11 +13,7 @@ import { PrintButton } from "./PrintButton";
 import { StatementDocument } from "./StatementDocument";
 
 /** A client's statement as a printable page. The caller decides who may see it. */
-export async function StatementPreview({
-  clientId,
-  from,
-  to,
-}: StatementPeriod) {
+export async function StatementPreview({ clientId, from, to }: StatementPeriod) {
   const [client, entries, settings, banks, usage] = await Promise.all([
     ClientRepository.fromEnv()?.byId(clientId),
     StatementRepository.entries(clientId),

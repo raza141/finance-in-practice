@@ -26,9 +26,7 @@ const MAX_RECIPIENTS = 300;
 
 /** Back to the WhatsApp page on a tab (`tab=connection`) or a message type (`type=mock`), with a notice. */
 function back(where: string, notice: string, n?: number): never {
-  redirect(
-    `${PAGE}?${where}&notice=${notice}${n === undefined ? "" : `&n=${n}`}`,
-  );
+  redirect(`${PAGE}?${where}&notice=${notice}${n === undefined ? "" : `&n=${n}`}`);
 }
 
 /** Owner's sign-off from Settings. */
@@ -39,9 +37,7 @@ async function signature() {
 
 /** The ticked students (each id once), or none when more than one send may reach. */
 function chosenIds(formData: FormData): string[] {
-  const ids = [...new Set(formData.getAll("clientId").map(String))].filter(
-    (id) => UUID.test(id),
-  );
+  const ids = [...new Set(formData.getAll("clientId").map(String))].filter((id) => UUID.test(id));
   return ids.length <= MAX_RECIPIENTS ? ids : [];
 }
 
@@ -55,9 +51,7 @@ async function owner(): Promise<WhatsAppOutbox> {
 async function origin(): Promise<string> {
   const h = await headers();
   const host = h.get("x-forwarded-host") ?? h.get("host");
-  const proto =
-    h.get("x-forwarded-proto") ??
-    (host?.startsWith("localhost") ? "http" : "https");
+  const proto = h.get("x-forwarded-proto") ?? (host?.startsWith("localhost") ? "http" : "https");
   return `${proto}://${host}`;
 }
 
@@ -83,8 +77,7 @@ export async function setGatewayOn(formData: FormData): Promise<void> {
 export async function setMode(formData: FormData): Promise<void> {
   const outbox = await owner();
   const live = formData.get("mode") === "live";
-  const testPhone =
-    WhatsAppText.phone(String(formData.get("testPhone") ?? "")) || null;
+  const testPhone = WhatsAppText.phone(String(formData.get("testPhone") ?? "")) || null;
   if (!live && !testPhone) back("tab=connection", "bad-phone");
   await outbox.setMode(live, testPhone);
   back("tab=connection", live ? "live" : "test");
@@ -108,35 +101,21 @@ export async function resendMessage(formData: FormData): Promise<void> {
  */
 export async function sendOwnMessage(formData: FormData): Promise<void> {
   const outbox = await owner();
-  const text = String(formData.get("message") ?? "")
-    .trim()
-    .slice(0, 3000);
+  const text = String(formData.get("message") ?? "").trim().slice(0, 3000);
   const chosen = new Set(chosenIds(formData));
   const batch = String(formData.get("batch") ?? "");
   const from = String(formData.get("back") ?? "");
   const done = (notice: string, n?: number) =>
-    /^\/admin\/clients\/[0-9a-f-]{36}$/i.test(from)
-      ? redirect(
-          `${from}?notice=${notice}${n === undefined ? "" : `&n=${n}`}#compose`,
-        )
-      : back("type=custom", notice, n);
+    /^\/admin\/clients\/[0-9a-f-]{36}$/i.test(from) ? redirect(`${from}?notice=${notice}${n === undefined ? "" : `&n=${n}`}#compose`) : back("type=custom", notice, n);
   if (!text || chosen.size === 0 || !UUID.test(batch)) done("nobody");
   const sign = await signature();
   // A starter sent as it is would greet and sign off with nothing in between.
-  if (WhatsAppText.starters(sign).some((st) => st.text.trim() === text))
-    done("unedited");
+  if (WhatsAppText.starters(sign).some((st) => st.text.trim() === text)) done("unedited");
   const { sender } = sign;
   let queued = 0;
   for (const c of (await outbox.reachable()).filter((r) => chosen.has(r.id))) {
     const ok = await outbox.enqueue(
-      {
-        dedupeKey: `manual:${batch}:${c.id}`,
-        kind: "manual",
-        clientId: c.id,
-        phone: c.phone,
-        body: WhatsAppText.personal(text, c.name),
-        quietOk: true,
-      },
+      { dedupeKey: `manual:${batch}:${c.id}`, kind: "manual", clientId: c.id, phone: c.phone, body: WhatsAppText.personal(text, c.name), quietOk: true },
       sender,
     );
     if (ok) queued++;
@@ -148,25 +127,14 @@ export async function sendOwnMessage(formData: FormData): Promise<void> {
  * A payment reminder with the client's statement attached, for the dates on the client page's Account form.
  * Sends only when something is owed. `batch` as in {@link sendOwnMessage}.
  */
-export async function sendStatement(
-  clientId: string,
-  batch: string,
-  formData: FormData,
-): Promise<void> {
+export async function sendStatement(clientId: string, batch: string, formData: FormData): Promise<void> {
   const outbox = await owner();
   if (!UUID.test(clientId) || !UUID.test(batch)) redirect("/admin/clients");
-  const done = (notice: string): never =>
-    redirect(`/admin/clients/${clientId}?notice=${notice}`);
-  const day = (key: string) =>
-    /^\d{4}-\d{2}-\d{2}$/.test(String(formData.get(key)))
-      ? String(formData.get(key))
-      : null;
+  const done = (notice: string): never => redirect(`/admin/clients/${clientId}?notice=${notice}`);
+  const day = (key: string) => (/^\d{4}-\d{2}-\d{2}$/.test(String(formData.get(key))) ? String(formData.get(key)) : null);
   const from = day("from");
   const to = day("to") ?? new ZonedCalendar(WhatsAppText.ZONE).today();
-  const [client, entries] = await Promise.all([
-    ClientRepository.fromEnv()?.byId(clientId),
-    StatementRepository.entries(clientId),
-  ]);
+  const [client, entries] = await Promise.all([ClientRepository.fromEnv()?.byId(clientId), StatementRepository.entries(clientId)]);
   const balance = Ledger.owed(entries, from, to);
   if (!client || !balance) done("statement-nothing");
   const sign = await signature();
@@ -194,16 +162,9 @@ export async function sendMockMessage(formData: FormData): Promise<void> {
   const chosen = chosenIds(formData);
   const mocks = MockRepository.fromEnv();
   const exam = UUID.test(mockId) && mocks ? await mocks.byId(mockId) : null;
-  if (!exam?.published || chosen.length === 0 || !UUID.test(batch))
-    back("type=mock", "nobody");
+  if (!exam?.published || chosen.length === 0 || !UUID.test(batch)) back("type=mock", "nobody");
   const open = new Set(await mocks!.openClients(mockId));
-  const queued = await outbox.mockGiven(
-    chosen.filter((id) => open.has(id)),
-    exam.title,
-    null,
-    `manual:${batch}:${mockId}`,
-    true,
-  );
+  const queued = await outbox.mockGiven(chosen.filter((id) => open.has(id)), exam.title, null, `manual:${batch}:${mockId}`, true);
   back("type=mock", "mock-sent", queued);
 }
 
@@ -211,32 +172,16 @@ export async function sendMockMessage(formData: FormData): Promise<void> {
 export async function sendBookingMessage(formData: FormData): Promise<void> {
   const outbox = await owner();
   const which = formData.get("which") === "reminder" ? "reminder" : "confirmed";
-  const scanner = await WhatsAppScanner.create(
-    await outbox.link(),
-    await origin(),
-  );
-  if (!scanner)
-    back(`type=${which === "reminder" ? "reminder" : "booking"}`, "not-linked");
-  const ok = await scanner
-    .sendBooking(
-      String(formData.get("uid") ?? ""),
-      String(formData.get("clientId") ?? ""),
-      which,
-    )
-    .catch(() => false);
-  back(
-    `type=${which === "reminder" ? "reminder" : "booking"}`,
-    ok ? "sent-one" : "not-sent",
-  );
+  const scanner = await WhatsAppScanner.create(await outbox.link(), await origin());
+  if (!scanner) back(`type=${which === "reminder" ? "reminder" : "booking"}`, "not-linked");
+  const ok = await scanner.sendBooking(String(formData.get("uid") ?? ""), String(formData.get("clientId") ?? ""), which).catch(() => false);
+  back(`type=${which === "reminder" ? "reminder" : "booking"}`, ok ? "sent-one" : "not-sent");
 }
 
 /** An issued invoice or receipt on WhatsApp again, with its PDF. */
 export async function sendDocumentMessage(formData: FormData): Promise<void> {
   const outbox = await owner();
-  const scanner = await WhatsAppScanner.create(
-    await outbox.link(),
-    await origin(),
-  );
+  const scanner = await WhatsAppScanner.create(await outbox.link(), await origin());
   if (!scanner) back("type=invoice", "not-linked");
   const id = String(formData.get("id") ?? "");
   const ok = UUID.test(id) && (await scanner.document(id, String(Date.now())));
@@ -244,13 +189,7 @@ export async function sendDocumentMessage(formData: FormData): Promise<void> {
 }
 
 /** Which message-type tab a wording field lives on. */
-const WORDING_TAB: Record<string, string> = {
-  "wa.booking": "booking",
-  "wa.reminder": "reminder",
-  "wa.overdue": "overdue",
-  "wa.mock": "mock",
-  "wa.class": "classroom",
-};
+const WORDING_TAB: Record<string, string> = { "wa.booking": "booking", "wa.reminder": "reminder", "wa.overdue": "overdue", "wa.mock": "mock", "wa.class": "classroom" };
 
 /** Saves (or resets to the default) one automatic message's wording. The field name is checked against the known ones. */
 export async function saveWhatsAppText(formData: FormData): Promise<void> {
@@ -260,11 +199,8 @@ export async function saveWhatsAppText(formData: FormData): Promise<void> {
   const field = String(formData.get("field") ?? "");
   const tab = `type=${WORDING_TAB[field] ?? "invoice"}`;
   const reset = formData.get("intent") === "reset";
-  const text = reset
-    ? SettingsContract.whatsappDefault(field)
-    : String(formData.get("text") ?? "").trim();
-  if (!text || text.length > SettingsContract.LIMITS.message)
-    back(tab, "bad-text");
+  const text = reset ? SettingsContract.whatsappDefault(field) : String(formData.get("text") ?? "").trim();
+  if (!text || text.length > SettingsContract.LIMITS.message) back(tab, "bad-text");
   const next = SettingsContract.withWhatsAppText(await repo.get(), field, text);
   if (!next) back(tab, "bad-text");
   await repo.save(next, admin.id);
@@ -280,12 +216,9 @@ export async function sendClassPost(formData: FormData): Promise<void> {
   await owner();
   const posts = WhatsAppClassPosts.fromEnv();
   const itemId = String(formData.get("itemId") ?? "");
-  const template = String(formData.get("message") ?? "")
-    .trim()
-    .slice(0, 3000);
+  const template = String(formData.get("message") ?? "").trim().slice(0, 3000);
   const chosen = chosenIds(formData);
-  if (!posts || !template || chosen.length === 0)
-    back("type=classroom", "nobody");
+  if (!posts || !template || chosen.length === 0) back("type=classroom", "nobody");
   const { sender } = await signature();
   const queued = await posts.send(itemId, chosen, template, sender);
   back("type=classroom", "class-sent", queued);
@@ -293,9 +226,7 @@ export async function sendClassPost(formData: FormData): Promise<void> {
 
 export async function dismissClassPost(formData: FormData): Promise<void> {
   await owner();
-  await WhatsAppClassPosts.fromEnv()?.dismiss(
-    String(formData.get("itemId") ?? ""),
-  );
+  await WhatsAppClassPosts.fromEnv()?.dismiss(String(formData.get("itemId") ?? ""));
   back("type=classroom", "dismissed");
 }
 
@@ -303,26 +234,15 @@ export async function nudgeClassPost(formData: FormData): Promise<void> {
   await owner();
   const posts = WhatsAppClassPosts.fromEnv();
   const today = new ZonedCalendar(WhatsAppText.ZONE).today();
-  const queued =
-    (await posts?.nudge(
-      String(formData.get("itemId") ?? ""),
-      await signature(),
-      today,
-    )) ?? 0;
+  const queued = (await posts?.nudge(String(formData.get("itemId") ?? ""), await signature(), today)) ?? 0;
   back("type=classroom", "nudged", queued);
 }
 
 /** Another overdue reminder for one invoice (the automatic one goes once, 5 days after the due date). */
 export async function remindInvoice(formData: FormData): Promise<void> {
   const outbox = await owner();
-  const scanner = await WhatsAppScanner.create(
-    await outbox.link(),
-    await origin(),
-  );
+  const scanner = await WhatsAppScanner.create(await outbox.link(), await origin());
   if (!scanner) back("type=overdue", "not-linked");
-  const ok = await scanner.remind(
-    String(formData.get("id") ?? ""),
-    String(Date.now()),
-  );
+  const ok = await scanner.remind(String(formData.get("id") ?? ""), String(Date.now()));
   back("type=overdue", ok ? "reminded" : "not-reminded");
 }
